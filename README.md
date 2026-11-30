@@ -93,6 +93,10 @@ The keywords are Turkish (`hafif` = light, `kota` = quota, `neden` = why, `aç`/
 - **The skill:** `git -C ~/.claude/skills/orkestra pull`, then `ork kur` once more to refresh the menu command.
 - **Models and platforms:** `/orkestra-guncelle`. Run it when a new model ships, or about once a month.
 
+## New models: keep it current
+
+> **Important.** Installing is not enough. Orkestra picks models from its own data files, so a model that shipped after your install is unknown to it until you update. Whenever a new model or platform appears, run `/orkestra-guncelle`, and pull the skill (`git -C ~/.claude/skills/orkestra pull`) for new releases. If a model is still missing or wrongly rated, ask your AI assistant to add or fix it in `data/`; it can do that when asked.
+
 ## Uninstall
 
 Delete the skill folder `~/.claude/skills/orkestra` and the menu command `~/.claude/commands/orkestra-guncelle.md`. Delete `~/.orkestra` too if you also want to drop your rules, platform file and measurement history.

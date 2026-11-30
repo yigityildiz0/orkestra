@@ -93,6 +93,10 @@ Düz sözle de yönlendirebilirsin: "4 ajan çalıştır", "bunu Codex'e yaptır
 - **Skill:** `git -C ~/.claude/skills/orkestra pull`, ardından menü komutunu tazelemek için bir kez daha `ork kur`.
 - **Model ve platformlar:** `/orkestra-guncelle`. Yeni model çıkınca ya da ayda bir çalıştır.
 
+## Yeni modeller: güncel tutun
+
+> **Önemli.** Kurulum tek başına yetmez. Orkestra modelleri kendi veri dosyalarından seçer; kurulumdan sonra çıkan bir model, güncelleme yapana kadar onun için yoktur. Yeni bir model ya da platform çıktığında `/orkestra-guncelle` komutunu çalıştırın, yeni sürümler için de beceriyi çekin (`git -C ~/.claude/skills/orkestra pull`). Bir model hâlâ eksik ya da yanlış puanlanmışsa yapay zekâ asistanınızdan `data/` içinde eklemesini ya da düzeltmesini isteyin; istendiğinde yapar.
+
 ## Kaldırma
 
 `~/.claude/skills/orkestra` skill klasörünü ve `~/.claude/commands/orkestra-guncelle.md` menü komutunu sil. Kurallarını, platform dosyanı ve ölçüm geçmişini de silmek istersen `~/.orkestra` klasörünü kaldır.
