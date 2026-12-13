@@ -90,6 +90,19 @@ ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula
 - **Histerezis ve değişmezler:** aynı parça için ardışık iki dalgada tersine geçiş (ör. yukarı→aşağı ya da A→B→A havuz zıplaması) yapılmaz; gürültü bandı içinde geçiş yok. Kalite tabanı (`Q`) ve (açıksa) şef tavanı (R16) her zaman korunur; açık yeni dalga kontrolünde hedef tabana inmişse `bekle` işaretlenir.
 - **Kayıt:** her değişiklik gerekçesiyle `olc` kaydının `yukseltme` (`{"var": true, "neden": ...}`) alanına ve koşu özetindeki `notlar` listesine yazılır.
 
+## Kadro bildirimi (şef yorumu, 2026-12-13)
+
+Lider yalnız sonda değil, **ajan açtığı anda** kullanıcıya haber verir. Her alt ajan ya da dış işçi grubu açılmadan hemen önce ya da sonra, kısa yanıt istense de:
+
+| ajan | model@efor | platform | ne yapıyor / ne yapacak |
+|---|---|---|---|
+
+- Tablonun altına tek cümle şef yorumu: şu an kimin çalıştığı, kimin ne zaman başlayacağı, neden bu model ve efor (ör. "iki Sonnet@medium tarıyor; bitince Codex Sol@high doğrulayacak").
+- Kadro değişince tablo ve yorum güncellenir: yeni ajan, model ya da efor değişimi, kota ya da hata yüzünden aktarma, biten ya da düşen işçi. Eski satırı sessizce silme; "bitti" ya da "X'ten Y'ye aktarıldı" yaz.
+- Model sütunu kesin sürümle yazılır; çıplak rol adı yetmez. Ajan adı kısa ve işi anlatan olur ("tarama-1", "doğrulayıcı").
+- Tek ajanlı küçük işte tablo yerine tek satır yeter: "tarama: Sonnet 5.5@medium, dosyaları okuyor".
+- Sonda aşağıdaki işçi dökümü zorunlu kalır; bu bölüm açılış ve ara durum içindir.
+
 ## İşçi dökümü (zorunlu kapanış raporu)
 
 Alt ajan ya da dış işçi çalıştıysa lider, iş sonunda kullanıcıya bu dökümü verir. Kısa yanıt istense de kısaltılır, kaldırılamaz. İşçi çalışmadıysa tek satır: "işçi çalıştırılmadı, lider yaptı".

@@ -28,32 +28,32 @@ Argümanın ilk sözcüğüne göre:
 | `aç` / `kapat` | Bu oturumda her esaslı işi orkestrayla yürüt / bırak |
 | başka her şey | Görev: aşağıdaki akış |
 
-`/orkestra-guncelle [kip]` aynı akışı çağırır. Sözlü yönlendirme de geçerli: "4 ajan çalıştır" (işçi sayısı), "bunu Codex'e yaptır" (`--zorla`), "Claude harcama" (hafif), "en iyisiyle yap" (ultra).
+`/orkestra-guncelle [kip]` aynı akışı çağırır. Sözlü yönlendirme de geçerli: "4 ajan çalıştır" (işçi sayısı), "bunu Codex'e yaptır" (`--zorla`).
 
 ## Öncelik (çelişkide üstteki geçer)
 
-1. Kullanıcının bu konuşmadaki açık isteği (model, platform, işçi sayısı, kip). Yasağı ve gizliliği geçemez; taban yalnız SOR T1 yanıtında kullanıcının açık sözüyle delinir (`bu_is` ya da `sifirlanana_kadar:<havuz>`).
-2. Kullanıcı kuralları: kişisel `kullanici-kurallari.json` (yasak aileler, tabanlar, rezervler, `havuz_alan_kisiti`, `alan_aile`, sabit alan kuralları, ek ücret yasağı, bedava istisna).
+1. Kullanıcının bu konuşmadaki açık isteği (model, platform, işçi sayısı, kip). Yasağı ve gizliliği geçemez; taban yalnız SOR T1 yanıtında kullanıcının açık sözüyle delinir.
+2. Kullanıcı kuralları: kişisel `kullanici-kurallari.json` (yasaklar, tabanlar, rezervler, sabit alan kuralları).
 3. Proje kuralı: çalışma dizininden yukarı aranan `.orkestra.json` (okunamazsa hata, sessiz geçme yok).
 4. Seçici: `data/` + `references/algoritma.md`.
 5. Lider kararı: seçiciyi gerekçeyle geçersiz kılabilir; gerekçe satırına `LİDER KARARI: ...` yazar.
 
 ## Değişmezler
 
-- **Maliyet önce:** işi kalite kümesinde en ucuza yapan seçilir (görev başı maliyet); daha zeki ama ucuz model "fazla zekâ" diye elenmez. Şef tavanı (R16) kişisel kuralla kapatılır (`sef_tavani.acik=false`; açıksa `--sef rol:efor`, aşımda SOR T6).
+- **Maliyet önce:** işi kalite kümesinde en ucuza yapan seçilir (görev başı maliyet); daha zeki ama ucuz model "fazla zekâ" diye elenmez. Şef tavanı: `algoritma.md` (R16).
 - **Q taban, tavan değil.** Kabul edilen çıktı Q'yu karşılayan modelden ya da tam dış kanıttan (kanıtlı kaskad) geçer.
 - **Ucuz işçi** (Haiku, Luna, Terra) dar parçada B3 brif ve kapıyla çalışır (`ORK kapi --tur arastirma|sayim|sema|kapsam`); doğrulayıcı kapı ya da en az bir kademe üst model. Klinik, sentez, esaslı kod ve doğrulayıcı rolünde asla (`is-turleri.md`).
 - **Ölçüm olmadan üstünlük yok.** Alan ölçümü olmayan aday, ölçülen aday varken kalite kümesine girmez.
-- **Tabanlar kalan yüzdedir** (`tabanlar`; 0 ise soru yok); sıfır üstü taban yalnız SOR T1 ile delinir (`algoritma.md` 8), kullanıcı yoksa delinmez. Okunamayan havuz öne geçmez.
+- **Tabanlar kalan yüzdedir** (`tabanlar`; 0 ise soru yok); sıfır üstü taban yalnız SOR T1 ile delinir (`algoritma.md` 8), kullanıcı yoksa delinmez.
 - **Claude limiti en değerlisi:** kalanı azaldıkça önce efor düşer (Q korunur), sonra iş dış havuza kayar; Claude-üstün işte Claude sürer.
 - **Dış platform erişim hatası:** hatayı sınıfla, iki çözüm dene, gerekirse havuz değiştir ve sonucu bildir. Adımlar: `references/platform-notlari.md`.
 - **Dış işçi Claude alt ajanına sarılmaz** (kotayı boşa yakar).
 - **Yasak** sağlayıcı/hat düzeyindedir, gelecek sürümler dahil; yeni hat (`onay_bekliyor`) seçilemez.
 - **Önce sor** (`once_sor`): hat otomatik seçilmez, gerekliyse SOR T7. Ek ücret, yayın, gizlilik dışı gönderim asla kendiliğinden onaylanmaz; kullanıcı yokken (`ORK yok ac`) soru ERTELENİR (çıkış 5).
-- **Gizlilik fail-closed:** veri sınıfı belirtilmemişse `bilinmiyor`; kamu ve dış havuzlar (bedava API; istemi ürün iyileştirmede kullanan platform, ör. agy) yalnız `genel` veride. `saglik`/`gizli` veri yalnız host ve yerelde; başka sağlayıcıya yalnız bu konuşmadaki açık onayla (`--dis-onay`). Elle yol önerileri de süzgeçten geçer; ayrıntı `references/gizlilik.md`.
+- **Gizlilik fail-closed:** veri sınıfı belirtilmemişse `bilinmiyor`; kamu ve dış havuzlar (bedava API; istemi ürün iyileştirmede kullanan platform, ör. agy) yalnız `genel` veride. `saglik`/`gizli` veri yalnız host ve yerelde; başka sağlayıcıya yalnız bu konuşmadaki açık onayla (`--dis-onay`). Ayrıntı: `references/gizlilik.md`.
 - **Kimlik:** metin rol adı kullanır (Opus, Sol, Neon...); rol, ailenin ERİŞİLEBİLİR en yeni sürümüdür. CLI'a seçicinin **kesin kimliği** gider, çıplak rol adı asla; katalogda yoksa ya da reddedilirse dur.
-- **Claude istisnası:** Agent yalnız takma ad alır (`opus`, `sonnet`, `haiku`; ailenin en son sürümüne çözülür); kesin kimliği `ORK olc kaydet`e yaz. Workflow `agent()`ında da `model` + `effort` açık ver (yoksa ana model miras). Araştırma, tarama, doğrulama ve kod okuma işçisi Opus olmaz: Sonnet ya da Haiku (brief ayrıntısı: `brief-rehberi.md`). Akış başında aşama başına model ve eforu kullanıcıya tek satırda bildir.
-- **Efor her çağrıda açık yazılır** Zekâ yetmiyorsa eforu değil modeli yükselt. Claude kotası kıymetli: eşit kalitede Codex (agy yalnız video/ses), Claude içinde önce Sonnet/Haiku, Opus yalnız zor/kritikte. Ciddi zor işte (`--ciddi`) Opus kapısı: ölçülü eşdeğer yoksa Opus ≥ high. max yalnız ultra, `--zorla` ya da doğrudan ölçülmüş kazanç > δ; yaratıcı işte taban high.
+- **Claude istisnası:** Agent yalnız takma ad alır (`opus`, `sonnet`, `haiku`; ailenin en son sürümüne çözülür); kesin kimliği `ORK olc kaydet`e yaz. Workflow `agent()`ında da `model` + `effort` açık ver (yoksa ana model miras). Araştırma, tarama, doğrulama ve kod okuma işçisi Opus olmaz: Sonnet ya da Haiku (brief ayrıntısı: `brief-rehberi.md`).
+- **Efor her çağrıda açık yazılır** Zekâ yetmiyorsa eforu değil modeli yükselt. Claude kotası kıymetli: eşit kalitede Codex (agy yalnız video/ses), Claude içinde önce Sonnet/Haiku, Opus yalnız zor/kritikte. Opus kapısı (`--ciddi`), max ve yaratıcı iş tabanı: `algoritma.md`.
 - **Kota okuma** model çağırmaz, yalnız lider, 10 dk önbellek. 45 dk'dan eski, penceresi dolmuş ya da 429 sonrası sıfır ölçüm `bilinmiyor`dur: onunla paralel iş açma, teslim rezervini koru.
 - Ek ücretli servis, kart, hesap açma yok (bedava ya da kredili istisna hariç; anahtarlar yalnız ortam değişkeninde). **Claude API kredisi** (`claude_api.acik`): önce `claude -p` + API anahtarı, kredi bitince aynı model abonelikte (çıkış 6; `platform-notlari.md` 9).
 
@@ -65,7 +65,7 @@ Alt ajanlı, paralel, uzun ya da görsel/video/ses işinde çağrılmasa da devr
 
 Çalışma döngüsü (`references/calisma-dongusu.md`) her işte geçerlidir. Orkestra adımları:
 
-1. **Sınıfla:** `sinif` (mekanik, basit, arastirma, normal, kod, zor, kritik; belirsizse bir üst), `alan` + `alt_alan`, `kipler`, `veri` (genel, kisisel, gizli, saglik, bilinmiyor), boyut, düzenleme var mı, süre bütçesi. Geçerli adlar: `ORK alanlar`. Alan sınıf değildir: klinik ve finans/hukuk alt alanı ayrı taban koymaz, genel sinyal taşır (`olgu_riski` + `alan_uzmanligi`; dış kanıt yoksa `test_yok`) ve sınıfı rubrik belirler. Dış kanıt varsa söyle (`--dis-kanit`, `--dogrulayici-var`): iş ucuzlar; yoksa zora çıkar. Deterministik araç çözüyorsa model yok.
+1. **Sınıfla:** `sinif` (mekanik, basit, arastirma, normal, kod, zor, kritik; belirsizse bir üst), `alan` + `alt_alan`, `kipler`, `veri` (genel, kisisel, gizli, saglik, bilinmiyor), boyut, düzenleme var mı, süre bütçesi. Geçerli adlar: `ORK alanlar`. Alan sınıf değildir: alt alan genel sinyal taşır, ayrı taban koymaz (`algoritma.md`). Dış kanıt varsa söyle (`--dis-kanit`, `--dogrulayici-var`): iş ucuzlar; yoksa zora çıkar. Deterministik araç çözüyorsa model yok.
 2. **Kota oku:** Claude kalanı (100 - percentUsed; yalnız görünen pencereler) `get_usage` aracıyla (`ToolSearch select:mcp__ccd_session_mgmt__get_usage`); yoksa durum satırı gözlemi (`ORK kota`); yoksa kullanıcıdan `/usage` yüzdeleri, yoksa "bilinmiyor".
 3. **Seç:** (uygun skill/MCP/CLI varsa önce o) `ORK sec --sinif <s> --alan <a> --alt-alan <aa> --veri <v> --claude hafta=<kalan>[,5s=<kalan>] [...]` (`ORK sec -h`); çok parçalı işte `--plan`. Çıktı: seçim, gerekçe, `ÇAĞRI`, `OLC_TASLAK`, doğrulayıcı, `NOT`. **`durum=sor`** ya da onay gerekli (çıkış 4; T0-T8: `algoritma.md` 8) gelirse tek soru sor, yanıtsız ilerleme; yanıt `--sor-yanit <kod>`. **`bekle`/`ertelendi`** (çıkış 5): en erken açılışı ya da bekleyen soruyu söyle.
 4. **Böl:** iş türünün kartı `references/is-turleri.md`. Bağımsız iş paralel, bağımlı zincir sıralı; `--parca N` planına uy.
@@ -73,7 +73,7 @@ Alt ajanlı, paralel, uzun ya da görsel/video/ses işinde çağrılmasa da devr
 6. **Yürüt:** Claude işçisi = Agent (takma ad + `effort`, satır hazır); dış işçiler (Codex, bedava API, agy açıksa) tek Bash'te `ORK suru calistir`; agy kapalıysa hazır komut + elle köprü. Tuzaklar: `references/platform-notlari.md`.
 - **Kontrol noktaları:** ortada, sonda, alt ajan/parça öncesi kota+kalite+hata yokla; kalanda model/efor/platform değiştir (`references/suru.md`).
 7. **Doğrula:** dış kanıt (test, şema, tip, bağlantı/DOI sorgusu) > farklı aile + farklı kanıt > farklı aile LLM > aynı aile farklı model (zayıf doğrulama, çıktıda işaretli); öz-denetim sayılmaz. `DIŞ KANIT ZORUNLU` varsa dış kanıtsız teslim etme. Her işçi dönüşünde `ORK olc kaydet --taslak '<OLC_TASLAK>' --durum ok ...` (zorunlu; token ve süre ile).
-8. **Bildir:** başta `orkestra: <sınıf> -> <rol@efor> (<platform>), N işçi`; sonda zorunlu **işçi dökümü** `platform | model kesin sürüm | efor | adet | amaç | sonuç`. İlerleme: `ORK devam --is <is_id>`.
+8. **Bildir (şef yorumu):** başta `orkestra: <sınıf> -> <rol@efor> (<platform>), N işçi`. Alt ajan açıldığı anda **kadro tablosu** ver (`ajan | model@efor | platform | ne yapıyor / ne yapacak`) ve tek cümle yorumla: "şu modelleri şu eforda açtım, şunu yapıyorlar, şunu yapacaklar". Kadro değişince (yeni ajan, model ya da efor değişimi, biten ya da düşen işçi) tabloyu ve yorumu güncelle; hiç sessiz ajan açma (`suru.md` Kadro bildirimi). Sonda zorunlu **işçi dökümü** (`suru.md`). İlerleme: `ORK devam --is <is_id>`.
 9. **Kesinti:** `ORK devam` yarım işleri gösterir; `ORK suru calistir --devam <is_id>` kalanları yürütür (otomatik başlatma yok; `suru.md`).
 10. **Geri bildirim:** kullanıcı Orkestra hakkında yeni/değişen istek söylerse lider kişisel defteri (`defter.yol`, yoksa atla) tarihli satırla günceller.
 
