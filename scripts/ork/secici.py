@@ -236,6 +236,13 @@ def istek_hazirla(istek, veri, proje=None):
         elif "ses" in kip0 and "ses" in (s.get("alanlar") or {}):
             alan = "ses"
     i["alan"] = takma.get(alan, alan)
+    asn = s.get("alan_sinyalleri") or {}
+    ima = (asn.get("alt_alan") or {}).get(i.get("alt_alan"))
+    if ima:                                  # alan sınıf değildir: alt alan yalnız genel zorluk sinyali taşır
+        ks = asn.get("kanitsiz_sinyal")
+        kanitli = i.get("dis_kanit") or i.get("dogrulayici_var") or i.get("sinif") == "mekanik"
+        i["sinyaller"] = list(dict.fromkeys([*(i.get("sinyaller") or []), *ima,
+                                             *([ks] if ks and not kanitli else [])]))
     sinif = i.get("sinif")
     if not sinif:
         sinif = rubrik(i.get("sinyaller") or [], s, bool(i.get("belirsiz")), i["alan"])
@@ -245,7 +252,7 @@ def istek_hazirla(istek, veri, proje=None):
         raise SecimHatasi(f"bilinmeyen sınıf: {sinif} ({', '.join(_sinif_sirasi(s))})")
     i["sinif"], i["Q"] = sinif, s["q"][sinif]
     qm = ((s.get("ucuz_isci") or {}).get("q_min") or {}).get(i.get("alt_alan"))
-    if qm in s["q"]:                         # alt alan tabanı (ör. klinik: kritik) gerçek Q'ya uygulanır
+    if qm in s["q"]:                         # kişisel alt alan tabanı (varsayılan boş) gerçek Q'ya uygulanır
         i["Q"] = max(i["Q"], s["q"][qm])
     i["kritik"] = sinif == "kritik" or i["Q"] >= s["q"].get("kritik", 10 ** 6)
     ib = s.get("is_birimi") or {}
@@ -3699,12 +3706,21 @@ def ucuz_ayar(veri):
 
 
 def ucuz_yasak_nedeni(i, veri):
-    """Ucuz işçinin ne seçildiği ne doğruladığı iş: neden ya da None (yasak_alanlar + q_min; acik'tan bağımsız)."""
+    """Ucuz işçinin ne seçildiği ne doğruladığı iş: neden ya da None (yasak_alanlar + sinyal kuralları + q_min;
+    acik'tan bağımsız). Alan etiketi değil sinyal: geri_alinamaz her zaman, olgu_riski dış kanıt yoksa yasak."""
     u = ucuz_ayar(veri)
     y = u.get("yasak_alanlar") or {}
     for alan in ("alt_alan", "sinif", "veri", "is_turu", "tur", "rol_is"):
         if i.get(alan) and i.get(alan) in (y.get(alan) or []):
             return f"{alan}={i[alan]}"
+    sy = set(i.get("sinyaller") or [])
+    for sg in y.get("sinyal") or []:
+        if sg in sy:
+            return f"sinyal={sg}"
+    if not (i.get("dis_kanit") or i.get("dogrulayici_var") or i.get("sinif") == "mekanik"):
+        for sg in y.get("sinyal_kanitsiz") or []:
+            if sg in sy:
+                return f"sinyal={sg} (dış kanıt yok)"
     qm = (u.get("q_min") or {}).get(i.get("alt_alan"))
     return f"q_min {qm} ({i.get('alt_alan')})" if qm else None
 

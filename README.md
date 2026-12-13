@@ -165,6 +165,7 @@ The keywords are Turkish (`hafif` = light, `kota` = quota, `neden` = why, `aç`/
 
 ## What changed in this release
 
+- **3.0.1: no separate clinical or finance category.** The fixed top-quality floor for clinical and finance/legal work is gone. A sub-area now only carries general difficulty signals (`olgu_riski`, `alan_uzmanligi`, plus `test_yok` when there is no outside check); the rubric decides the class, and the cheap-worker fence looks at signals instead of the area label. Work with an outside check (`--dis-kanit`, `--dogrulayici-var`) gets cheaper; fact-heavy work nobody can verify stays on a strong model. The brief guide also says a worker deletes only the files it created, by name. The suite is 852 tests.
 - **Selection is explained, not just made.** A model that was picked no longer shows up under "ruled out"; every ruled-out model carries a reason and the access path it would have used (for example `sonnet@high|claude-agent`).
 - **Claude quota saving.** Before a task stays on Opus, the selector first looks for a non-Claude candidate that is still inside the quality band, then for Sonnet, then Haiku. It never leaves the band to do so.
 - **Verifier tier.** A cheap producer is verified by a different family at least one tier higher; if none exists, the output says "gate required".

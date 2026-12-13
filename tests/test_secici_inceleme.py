@@ -20,7 +20,7 @@ REF = f"{SONNET}@medium|arastirma_toplama|B2"
 def _v(acik=None, **ucuz):
     def d(x):
         s = x["siniflar"]
-        for k in ("ucuz_isci", "yukseltme_merdiveni", "kanitli_kaskad"):
+        for k in ("ucuz_isci", "yukseltme_merdiveni", "kanitli_kaskad", "alan_sinyalleri", "zorluk_rubrigi"):
             s[k] = copy.deepcopy(SINIF[k])
         if acik is not None:
             s["ucuz_isci"]["acik"] = acik
@@ -63,22 +63,70 @@ class S1UcuzCitiZorlamada(unittest.TestCase):
 
 
 class S3AltAlanQMin(unittest.TestCase):
-    def test_basit_klinik_kritik_q_ile(self):
+    """Klinik ve finans/hukuk ayrı sınıf değildir (kullanıcı kararı 2026-12-13): q_min varsayılan boş; alt alan genel sinyal
+    taşır, sınıfı rubrik belirler, ucuz çit alan etiketine değil sinyale bakar."""
+
+    def test_q_min_bos_alan_etiketi_taban_koymaz(self):
         v = _v()
         q = SINIF["q"]
+        self.assertEqual(SINIF["ucuz_isci"]["q_min"], {})
+        for alt in ("klinik", "finans_hukuk", "web"):
+            i = secici.istek_hazirla({"sinif": "basit", "alan": "arastirma", "alt_alan": alt, "veri": "genel"}, v)
+            self.assertEqual(i["Q"], q["basit"], alt)
+            self.assertFalse(i["kritik"], alt)
+
+    def test_kisisel_q_min_mekanizmasi_calisir(self):
+        v = _v(q_min={"klinik": "kritik"})
         i = secici.istek_hazirla({"sinif": "basit", "alan": "arastirma", "alt_alan": "klinik", "veri": "genel"}, v)
-        self.assertEqual(i["Q"], q["kritik"])
+        self.assertEqual(i["Q"], SINIF["q"]["kritik"])
         self.assertTrue(i["kritik"])
-        i2 = secici.istek_hazirla({"sinif": "basit", "alan": "arastirma", "alt_alan": "finans_hukuk",
-                                   "veri": "genel"}, v)
-        self.assertEqual(i2["Q"], q["kritik"])
-        i3 = secici.istek_hazirla({"sinif": "basit", "alan": "arastirma", "alt_alan": "web", "veri": "genel"}, v)
-        self.assertEqual(i3["Q"], q["basit"])                         # q_min olmayan alt alan değişmez
-        r = secici.sec({"sinif": "basit", "alan": "arastirma", "alt_alan": "klinik", "veri": "genel"}, v,
-                       O.kota(), {}, S)
-        self.assertEqual(r["istek"]["Q"], q["kritik"])
-        if r.get("secim"):
-            self.assertGreaterEqual(r["secim"]["z_etkin"], q["kritik"], r.get("gerekce"))
+
+    def test_sinif_sinyalden_gelir_hata_maliyeti_x_dogrulanabilirlik(self):
+        v = _v()
+        q = SINIF["q"]
+        ist = {"alan": "arastirma", "alt_alan": "klinik", "veri": "genel"}
+        kanitli = secici.istek_hazirla(dict(ist, dis_kanit="kaynak_kapisi"), v)
+        self.assertEqual(kanitli["sinif"], "arastirma")               # olgu_riski + alan_uzmanligi = 2 sinyal
+        self.assertNotIn("test_yok", kanitli["sinyaller"])
+        kanitsiz = secici.istek_hazirla(dict(ist), v)
+        self.assertEqual(kanitsiz["sinif"], "zor")                    # + test_yok = 3 sinyal
+        self.assertEqual(kanitsiz["Q"], q["zor"])
+        kritik = secici.istek_hazirla(dict(ist, sinyaller=["geri_alinamaz"]), v)
+        self.assertEqual((kritik["sinif"], kritik["Q"]), ("kritik", q["kritik"]))   # 4 sinyal: yalnız bindiğinde
+        fin = secici.istek_hazirla({"alan": "arastirma", "alt_alan": "finans_hukuk", "veri": "genel"}, v)
+        self.assertEqual(fin["sinif"], "zor")                         # finans da aynı genel yoldan
+        web = secici.istek_hazirla({"alan": "arastirma", "alt_alan": "web", "veri": "genel"}, v)
+        self.assertEqual(web["sinif"], "arastirma")                   # sinyalsiz alan değişmez
+        self.assertNotIn("sinyaller", web)
+
+    def test_ucuz_cit_alan_etiketine_degil_sinyale_bakar(self):
+        v = _v()
+
+        def yasak(**k):
+            return secici.ucuz_yasak_nedeni(secici.istek_hazirla(dict({"alan": "arastirma", "veri": "genel"}, **k), v), v)
+        self.assertIn("sinyal=olgu_riski", yasak(sinif="basit", alt_alan="klinik"))
+        self.assertIn("sinyal=olgu_riski", yasak(sinif="basit", alt_alan="finans_hukuk"))
+        self.assertIn("sinyal=olgu_riski", yasak(sinif="basit", alt_alan="web", sinyaller=["olgu_riski"]))
+        self.assertIsNone(yasak(sinif="basit", alt_alan="klinik", dis_kanit="kaynak_kapisi"))     # dış kanıt var
+        self.assertIsNone(yasak(sinif="basit", alt_alan="klinik", dogrulayici_var=True))
+        self.assertIsNone(yasak(sinif="mekanik", alt_alan="klinik"))   # mekanik: çıktı betikle doğrulanır
+        self.assertEqual(yasak(sinif="mekanik", alt_alan="web", sinyaller=["geri_alinamaz"]), "sinyal=geri_alinamaz")
+        self.assertEqual(yasak(sinif="basit", alt_alan="klinik", dis_kanit="kaynak_kapisi", sinyaller=["geri_alinamaz"]),
+                         "sinyal=geri_alinamaz")                       # geri alınamaz kanıtla da açılmaz
+        self.assertIsNone(yasak(sinif="basit", alt_alan="web"))        # alan etiketi tek başına yasak değil
+        self.assertIn("alt_alan=olgu_teyit", yasak(sinif="basit", alt_alan="olgu_teyit"))   # iş türü yasakları sürer
+
+    def test_veri_tutarli_sinyaller_rubrikte_alt_alanlar_taksonomide(self):
+        bilinen = set(SINIF["zorluk_rubrigi"]["sinyaller"])
+        asn = SINIF["alan_sinyalleri"]
+        self.assertIn(asn["kanitsiz_sinyal"], bilinen)
+        alts = {a for x in SINIF["alanlar"].values() for a in x}
+        for alt, sinyaller in asn["alt_alan"].items():
+            self.assertIn(alt, alts, alt)
+            self.assertTrue(set(sinyaller) <= bilinen, (alt, sinyaller))
+        y = SINIF["ucuz_isci"]["yasak_alanlar"]
+        self.assertTrue(set(y["sinyal"] + y["sinyal_kanitsiz"]) <= bilinen)
+        self.assertFalse({"klinik", "finans_hukuk"} & set(y["alt_alan"]))   # alan etiketi çiti kalktı
 
 
 class S7SuruPlaniAlanlari(unittest.TestCase):

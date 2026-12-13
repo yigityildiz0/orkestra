@@ -25,7 +25,7 @@ def _v(acik=None, **ucuz):
     """Örnek veri + gerçek siniflar F5 blokları (ucuz_isci, merdiven, kanıtlı kaskad) + Haiku rol tavanı."""
     def d(x):
         s = x["siniflar"]
-        for k in ("ucuz_isci", "yukseltme_merdiveni", "kanitli_kaskad"):
+        for k in ("ucuz_isci", "yukseltme_merdiveni", "kanitli_kaskad", "alan_sinyalleri", "zorluk_rubrigi"):
             s[k] = copy.deepcopy(SINIF[k])
         if acik is not None:
             s["ucuz_isci"]["acik"] = acik
@@ -133,7 +133,7 @@ class BrifGucu(unittest.TestCase):
         self.assertFalse(r["acik"])
         self.assertIn("B3", r["neden"])
 
-    def test_brif_gucu_g_klinik_kritik_kod_asla(self):
+    def test_brif_gucu_g_kanitsiz_olgu_kritik_kod_asla(self):
         h = _hucre(_seri(HAIKU, "high", 50, 50) + _seri(SONNET, "medium", 47, 50, brif="B2", bas=100))
         v = _v(acik=True)
         for ist in ({"sinif": "normal", "alan": "arastirma", "alt_alan": "klinik", "veri": "genel"},
@@ -166,7 +166,7 @@ class UcuzIsci(unittest.TestCase):
         self.assertEqual((u["acik"], u["brif_delta"], u["en_az_ornek"], u["wilson_z"], u["fark_esigi"],
                           u["kesif_orani"]), (False, 0, 20, 1.64, 0.05, 0))
         self.assertIn("basit", SINIF["kanitli_kaskad"]["siniflar"])
-        self.assertEqual(u["q_min"], {"klinik": "kritik", "finans_hukuk": "kritik"})
+        self.assertEqual(u["q_min"], {})                  # klinik/finans ayrı sınıf değil (alan_sinyalleri)
 
     def test_ucuz_isci_yasak_alanlarda_secilmez_dogrulamaz(self):
         v = _v()

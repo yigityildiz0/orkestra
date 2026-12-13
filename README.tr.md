@@ -165,6 +165,7 @@ Anahtar sözcükler Türkçedir (`hafif`, `kota`, `neden`, `aç`/`kapat`, `gunce
 
 ## Bu sürümde ne değişti
 
+- **3.0.1: klinik ve finans için ayrı kategori yok.** Klinik ve finans/hukuk işi için sabit en yüksek kalite tabanı kalktı. Alt alan artık yalnız genel zorluk sinyali taşır (`olgu_riski`, `alan_uzmanligi`, dış kontrol yoksa ayrıca `test_yok`); sınıfı rubrik belirler, ucuz işçi çiti de alan etiketine değil sinyale bakar. Dış kontrolü olan iş (`--dis-kanit`, `--dogrulayici-var`) ucuzlar; kimsenin doğrulayamadığı, olgu ağırlıklı iş güçlü modelde kalır. Brif rehberine ayrıca "işçi yalnız kendi oluşturduğu dosyayı adıyla siler" kuralı girdi. Paket 852 test.
 - **Seçim yalnız yapılmıyor, açıklanıyor.** Seçilen model artık "elenenler" arasında görünmez; elenen her modelin nedeni ve kullanacağı erişim yolu yazılır (örneğin `sonnet@high|claude-agent`).
 - **Claude kotası tasarrufu.** Bir iş Opus'ta kalmadan önce seçici kalite bandı içindeki Claude dışı adaya, sonra Sonnet'e, sonra Haiku'ya bakar. Bunun için bandın dışına çıkmaz.
 - **Doğrulayıcı kademesi.** Ucuz üreticiyi farklı bir aile ve en az bir kademe üstteki model doğrular; yoksa çıktı "kapı gerekli" der.

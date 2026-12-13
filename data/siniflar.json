@@ -61,6 +61,15 @@
     "mekanik_tanimi": "dönüşüm kuralı tam yazılabiliyor ve çıktı betikle doğrulanıyor",
     "belirsizse": "bir_ust"
   },
+  "alan_sinyalleri": {
+    "_aciklama": "Alan sınıf değildir (kullanıcı kararı 2026-12-13): klinik ve finans/hukuk için ayrı Q tabanı ya da kategori yok. Alt alan yalnız genel zorluk sinyali taşır; sınıfı zorluk_rubrigi belirler (0-1 basit, 2 normal ya da araştırma, 3 zor, 4+ kritik). Hata maliyeti sinyal sayısıdır, doğrulanabilirlik test_yok: dış kanıt (--dis-kanit, --dogrulayici-var) ya da mekanik sınıf varsa test_yok eklenmez ve iş araştırma ya da normal kalır; yoksa test_yok eklenir ve iş zora çıkar (Opus >= high, farklı aileden doğrulama). Kritik yalnız sinyaller üst üste binince (geri alınamaz, belirsiz hedef, uzun otonom...).",
+    "kanitsiz_sinyal": "test_yok",
+    "alt_alan": {
+      "klinik": ["olgu_riski", "alan_uzmanligi"],
+      "finans_hukuk": ["olgu_riski", "alan_uzmanligi"],
+      "olgu_teyit": ["olgu_riski"]
+    }
+  },
   "efor_merdiveni": [
     "none",
     "minimal",
@@ -1157,7 +1166,7 @@
     "_aciklama": "ciddi zor işte Opus olmayan aday yalnız doğrudan alan ölçümüyle δ içindeyse"
   },
   "ucuz_isci": {
-    "_aciklama": "Ucuz işçi (Haiku/Luna/Terra...) ve brif gücü (plan 2026-12-13 §3, F5). Ucuz model işçidir, hakem değil: yasak_alanlar'da ne seçilir ne doğrulayıcı olur (acik bayrağından bağımsız; --zorla ve proje zorunluluğu da aşamaz, çit yalnız kişisel siniflar.yerel.json ile değişir). q_min alt alan Q tabanıdır: istek Q = max(sınıf Q, q[q_min]). acik=true iken: (1) dar + B3 brif + kanıtlı kaskad dış kanıtıyla ilk deneme aynı platformun ucuz adayı olur, yalnız E[C] = c_deneme + c_kapi + (1 - p1) x c_ust + c_orneklem x oran <= (1 - marj) x c_ust ise; (2) hücre terfisi (model@efor x is_turu x brif_duzeyi) geri bildirim mekanizmasıyla: n >= en_az_ornek, Wilson alt(p1, wilson_z) >= referans alt - fark_esigi, örneklem kaçağı <= hata_kacagi_esigi; Z en çok terfi_tavan_z ve bir kademe yükselir (z_ref - δ tavanı). Son ardisik_hata kayıt kalışsa indirme. brif_delta (Δ, B3 brif Z bonusu) ölçülene kadar 0; kesif_orani A/B sonrası 0,1 (yalnız kullanıcı onayıyla).",
+    "_aciklama": "Ucuz işçi (Haiku/Luna/Terra...) ve brif gücü (plan 2026-12-13 §3, F5). Ucuz model işçidir, hakem değil: yasak_alanlar'da ne seçilir ne doğrulayıcı olur (acik bayrağından bağımsız; --zorla ve proje zorunluluğu da aşamaz, çit yalnız kişisel siniflar.yerel.json ile değişir). q_min kişisel katmanda alt alan Q tabanı verebilir (varsayılan boş; klinik ve finans ayrı sınıf değil, alan_sinyalleri bakın): istek Q = max(sınıf Q, q[q_min]) yalnız tanımlıysa. acik=true iken: (1) dar + B3 brif + kanıtlı kaskad dış kanıtıyla ilk deneme aynı platformun ucuz adayı olur, yalnız E[C] = c_deneme + c_kapi + (1 - p1) x c_ust + c_orneklem x oran <= (1 - marj) x c_ust ise; (2) hücre terfisi (model@efor x is_turu x brif_duzeyi) geri bildirim mekanizmasıyla: n >= en_az_ornek, Wilson alt(p1, wilson_z) >= referans alt - fark_esigi, örneklem kaçağı <= hata_kacagi_esigi; Z en çok terfi_tavan_z ve bir kademe yükselir (z_ref - δ tavanı). Son ardisik_hata kayıt kalışsa indirme. brif_delta (Δ, B3 brif Z bonusu) ölçülene kadar 0; kesif_orani A/B sonrası 0,1 (yalnız kullanıcı onayıyla).",
     "acik": false,
     "hatlar": ["haiku", "luna", "terra", "hydrogen", "flash", "deepseek-flash", "qwen-flash"],
     "brif_delta": 0,
@@ -1170,15 +1179,17 @@
     "kesif_orani": 0,
     "referans": {"claude": "sonnet@medium", "codex": "sol@medium"},
     "yasak_alanlar": {
-      "_aciklama": "plan ilke 7: klinik, akademik/tez yorumu, sayısal yorum, esaslı kod, mimari, ana plan, sentez, doğrulayıcı rolü, Türkçe son metin, geri alınamaz eylem",
-      "alt_alan": ["klinik", "olgu_teyit", "finans_hukuk", "sentez"],
+      "_aciklama": "plan ilke 7: akademik/tez yorumu, sayısal yorum, esaslı kod, mimari, ana plan, sentez, doğrulayıcı rolü, Türkçe son metin, geri alınamaz eylem. Klinik ve finans/hukuk alan etiketi olarak yasak değildir (kullanıcı kararı 2026-12-13): alan_sinyalleri onları genel sinyale çevirir. sinyal: bu sinyalle ucuz işçi her zaman yasak. sinyal_kanitsiz: dış kanıt (--dis-kanit, --dogrulayici-var ya da mekanik sınıf) yoksa yasak.",
+      "alt_alan": ["olgu_teyit", "sentez"],
+      "sinyal": ["geri_alinamaz"],
+      "sinyal_kanitsiz": ["olgu_riski"],
       "sinif": ["kod", "zor", "kritik"],
       "veri": ["saglik", "gizli"],
       "is_turu": ["akademik_yorum", "sayisal_yorum", "esasli_kod", "mimari", "ana_plan", "sentez", "turkce_son_metin", "geri_alinamaz"],
       "tur": ["dogrulama"],
       "rol_is": ["hakem", "kontrolcu"]
     },
-    "q_min": {"klinik": "kritik", "finans_hukuk": "kritik"},
+    "q_min": {},
     "ec": {"marj": 0.1, "p1_onsel": 0.5, "c_kapi": 0, "orneklem_orani": 0},
     "s_p": {
       "_aciklama": "havuz içi tüketim oranı (Haiku/Luna = 1); düşük güvenli başlangıç (plan ilke 1, R4); ork olc kalibre ölçer",
