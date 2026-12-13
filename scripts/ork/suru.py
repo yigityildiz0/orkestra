@@ -7,7 +7,10 @@ Güvenceler: gönderim öncesi gizlilik taraması (kamu/dış hedefte bulgu -> `
 semaforları, agy başlatma aralığı + saatlik/günlük tavan + ilk 403'te kapanış, bedava 5 dk token penceresi (HOLD),
 503 geri çekilme ve eş sınıf kardeşe düşüş (daha zayıf sınıfa asla), 429 adil pay beklemesi (deneme sayılmaz).
 Platform/model adı kodda yok: sınırlar, çağrı şablonları ve kardeşler kişisel platformlar.json `suru` bloğundan.
-Kullanım: ork suru calistir --plan suru.json [--paralel N] [--kuru] [--dusus izinli|yok] [--json]
+Kesinti dayanıklılığı: her öğe biter bitmez `~/.orkestra/is/<is_id>.json` kaydına yazılır (devam.py); süreç ya da
+bilgisayar ölürse `ork devam` yarım işi gösterir, `--devam <is_id>` yalnız kalan öğeleri yürütür.
+Kullanım: ork suru calistir --plan suru.json [--paralel N] [--kuru] [--dusus izinli|yok] [--kullanici-yok] [--json]
+          ork suru calistir --devam <is_id>
           ork suru durum --is <is_id> · ork suru temizle --agy [--gun 7] [--uygula]
 """
 import argparse
@@ -32,13 +35,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
-from . import araclar, kota
-from .veri import HASSAS_VERI, Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, skill_kok, zaman_coz
+from . import araclar, claude_api, devam, disk, kota, surec
+from .veri import service_tier_temizle_argv, HASSAS_VERI, Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, skill_kok, zaman_coz
 
 OZET_TAVAN = 4096
 AGY_ISTEM_TAVAN = 28000
 MIKRO_TOPLU_TAVAN = 8
-DIS_YOLLAR = {"bedava-api", "agy-oto", "codex-exec"}
+BRIF_DUZEYLERI = ("B1", "B2", "B3", "Gemini-B2")      # olc-kayit.schema brif_duzeyi (plan 2026-12-13 §3)
+DIS_YOLLAR = {"bedava-api", "agy-oto", "codex-exec", "claude-api"}
 DUSUNME_ONEKI = "Araç kullanma; yalnız metin yanıt ver."
 # askı/fesih işaretleri: stderr her zaman; stdout/response/error yalnız başarısız çağrıda taranır (başarılı yanıttaki
 # "403" sözcüğü, ör. bir HTTP kod incelemesi, kapanış tetiklemesin)
@@ -81,8 +85,9 @@ class Tasiyici:
     def surec(self, argv, stdin_metin, zaman_asimi, cwd=None, env=None):
         """(çıkış kodu, stdout, stderr). Kabuk yok (shell=False); istem argv ya da stdin."""
         try:
-            r = subprocess.run(argv, input=stdin_metin, capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", timeout=zaman_asimi, cwd=cwd, env=env,
+            # surec.calistir: zaman aşımında işçinin (codex/agy) bütün süreç ağacı öldürülür, yetim kalmaz
+            r = surec.calistir(argv, input=stdin_metin, text=True, encoding="utf-8", errors="replace",
+                               timeout=zaman_asimi, cwd=cwd, env=env,
                                stdin=None if stdin_metin is not None else subprocess.DEVNULL)
             return r.returncode, r.stdout or "", r.stderr or ""
         except subprocess.TimeoutExpired:
@@ -120,6 +125,11 @@ def _ozet_satiri(metin):
     return " ".join((metin or "").split())[:200]
 
 
+def _bos_metin(metin):
+    """Yanıt metni var ama boş (yalnız boşluk ya da JSON null): 'ok' sayılmaz. None: metin bu yolda dosyada (Codex)."""
+    return metin is not None and str(metin).strip() in ("", "null")
+
+
 def _turkce_mi(metin):
     return bool(re.search(r"[çğıöşüÇĞİÖŞÜ]", metin or ""))
 
@@ -129,7 +139,9 @@ def _yaz(yol, metin):
         return None
     p = Path(yol)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(metin or "", encoding="utf-8")
+    gecici = p.with_name(p.name + ".tmp")              # atomik: yarım yazılmış çıktı "tamam" görünmez
+    gecici.write_text(metin or "", encoding="utf-8")
+    os.replace(gecici, p)
     return str(p)
 
 
@@ -138,22 +150,14 @@ def _kayit_yolu(ad):
 
 
 def _jsonl_ekle(yol, kayit):
-    yol = Path(yol)
-    yol.parent.mkdir(parents=True, exist_ok=True)
-    with open(yol, "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
+    """Günlüğe ekler; dosya adının tavanı (data/temizlik.json ya da SON_ÇARE) aşılırsa eski satırlar atılır."""
+    disk.jsonl_ekle(yol, kayit)
 
 
 def _jsonl_oku(yol):
+    """Günlüğün sözlük satırları; dosyanın tamamı değil yalnız kuyruk penceresi belleğe alınır."""
     yol = Path(yol)
-    out = []
-    if yol.is_file():
-        for s in yol.read_text(encoding="utf-8").splitlines():
-            try:
-                out.append(json.loads(s))
-            except ValueError:
-                continue
-    return out
+    return disk.jsonl_oku(yol) if yol.is_file() else []
 
 
 def temiz_ortam(veri, ek=None):
@@ -169,6 +173,9 @@ def temiz_ortam(veri, ek=None):
     for x in (getattr(veri, "kurallar", None) or {}).get("bedava_istisna") or []:
         if isinstance(x, dict) and x.get("anahtar_env"):
             adlar.add(x["anahtar_env"])
+    # Claude API kredisi anahtarı ve küresel Anthropic kimlikleri hiçbir alt sürece (agy, Codex, test) geçmez: yalnız
+    # claude_api.cocuk_ortam bu havuzun çocuğuna `ANTHROPIC_API_KEY` olarak ekler
+    adlar.update((claude_api.ANAHTAR_ENV,) + claude_api.CIPLAK_ANAHTAR_ENV)
     env = {k: v for k, v in os.environ.items() if k not in adlar and not SIR_ORTAM.search(k)}
     env.update(ek or {})
     return env
@@ -224,11 +231,33 @@ def _doldur(sablon, alanlar):
     return out
 
 
+def agy_slug_kumesi(p):
+    """Platformun kayıtlı erişim slug'ları (kapsam dışı olanlar hariç); erişim listesi yoksa boş küme (denetim yok)."""
+    out = set()
+    e = p.get("erisim")
+    if isinstance(e, dict):
+        it = [(k, x) for k, x in e.items() if isinstance(x, dict)]
+    elif isinstance(e, list):
+        it = [(x.get("kimlik"), x) for x in e if isinstance(x, dict)]
+    else:
+        it = []
+    for kimlik, x in it:
+        if x.get("durum") == "kapsam_disi":
+            continue
+        for v in (x.get("slug"), kimlik):
+            if v:
+                out.add(str(v))
+    return out
+
+
 # ================================================================== koşucu
 class Kosucu:
     def __init__(self, plan, veri=None, tasiyici=None, saat=None, kuru=False, dusus="izinli", paralel=None,
-                 durum_yaz=True, olc_yaz=True, simdi=None, kota_anlik=None, kota_okuyucu=None, dalga_boyutu=None):
+                 durum_yaz=True, olc_yaz=True, simdi=None, kota_anlik=None, kota_okuyucu=None, dalga_boyutu=None,
+                 kayit=None, onceki_sonuc=None):
         self.plan = plan or {}
+        self.kayit = kayit                         # devam.IsKaydi: öğe sonuçları biter bitmez diske
+        self.onceki_sonuc = dict(onceki_sonuc or {})      # --devam: tamamlanmış öğeler yeniden yürütülmez
         self.veri = veri or Veri.yukle()
         self.t = tasiyici or Tasiyici()
         self.saat = saat or Saat()
@@ -257,15 +286,16 @@ class Kosucu:
         self.tavan_yok = bool(self.plan.get("tavan_yok"))
         self.sef = None
         self.sef_hata = None
-        if self.plan.get("sef"):
-            from . import secici
+        from . import secici
+        self.tavan_acik = secici.tavan_etkin(self.veri)                  # kural kapalıysa şef çözülmez, tavan yok
+        if self.plan.get("sef") and self.tavan_acik:
             try:
                 self.sef = secici.sef_coz(self.plan["sef"], self.veri)
             except VeriHatasi as e:
                 # sessizce tavansız devam yok: plan durur (açık hedefler denetlenemez)
                 self.sef_hata = f"şef tavanı çözülemedi ({e}): plan durduruldu; --sef rol:efor ile yeniden çalıştır"
                 self.notlar.append(f"HATA {self.sef_hata}")
-        self.sonuclar = {}
+        self.sonuclar = devam.KayitliSonuclar(kayit) if kayit is not None else {}
         gz = self.veri.kurallar.get("gizlilik") or {}
         self.sozluk = list(gz.get("ek_sozluk") or []) + araclar.otomatik_sozluk()
         self.yollar = list(gz.get("yasak_yol") or [])
@@ -308,7 +338,7 @@ class Kosucu:
                 if istisna and istisna.get("veri") != "kisisel" and vs != "genel":
                     return f"gizlilik: bedava istisna yalnız veri=genel (verilen {vs})"
             dis_onay = bool(oge.get("dis_onay") or (h.get("sec") or {}).get("dis_onay") or self.plan.get("dis_onay"))
-            p_host = self.veri.host(p.get("imza") or h.get("platform") or "") if p.get("host") else None
+            p_host = self.veri.platform_host(p, h.get("platform") or "")
             host_pl = self.veri.host(self.plan.get("host") or "claude-code")
             if vs in HASSAS_VERI and vs in ("saglik", "gizli") and not dis_onay and p_host != host_pl:
                 return f"gizlilik: {gz} dış hedef veri={vs} için kullanıcı onayı (--dis-onay) ister"
@@ -318,8 +348,15 @@ class Kosucu:
             return "gönderim öncesi tarama: " + ", ".join(sorted({t for t, _ in bul}))
         return None
 
-    def _olc(self, oge, model, efor, durum, tok=None, sure=None, hata=None, deneme=0, dusus=None):
+    def _olc(self, oge, model, efor, durum, tok=None, sure=None, hata=None, deneme=0, dusus=None, maliyet=None,
+             ek=None):
+        """Sürü öğesinin ölçüm kaydı (otomatik). `_tek` içindeki başarılı çağrının kaydı kapı ve boş yanıt denetimine
+        kadar ertelenir (`_olc_son`): boş ya da kapıdan kalan yanıt 'ok' yazılmaz (plan 2026-12-13 F2)."""
         if not self.olc_yaz or self.kuru:
+            return
+        if durum == "ok" and ek is None and oge.get("_olc_ertele"):
+            oge["_olc_bekleyen"] = {"model": model, "efor": efor, "tok": tok, "sure": sure, "deneme": deneme,
+                                    "dusus": dusus, "maliyet": maliyet}
             return
         h = oge["hedef"]
         m = self.veri.model(h.get("kimlik") or "") or {}
@@ -329,15 +366,46 @@ class Kosucu:
              "havuz": h.get("havuz") or h.get("platform") or "?", "aile": m.get("saglayici") or "?", "yol": "suru",
              "durum": durum, "giris_tok": (tok or {}).get("giris"), "cikis_tok": (tok or {}).get("cikis"),
              "sure_sn": sure, "hata_sinifi": hata, "yeniden_deneme": int(deneme)}
+        if maliyet is not None:
+            k["maliyet_usd_e"] = round(float(maliyet), 6)          # API yolu: gerçek (ölçülen) maliyet
         yuk = oge.get("_yukseltme")
         if isinstance(yuk, dict) and yuk.get("var"):
             k["yukseltme"] = {"var": True, "neden": str(yuk.get("neden") or "")[:240]}
         elif dusus:
             k["yukseltme"] = {"var": False, "neden": f"düşüş: {dusus}"[:240]}
         try:
+            k["deneme"] = max(1, int(oge.get("deneme") or 1))         # merdiven sırası (plan yazar; yoksa 1)
+        except (TypeError, ValueError):
+            k["deneme"] = 1
+        if re.fullmatch(r"[a-z][a-z0-9_]*", araclar.is_turu_norm(oge.get("is_turu") or "")):
+            k["is_turu"] = araclar.is_turu_norm(oge["is_turu"])
+        if oge.get("brif_duzeyi") in BRIF_DUZEYLERI:
+            k["brif_duzeyi"] = oge["brif_duzeyi"]
+        k.update({a: b for a, b in (ek or {}).items() if b is not None})
+        try:
             araclar.olc_kaydet(k, self.veri)          # veriyle: maliyet_usd_e (kalibrasyon girdisi) yazılır
         except (OSError, VeriHatasi):
             pass
+
+    def _olc_son(self, o, r):
+        """Ertelenen başarılı çağrı kaydını sonuçla yazar: boş yanıt -> hata/bos; çıktı geçerlilik kapısı -> kapi
+        gecti/kaldi (sema); test kapısı -> gecti/kaldi (test_kirmizi); kapı yoksa kapi=yok, ilk_deneme_kabul null."""
+        b = o.pop("_olc_bekleyen", None)
+        if b is None:
+            return
+        d = r.get("durum")
+        ek = {"kapi": "yok"}
+        if r.get("hata") == "bos":
+            ek = {"yukseltme_nedeni": "bos"}
+        elif r.get("_kapi"):
+            tur, gecti = r["_kapi"]
+            # kapı sonucu yalnız 'kapi' alanında: 'dogrulama' bağımsız örneklem doğrulamasınındır (Codex M6)
+            ek = {"kapi": "gecti" if gecti else "kaldi"}
+            if not gecti:
+                ek["yukseltme_nedeni"] = "test_kirmizi" if tur == "test" else "sema"
+        durum = d if d in ("ok", "kismi") else "hata"
+        self._olc(o, b["model"], b["efor"], durum, b["tok"], b["sure"], "bilinmiyor" if r.get("hata") == "bos" else None,
+                  b["deneme"], b["dusus"], b["maliyet"], ek=ek)
 
     # ---------------------------------------------------------- ana akış
     def calistir(self):
@@ -346,10 +414,13 @@ class Kosucu:
         claude, dis, digerleri = [], [], []
         for o in isler:
             o["id"] = str(o.get("id"))
+            if o["id"] in self.onceki_sonuc:
+                self.sonuclar[o["id"]] = self.onceki_sonuc[o["id"]]
+                continue
             if self.sef_hata:
                 self.sonuclar[o["id"]] = {"id": o["id"], "durum": "engel", "ozet": self.sef_hata}
                 continue
-            if o.get("tavan_yok") or (o.get("hedef") or {}).get("tavan_yok"):
+            if self.tavan_acik and (o.get("tavan_yok") or (o.get("hedef") or {}).get("tavan_yok")):
                 n_ = (f"UYARI {o['id']}: öğe düzeyi tavan_yok yok sayıldı (tavanı yalnız kullanıcı kaldırır: CLI "
                       f"--tavan-yok ya da plan düzeyi)")
                 if n_ not in self.notlar:
@@ -360,11 +431,19 @@ class Kosucu:
                 self.sonuclar[o["id"]] = {"id": o["id"], "durum": "hata", "ozet": f"hedef çözülemedi: {e}"}
                 continue
             if h is None:
-                self.sonuclar[o["id"]] = {"id": o["id"], "durum": "hata", "ozet": "hedef çözülemedi"}
+                ss = o.get("_sec_sonuc") or {}
+                if ss.get("durum") in ("sor", "ertelendi", "bekle"):
+                    bek = ss.get("bekleyen_soru") or ({k: ss.get(k) for k in ("tetik", "soru", "secenekler",
+                                                                               "varsayilan")} if ss.get("soru") else None)
+                    self.sonuclar[o["id"]] = {"id": o["id"], "durum": "bekle", "ozet": str(ss.get("gerekce") or
+                                                                                            ss.get("durum"))[:300],
+                                              "soru": bek}
+                else:
+                    self.sonuclar[o["id"]] = {"id": o["id"], "durum": "hata", "ozet": "hedef çözülemedi"}
                 continue
             o["hedef"] = h
             if h.get("yol") == "claude-agent":
-                tn = self._tavan(h, h.get("kimlik") or h.get("model"))     # Claude işçisi de şefi aşamaz
+                tn = self._model_engeli(h) or self._tavan(h, h.get("kimlik") or h.get("model"))
                 if tn:
                     self.sonuclar[o["id"]] = {"id": o["id"], "durum": "engel", "ozet": tn}
                     continue
@@ -445,6 +524,8 @@ class Kosucu:
                     self.kota_anlik = self.kota_okuyucu(self.veri)
                 self.calisma_anlik = copy.deepcopy(self.kota_anlik or kota.oku(self.veri))
             ist = {k: v for k, v in dict(h["sec"]).items() if k not in ("sef", "tavan_yok")}
+            if self.plan.get("kullanici_yok"):
+                ist["kullanici_yok"] = True               # karar e: SOR yanıtsız -> güvenli varsayılan/ertele
             ist, uy = secici.parca_tavani(ist, h["sec"], self.plan, self.veri)
             for u in uy:
                 n_ = f"{o.get('id')}: {u}"
@@ -453,26 +534,49 @@ class Kosucu:
             r = secici.sec(ist, self.veri, self.calisma_anlik, kota.durum_oku())
             a = r.get("secim")
             if not a or r.get("durum") != "secildi":
+                o["_sec_sonuc"] = {k: r.get(k) for k in ("durum", "gerekce", "tetik", "soru", "secenekler",
+                                                         "varsayilan", "bekleyen_soru")}
                 return None
             # kota rezervasyonu: N öğe aynı anlığı N kez saymasın (plan_sec ile aynı kural)
             self._kalan_kota_dus(a)
             return self._sec_hedef_yap(a, r.get("istek") or ist, cagri=r.get("cagri"))
-        return dict(h) if h.get("yol") else None
+        if not h.get("yol"):
+            return None
+        self._rol_denetle(h)
+        return dict(h)
+
+    def _rol_denetle(self, h):
+        for alan in ("model", "kimlik"):
+            ad = h.get(alan)
+            if h.get("yol") == "claude-agent" and ad in ("opus", "sonnet", "haiku", "fable"):
+                continue                    # Agent takma adları ayrıca yasak listesinde denetlenir.
+            rol = self.veri.roller.get(str(ad).strip().lower())
+            if rol and rol.get("aktif"):
+                kimlik = rol["aktif"]
+                p = self.veri.platformlar.get(h.get("platform"), {})
+                erisim = next((e for e in p.get("erisim", []) if e.get("kimlik") == kimlik), {})
+                model = kimlik
+                sablon = erisim.get("kimlik_sablon")
+                if alan == "model" and sablon and h.get("efor"):
+                    model = sablon.format(kimlik=kimlik, efor=h["efor"])
+                raise VeriHatasi(f"{alan}: {ad!r} rol adıdır. Tam kimlik: {kimlik}. "
+                                 f"model={model}; seçici için hedef.sec kullanabilirsin.")
 
     def _sec_hedef_yap(self, a, i_sec, cagri=None):
         from . import secici
         c = cagri or secici.cagri_uret(a, self.veri, i_sec)
-        return {"yol": a["yol"], "platform": a["platform"], "havuz": a["havuz"], "model": c.get("model"),
-                "kimlik": a["kimlik"], "efor": a["efor"], "efor_bayragi": bool(a.get("efor_bayragi")),
-                "takma": c.get("takma"), "cagri": c.get("komut")}
+        h = {"yol": a["yol"], "platform": a["platform"], "havuz": a["havuz"], "model": c.get("model"),
+             "kimlik": a["kimlik"], "efor": a["efor"], "efor_bayragi": bool(a.get("efor_bayragi")),
+             "takma": c.get("takma"), "cagri": c.get("komut")}
+        if a["yol"] == claude_api.YOL:                 # API yolu: iş maliyeti tahmini kredi kapısı ve bütçe tavanı içindir
+            h["pay_tahmin_usd"] = round(float(a.get("c") or 0.0), 4)
+        return h
 
     def _kalan_kota_dus(self, a):
         if self.calisma_anlik is None or not a:
             return
-        for w, pay in (a.get("paylar") or {}).items():
-            pen = (((self.calisma_anlik.get("havuzlar") or {}).get(a["havuz"]) or {}).get("pencereler") or {}).get(w)
-            if isinstance(pen, dict) and pen.get("kalan") is not None:
-                pen["kalan"] = max(0.0, float(pen["kalan"]) - float(pay))
+        from . import secici
+        secici.kota_dus(self.calisma_anlik, a)              # ana havuz + kova zinciri (ek_paylar)
 
     def _anlik_tazele(self):
         """R17: dalgalar arası kota anlığını yalnızca tazeleyici/kopya üzerinden yeniler (çevrimdışı testte ağ yok)."""
@@ -562,6 +666,9 @@ class Kosucu:
             "sinif": o.get("sinif") or "normal", "veri": o.get("veri") or "bilinmiyor",
             "boyut": o.get("boyut") or "orta", "dis_onay": bool(o.get("dis_onay") or self.plan.get("dis_onay")),
         }
+        for anahtar in ("is_turu", "brif_duzeyi"):    # hücre terfisi ve ucuz yasağı dalga arası yeniden seçimde de çalışsın
+            if o.get(anahtar):
+                ham.setdefault(anahtar, araclar.is_turu_norm(o[anahtar]) if anahtar == "is_turu" else o[anahtar])
         ham.setdefault("suru", True)
         if self.plan.get("host"):
             ham.setdefault("host", self.plan["host"])
@@ -582,7 +689,9 @@ class Kosucu:
         from . import secici
         i, durum_h, proje = self._istek_oge_icin(o, yalniz_havuz=yalniz_havuz)
         adaylar, _ = secici.adaylari_uret(i, self.veri, durum_h, self.simdi, proje, filtre=filtre)
-        adaylar = [a for a in adaylar if a.get("yol") in DIS_YOLLAR]
+        # claude-api parçaları dalga arası yeniden yönlendirilmez ve oraya yönlendirme de yapılmaz: düşüşü tektir (aynı
+        # model, Claude aboneliği); sessiz model/kalite değişimi yok
+        adaylar = [a for a in adaylar if a.get("yol") in DIS_YOLLAR and a.get("yol") != claude_api.YOL]
         if not adaylar:
             return [], i, durum_h
         secici.kalite_hesapla(adaylar, i.get("alt_alan"), self.veri)
@@ -734,6 +843,8 @@ class Kosucu:
                 if any((self.sonuclar.get(str(b)) or {}).get("durum") in ("hata", "engel", "bekle", "kismi")
                        for b in (o.get("bagimli") or [])):
                     continue
+                if (o.get("hedef") or {}).get("yol") == claude_api.YOL:
+                    continue                          # API yolu: kalan parçalar da kendi kapısından (abonelik düşüşü) geçer
                 sinif = o.get("sinif") or "normal"
                 yukselt_bu = yukselt_genel or (sinif in zayif_siniflar)
                 secim = self._dalga_secim_adayi(o, yukselt_bu, neden_w or "düşük başarı", havuz_baskisi, dalga_no)
@@ -769,14 +880,21 @@ class Kosucu:
         """Açık hedef (plan dosyasından), kardeş, oy adayı ve yargıç için ortak sert denetim. Dönüş None ya da
         (durum, neden): yasak aile (R8), havuz bitişi/kapalı, soğuma, taban (kalan <= taban), agy kapısı."""
         from . import secici
+        try:
+            self._rol_denetle(h)
+        except VeriHatasi as e:
+            return "engel", str(e)
         kim = h.get("kimlik") or h.get("model")
-        for ad in {x for x in (kim, h.get("model")) if x}:
-            y, g = self.veri.yasak_mi(ad, self.veri.model(ad))
-            if y:
-                return "engel", f"yasak hedef {ad} ({g})"
+        engel = self._model_engeli(h)
+        if engel:
+            return "engel", engel
         tn = self._tavan(h, kim)
         if tn:
             return "engel", tn
+        if h.get("yol") == claude_api.YOL:
+            # API kredisi yolu: havuz durumu (kapalı/kilitli/kredi/anahtar) engel değil, abonelik yoluna düşüş sebebidir;
+            # kapıyı `claude_api.is_yurut` tek yerde uygular (model yasağı ve şef tavanı yukarıda denetlendi)
+            return None
         hid = h.get("havuz") or ""
         hv = self.veri.havuz(hid) if hid else {}
         pl = self.veri.platformlar.get(h.get("platform"), {})
@@ -806,6 +924,17 @@ class Kosucu:
         for w, x in (kh.get("pencereler") or {}).items():
             if isinstance(x, dict) and x.get("kalan") is not None and float(x["kalan"]) <= self.veri.taban(hid, w):
                 return "bekle", f"{hid}.{w} tabanda (kalan %{float(x['kalan']) * 100:.0f})"
+        return None
+
+    def _model_engeli(self, h):
+        adlar = dict.fromkeys(h.get(alan) for alan in ("kimlik", "model", "takma") if h.get(alan))
+        for ad in adlar:
+            kayit = self.veri.model(ad)
+            y, g = self.veri.yasak_mi(ad, kayit)
+            if y:
+                return f"yasak hedef {ad} ({g})"
+            if kayit and kayit.get("durum") == "onay_bekliyor":
+                return f"{ad}: yeni model hattı onay bekliyor"
         return None
 
     def _tavan(self, h, kim):
@@ -853,6 +982,8 @@ class Kosucu:
         return gruplar
 
     def _grup_yurut(self, grup):
+        if self.kayit is not None:
+            self.kayit.suruyor([o["id"] for o in grup])
         try:
             if len(grup) > 1:
                 return self._agy_toplu(grup)
@@ -880,20 +1011,37 @@ class Kosucu:
     def _tek(self, o, metin, hedef=None, yaz=True):
         h = hedef or o["hedef"]
         yol = h["yol"]
-        if yol == "bedava-api":
-            r = self._bedava(o, metin, h)
-        elif yol == "agy-oto":
-            r = self._agy(o, metin, h)
-        else:
-            r = self._codex(o, metin, h)
+        o.pop("_olc_bekleyen", None)
+        o["_olc_ertele"] = True                       # başarılı çağrının olc kaydı kapı/boş denetiminden sonra
+        try:
+            if yol == "bedava-api":
+                r = self._bedava(o, metin, h)
+            elif yol == "agy-oto":
+                r = self._agy(o, metin, h)
+            elif yol == claude_api.YOL:
+                r = self._claude_api(o, metin, h)
+            else:
+                r = self._codex(o, metin, h)
+        finally:
+            o.pop("_olc_ertele", None)
         r["id"] = o["id"]
+        if r.get("durum") == "ok" and _bos_metin(r.get("_metin")):
+            r.update(durum="hata", hata="bos", ozet="boş yanıt")      # boş yanıt "ok" sayılmaz (plan 2026-12-13 H5)
         if yaz and r.get("durum") == "ok" and r.get("_metin") is not None and o.get("cikti"):
             r["cikti"] = _yaz(o["cikti"], r["_metin"])
+        if yaz and r.get("durum") == "ok" and o.get("gecerli") and (r.get("cikti") or o.get("cikti")):
+            g_ok, neden = devam.cikti_gecerli(r.get("cikti") or o.get("cikti"), o["gecerli"])
+            r["_kapi"] = ("sema", g_ok)
+            if not g_ok:                              # var ama kullanılamaz çıktı "ok" sayılmaz
+                r.update(durum="hata", hata="gecersiz_cikti", ozet=f"geçersiz çıktı: {neden}")
         if yaz and r.get("durum") == "ok" and (o.get("dogrulama") or {}).get("tur") == "test" and o.get("cikti"):
             g, _ = self._test(o["dogrulama"], o.get("cikti"))
             r["dogrulama"] = {"tur": "test", "sonuc": "gecti" if g else "kaldi"}
+            r["_kapi"] = ("test", g)
             if not g:
                 r["durum"] = "kismi"
+        self._olc_son(o, r)
+        r.pop("_kapi", None)
         r["ozet"] = r.get("ozet") or _ozet_satiri(r.get("_metin"))
         return r
 
@@ -1109,6 +1257,12 @@ class Kosucu:
         sab = (p.get("cagri") or {}).get("argv_oto")
         if not sab:
             return "hata", None, "kalici", "platform cagri.argv_oto şablonu yok"
+        gecerli = agy_slug_kumesi(p)
+        if gecerli and h["model"] not in gecerli:
+            # rol adı ya da bilinmeyen slug agy'ye gitmez: çağrı ve saatlik/günlük tavan boşa harcanmaz (2026-11-20:
+            # elle planda model:"neon" iki çağrıyı çıkış 1 ile yaktı)
+            return "hata", None, "kalici", (f"agy model kimliği geçersiz: {h['model']!r} (erişim slug'ları: "
+                                            f"{', '.join(sorted(gecerli))[:200]}); rol adı değil kesin slug ver")
         exe = self._ikili(h["platform"])
         if not exe:
             return "hata", None, "kalici", "agy ikilisi bulunamadı"
@@ -1142,7 +1296,7 @@ class Kosucu:
         sem = self._semafor("agy", g["eszamanli"])
         with sem:
             # süreçler arası rezervasyon: tavan ve eşzamanlılık BAŞLANGIÇ kayıtlarıyla sayılır (bitiş beklenmez)
-            for _ in range(240):
+            for deneme_ in range(240):
                 if self.agy_kapali:            # semafor beklerken kapanmış olabilir (403 ya da ardışık hata)
                     return "engel", None, "kalici", "agy bu koşuda durdu (403 ya da ardışık hata)"
                 with self.kilit, dosya_kilidi(kilit_yolu):
@@ -1171,7 +1325,9 @@ class Kosucu:
                                                      "pid": os.getpid(), "model": h.get("model"),
                                                      "efor": h.get("efor"), "oge": len(o_ids), "teyitsiz": not teyit})
                         break
-                self.saat.uyu(5.0)              # başka süreçte eşzamanlılık dolu: yer açılmasını bekle
+                # başka süreçte eşzamanlılık dolu: yer açılmasını uyarlamalı bekle (5 sn'den 30 sn'ye kadar seyrekleşir;
+                # her yoklama kilidi alıp günlüğü okur, uzun beklemede boşuna CPU/disk yemesin)
+                self.saat.uyu(min(30.0, 5.0 * (1.25 ** min(deneme_, 12))))
             else:
                 return "bekle", None, "kapasite", "agy eşzamanlılık (başka süreç) dolu"
             self.saat.uyu(max(bekle, 0))
@@ -1287,7 +1443,12 @@ class Kosucu:
                 self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), "hata", None, None, "bilinmiyor")
                 self.sonuclar[o["id"]] = {"id": o["id"], "durum": "hata", "ozet": "toplu yanıtta öğe yok"}
                 continue
-            self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), "ok" if str(y).strip() else "hata")
+            if _bos_metin(y):                         # boş öğe yanıtı "ok" sayılmaz (plan 2026-12-13 H5)
+                self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), "hata", None, None, "bilinmiyor",
+                          ek={"yukseltme_nedeni": "bos"})
+                self.sonuclar[o["id"]] = {"id": o["id"], "durum": "hata", "ozet": "boş yanıt", "hata": "bos"}
+                continue
+            self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), "ok", ek={"kapi": "yok"})
             r = {"id": o["id"], "durum": "ok", "model": f"{h.get('model')}@{h.get('efor')}", "havuz": h.get("havuz"),
                  "toplu": len(temiz), "_metin": y, "ozet": _ozet_satiri(y)}
             if o.get("cikti"):
@@ -1301,7 +1462,7 @@ class Kosucu:
         imza = next((x for x in kesif.imza_listesi(self.veri.imzalar) if x.get("id") == (p.get("imza") or pid)), None)
         if not imza:
             return None
-        b = kesif.ikili_coz(imza) if imza.get("appx") else kesif.ikili_bul(imza.get("ikili"))
+        b = kesif.ikili_coz(imza)
         return (b or {}).get("yol")
 
     def _codex(self, o, metin, h):
@@ -1320,7 +1481,11 @@ class Kosucu:
             c.get("sandbox_varsayilan", "read-only")
         alan = {"ikili": exe, "kimlik": h.get("model") or h.get("kimlik"), "efor": h.get("efor"), "sandbox": sandbox,
                 "cikti": cikti}
-        argv = _doldur(sab, alan)
+        argv = service_tier_temizle_argv(_doldur(sab, alan))
+        web_arama = o.get("web_arama") or ("live" if "--search" in argv else None)
+        if web_arama:
+            argv = [x for x in argv if x != "--search"]
+            argv[1:1] = ["-c", f'web_search="{web_arama}"']
         ayar = self.suru_ayari(pid)
         sem = self._semafor(pid, ayar.get("hesap_eszamanli_kullan") or 2)
         bas = self.saat.simdi()
@@ -1360,18 +1525,50 @@ class Kosucu:
                 yan = Path(cikti).read_text(encoding="utf-8")
             except OSError:
                 yan = ""
-            durum_c = "ok" if yan.strip() else "hata"
+            bos = _bos_metin(yan)                     # dosyadaki JSON null / boşluk da boş yanıt (Codex M11)
+            durum_c = "hata" if bos else "ok"
             self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), durum_c, tok, sure,
-                      None if yan.strip() else "bilinmiyor", auth_deneme)
-            return {"durum": durum_c, "_metin": None, "cikti": cikti, "deneme": auth_deneme,
-                    "ozet": _ozet_satiri(yan) if yan.strip() else "boş çıktı", "model": f"{alan['kimlik']}@{alan['efor']}",
-                    "havuz": h.get("havuz"), "tok": tok, "sure_sn": sure}
+                      "bilinmiyor" if bos else None, auth_deneme, ek={"yukseltme_nedeni": "bos"} if bos else None)
+            r = {"durum": durum_c, "_metin": None, "cikti": cikti, "deneme": auth_deneme,
+                 "ozet": "boş çıktı" if bos else _ozet_satiri(yan), "model": f"{alan['kimlik']}@{alan['efor']}",
+                 "havuz": h.get("havuz"), "tok": tok, "sure_sn": sure}
+            if bos:
+                r["hata"] = "bos"
+            return r
         s = kota.hata_sinifla((err or "") + (out or "")[-500:], None)
         if s["sinif"] in ("kota", "kapasite") and self.durum_yaz and not self.kuru:
             kota.hata_isle(h.get("havuz") or pid, (err or "")[-500:], None, kimlik=alan["kimlik"])
         self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), "hata", tok, sure, s["sinif"], auth_deneme)
         return {"durum": "hata", "ozet": f"çıkış {kod} ({s['sinif']})", "hata": s["sinif"],
                 "model": f"{alan['kimlik']}@{alan['efor']}", "deneme": auth_deneme}
+
+    # ---------------------------------------------------------- Claude API kredisi (claude -p --bare, API anahtarı)
+    def _agent_satiri(self, o, h):
+        """Abonelik yolu (Agent aracı) çağrı satırı: aynı model (takma ad) ve efor; model değişmez."""
+        kimlik = h.get("kimlik") or h.get("model")
+        takma = h.get("takma") or self.veri.model_rol(kimlik) or kimlik
+        return (f"Agent(subagent_type=\"general-purpose\", model={takma}, effort={h.get('efor')}, "
+                f"prompt=<{o.get('brief')}>)")
+
+    def _claude_api(self, o, metin, h):
+        """API kredisiyle yürütür; kredi bitti/anahtar yok/hata ise `abonelik_gerek` döner (lider Agent ile sürdürür).
+        Defter iş anahtarı `is_id:öğe`: aynı iş API'de ikinci kez ücretlenmez, kısmi çıktı atılır."""
+        kimlik, efor = h.get("kimlik") or h.get("model"), h.get("efor")
+        ay = claude_api.ayar(self.veri)
+        tahmin = h.get("pay_tahmin_usd")
+        if tahmin is None:
+            tahmin = claude_api.tahmin_usd(self.veri, kimlik, efor, metin, o.get("boyut"))
+        istek = {"metin": metin, "kimlik": kimlik, "efor": efor, "tahmin_usd": float(tahmin or 0.0),
+                 "anahtar": claude_api.is_anahtari(self.plan.get("is_id"), o["id"]), "cikti": o.get("cikti"),
+                 "zaman_asimi_sn": o.get("zaman_asimi_sn"), "araclar": o.get("araclar")}
+        with self._semafor("claude_api", ay["paralel"]):          # katmana bağlı eşzamanlılık tavanı (varsayılan 2)
+            r = claude_api.is_yurut(self.veri, self.t, self.saat, istek, env=temiz_ortam(self.veri))
+        if int(r.get("deneme") or 0) > 0:                          # gerçekten çağrı yapıldıysa ölçüm kaydı
+            ok = r.get("durum") == "ok"
+            self._olc(o, kimlik, efor, "ok" if ok else "hata", r.get("tok"), r.get("sure_sn"),
+                      None if ok else (r.get("hata") or "bilinmiyor"), int(r["deneme"]) - 1,
+                      maliyet=r.get("maliyet_usd"))
+        return r
 
     def _auth_notu(self, pid):
         n = (f"NOT {pid}: yalıtılmış giriş başarısız; kullanıcı yapılandırması ve kullanıcı düzeyi talimat dosyası "
@@ -1410,6 +1607,9 @@ class Kosucu:
             if r.get("durum") == "ok":
                 cevaplar.append(cevap(r))
         sayim = collections.Counter(c for c in cevaplar if c)
+        if not sayim and sonuclar and all(r.get("durum") == "abonelik_gerek" for r in sonuclar):
+            return {"id": o["id"], "durum": "abonelik_gerek", "neden": sonuclar[0].get("neden"),
+                    "ozet": "oy: API kredisi kullanılamadı, Claude aboneliğiyle sürdürülmeli", "deneme": len(sonuclar)}
         if not sayim:
             return {"id": o["id"], "durum": "hata", "ozet": "oy: geçerli cevap yok", "deneme": len(sonuclar)}
         en, n = sayim.most_common(1)[0]
@@ -1425,8 +1625,10 @@ class Kosucu:
         """Testli kod/kısa metin: k aday; yargıç yerel test (shell=False); geçen ilk aday kabul."""
         hedefler = self._oy_hedefleri(o)
         dog = o.get("dogrulama") or {}
+        denemeler = []
         for n, h in enumerate(hedefler):
             r = self._tek(o, metin, hedef=h, yaz=False)
+            denemeler.append(r)
             if r.get("durum") != "ok":
                 continue
             yol = o.get("cikti") or str(_kayit_yolu(f"suru/{o['id']}-aday{n}.txt"))
@@ -1438,6 +1640,10 @@ class Kosucu:
             if g:
                 return {"id": o["id"], "durum": "ok", "model": r.get("model"), "cikti": yol, "deneme": n + 1,
                         "ozet": _ozet_satiri(r.get("_metin")), "dogrulama": {"tur": "test", "sonuc": "gecti"}}
+        if denemeler and all(r.get("durum") == "abonelik_gerek" for r in denemeler):
+            return {"id": o["id"], "durum": "abonelik_gerek", "neden": denemeler[0].get("neden"),
+                    "ozet": "aday_yargic: API kredisi kullanılamadı, Claude aboneliğiyle sürdürülmeli",
+                    "deneme": len(hedefler)}
         return {"id": o["id"], "durum": "kismi", "ozet": "aday_yargic: test geçen aday yok · yükselt", "deneme":
                 len(hedefler), "dogrulama": {"tur": "test", "sonuc": "kaldi"}}
 
@@ -1474,7 +1680,7 @@ class Kosucu:
             if not r:
                 continue
             d = r.get("durum", "hata")
-            sayac[d if d in ("ok", "kismi", "engel", "hata", "bekle") else "hata"] += 1
+            sayac[d if d in ("ok", "kismi", "engel", "hata", "bekle", "abonelik_gerek") else "hata"] += 1
             s = {k: v for k, v in r.items() if not k.startswith("_") and v is not None}
             s["ozet"] = str(s.get("ozet") or "")[:200]
             satirlar.append(s)
@@ -1490,16 +1696,44 @@ class Kosucu:
                                                                  f"{h.get('takma') or h.get('model')}, effort={h.get('efor')}, "
                                                                  f"prompt=<{o.get('brief')}>)"),
                        "sozlesme": f"çıktıyı {o.get('cikti') or '<dosya>'} dosyasına yaz, en çok 10 satır özet dön"})
+        for o in isler:                      # API yolundan düşen işler: aynı model, Claude aboneliği (mevcut Claude-parça akışı)
+            r = self.sonuclar.get(o["id"]) or {}
+            if r.get("durum") == "abonelik_gerek" and o.get("hedef"):
+                cl.append({"id": o["id"], "cagri": self._agent_satiri(o, o["hedef"]), "kaynak": "claude-api",
+                           "neden": str(r.get("neden") or "")[:160],
+                           "sozlesme": f"çıktıyı {o.get('cikti') or '<dosya>'} dosyasına yaz, en çok 10 satır özet dön"})
         notlar = list(self.notlar)
+        notlar.extend(yinelenen_ciktilar(self.sonuclar.get(o["id"]) or {} for o in isler))
         ao, _, teyit = self._agy_ayari()
         if any((o.get("hedef") or {}).get("yol") == "agy-oto" for o in isler) and not teyit:
             notlar.append("NOT agy otomatik: askı riski ifadesi kullanıcıya teyit ettirilmedi (teyitsiz profil)")
         ozet = {"is_id": self.plan.get("is_id"), "sure_sn": sure,
-                "sayac": {k: sayac.get(k, 0) for k in ("ok", "kismi", "engel", "hata", "bekle")},
+                "sayac": {k: sayac.get(k, 0) for k in ("ok", "kismi", "engel", "hata", "bekle")
+                          + (("abonelik_gerek",) if sayac.get("abonelik_gerek") else ())},
                 "isler": satirlar, "claude_isleri": cl,
                 "kota_farki_tahmini": {k: round(v, 5) for k, v in kfark.items()},
                 "claude_tasarruf_usd_e": self.plan.get("claude_tasarruf_usd_e"), "notlar": notlar}
         return ozet_kirp(ozet)
+
+
+def yinelenen_ciktilar(sonuclar):
+    """Ayrı öğelerin bayt bayt aynı çıktı dosyası üretmesi (paralel üretimde kopya/önbellek hatası) uyarı olur;
+    yineleneni tek başına yeniden üretmek lidere kalır. Aynı dosya yolunu paylaşan öğeler sayılmaz."""
+    gruplar = collections.defaultdict(list)
+    for r in sonuclar:
+        c = r.get("cikti")
+        if r.get("durum") not in ("ok", "kismi") or not c:
+            continue
+        yol = os.path.normcase(os.path.abspath(os.path.expanduser(str(c))))
+        h = devam.icerik_hash(yol)
+        if h:
+            gruplar[h].append((str(r.get("id")), yol))
+    notlar = []
+    for h, xs in gruplar.items():
+        if len({y for _, y in xs}) > 1:
+            notlar.append(f"UYARI yinelenen çıktı (sha256 {h[:12]}): {', '.join(sorted(i for i, _ in xs))} aynı içerik; "
+                          f"birini tek başına yeniden üret")
+    return notlar
 
 
 def toplu_ayristir(js, idler):
@@ -1575,8 +1809,8 @@ def _geri_donusum(yol):
     ps = ("& { param($p) Add-Type -AssemblyName Microsoft.VisualBasic; "
           "[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p,'OnlyErrorDialogs','SendToRecycleBin') }")
     try:
-        return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps, str(yol)],
-                              capture_output=True, timeout=30).returncode == 0
+        return surec.calistir(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps, str(yol)],
+                              timeout=30, stdin=subprocess.DEVNULL).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
 
@@ -1585,7 +1819,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="ork suru", description="Dış işçileri tek çağrıda paralel yürütür (ince lider).")
     alt = ap.add_subparsers(dest="eylem", required=True)
     c = alt.add_parser("calistir")
-    c.add_argument("--plan", required=True)
+    c.add_argument("--plan")
+    c.add_argument("--devam", help="yarım işi kaldığı yerden sürdür (iş kimliği; plan kayıttan okunur)")
+    c.add_argument("--kullanici-yok", dest="kullanici_yok", action="store_true",
+                   help="kullanıcı başında değil: SOR yanıtsız -> güvenli varsayılan ya da ertele; taban delinmez")
     c.add_argument("--paralel", type=int)
     c.add_argument("--kuru", action="store_true", help="tarama + çözüm; istek yok")
     c.add_argument("--dusus", choices=["izinli", "yok"], default="izinli")
@@ -1606,7 +1843,21 @@ def main(argv=None):
     if a.eylem == "temizle":
         print(json.dumps(temizle(a.gun, a.uygula), ensure_ascii=False))
         return 0
-    plan = json_oku(a.plan)
+    onceki = None
+    if a.devam:
+        onceki = devam.oku(a.devam)
+        if not onceki or not isinstance(onceki.get("plan"), dict):
+            print(f"HATA iş kaydı yok ya da planı okunamadı: {a.devam} (ork devam)")
+            return 3
+        if onceki.get("durum") == "suruyor" and devam.durum_ozeti(onceki).get("canli"):
+            print(f"HATA {a.devam} hâlâ çalışıyor (pid {onceki.get('pid')}); bitmesini bekle")
+            return 3
+        plan = onceki["plan"]
+    elif a.plan:
+        plan = json_oku(a.plan)
+    else:
+        print("HATA --plan ya da --devam gerekli")
+        return 2
     if not isinstance(plan, dict):
         print("HATA plan okunamadı")
         return 3
@@ -1628,10 +1879,29 @@ def main(argv=None):
             return 3
     if a.tavan_yok:
         plan = dict(plan, tavan_yok=True)
+    if not a.kuru and not a.devam and plan.get("is_id"):
+        # tek kopya: aynı kimlikli iş başka (canlı) süreçte sürüyorsa ikinci koşu iş kaydını ve agy tavanını bozar
+        canli_kayit = devam.oku(str(plan["is_id"]))
+        if canli_kayit and canli_kayit.get("durum") == "suruyor" and canli_kayit.get("pid") != os.getpid() \
+                and devam.durum_ozeti(canli_kayit).get("canli"):
+            print(f"HATA {plan['is_id']} aynı kimlikli iş başka süreçte çalışıyor (pid {canli_kayit.get('pid')}); "
+                  f"bitmesini bekle ya da farklı is_id ver")
+            return 3
+    if a.kullanici_yok or (onceki or {}).get("kullanici_yok"):
+        plan = dict(plan, kullanici_yok=True)
+    kayit = None if a.kuru else devam.IsKaydi(plan, onceki=onceki, kullanici_yok=bool(plan.get("kullanici_yok")))
+    tamam = devam.tamamlanan_sonuclar(onceki, {str(o.get("id")): o.get("gecerli")
+                                               for o in plan.get("isler") or [] if isinstance(o, dict)}) if onceki else {}
+    if onceki:
+        print(f"NOT devam: {len(tamam)} öğe önceki koşuda tamamlandı, atlanıyor; kalanlar taze kota ve yeniden seçimle",
+              file=sys.stderr)
     an = kota.oku(veri, yaz=not a.kuru)          # açık hedeflerin taban/kapalı denetimi için taze anlık
     taze_okuyucu = (lambda v: kota.oku(v, onbellek=False, yaz=not a.kuru))
     ozet = Kosucu(plan, veri=veri, kuru=a.kuru, dusus=a.dusus, paralel=a.paralel, kota_anlik=an,
-                  kota_okuyucu=taze_okuyucu).calistir()
+                  kota_okuyucu=taze_okuyucu, kayit=kayit, onceki_sonuc=tamam).calistir()
+    if kayit is not None:
+        kayit.bitir(ozet)
+        ozet["is_kaydi"] = kayit.k["durum"]
     if not a.kuru:                               # kuru kip dosya yazmaz
         try:
             atomik_yaz(suru_kayit_yolu(plan.get("is_id")), ozet)

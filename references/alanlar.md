@@ -13,11 +13,11 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 | Kademe | Z aralığı | Q sınıfları | Claude (CC) | GPT (Codex) | Gemini (agy, elle) | Açık ağırlık / bedava |
 |---|---|---|---|---|---|---|
 | K1 | 0-28 | mekanik (16), basit (22) | **Sonnet** low 26<br>**Haiku** low 19, medium 25 | **Luna** low 10, medium 18, high 21, xhigh 23, max 28 | **Hydrogen** low 27<br>**Flash (yedek)** low 23 | **DeepSeek Flash** none 19<br>**GLM** low 23, high ~28<br>**Qwen Flash** low ~26, medium ~27 |
-| K2 | 29-38 | arastirma (38) | **Opus** low 35<br>**Sonnet** medium 31<br>**Haiku** high 30, xhigh 35, max 36 | **Sol** low 35<br>**Terra** none 31, low 29, medium 38 | **Flash (yedek)** medium 30, high 31 | **DeepSeek Flash** high 29, max 33<br>**GLM** max 32<br>**Qwen Flash** xhigh ~29 |
-| K3 | 39-48 | normal (41), kod (45) | **Opus** medium 48<br>**Sonnet** high 42 | **Sol** medium 46<br>**Terra** high 42, xhigh 45<br>**Astra** low 43 | **Hydrogen** medium 41<br>**Argon** medium 48 | - |
-| K4 | 49-54 | zor (50) | **Opus** high 52<br>**Sonnet** xhigh 50<br>**Fable** low 54 | **Sol** high 50, xhigh 52<br>**Terra** max 51<br>**Astra** medium 52 | **Hydrogen** high 51, xhigh 54<br>**Argon** high 50<br>**Carbon** low 54 | - |
-| K5 | 55-59 | kritik (56) | **Opus** xhigh 57, max 59<br>**Sonnet** max 55<br>**Fable** medium 56 | **Sol** max 55<br>**Astra** high 55, xhigh 55, max 57 | **Carbon** medium 58 | - |
-| K6 | 60+ | - | **Fable** high 62, xhigh 62, max 65 | - | **Carbon** high 60 | - |
+| K2 | 29-38 | arastirma (38) | **Opus** low 35<br>**Sonnet** medium 31<br>**Haiku** high 30, xhigh 35, max 36 | **Terra** none 31, low 29, medium 38 | **Flash (yedek)** medium 30, high 31 | **DeepSeek Flash** high 29, max 33<br>**GLM** max 32<br>**Qwen Flash** xhigh ~29 |
+| K3 | 39-48 | normal (41), kod (45) | **Opus** medium 48<br>**Sonnet** high 42 | **Sol** low 41<br>**Terra** high 42, xhigh 45<br>**Astra** low 46 | **Neon** low 44<br>**Hydrogen** medium 41<br>**Argon** medium 48 | - |
+| K4 | 49-54 | zor (50) | **Opus** high 52<br>**Sonnet** xhigh 50<br>**Fable** low 54 | **Sol** medium 52<br>**Terra** max 51 | **Hydrogen** high 51, xhigh 54<br>**Argon** high 50<br>**Carbon** low 54 | - |
+| K5 | 55-59 | kritik (56) | **Opus** xhigh 57, max 59<br>**Sonnet** max 55<br>**Fable** medium 56 | **Sol** high 55, xhigh 56, max 57<br>**Astra** medium 57 | **Neon** medium 55<br>**Carbon** medium 58 | - |
+| K6 | 60+ | - | **Fable** high 62, xhigh 62, max 65 | **Astra** high 60, xhigh 62, max 62 | **Neon** high 60, xhigh 62<br>**Carbon** high 60 | - |
 
 ### Seviye sınıfları (boyut)
 
@@ -29,7 +29,7 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 | S/M | Hydrogen (agy, elle) |
 | M- | Terra (Codex) |
 | M | Sonnet (CC) ≈ Sol (Codex) ≈ GLM (bedava-api) |
-| L | Opus (CC) ≈ Astra (Codex) ≈ Argon (agy, elle) ≈ Carbon (agy, elle) |
+| L | Opus (CC) ≈ Astra (Codex) ≈ Neon (agy, elle) ≈ Argon (agy, elle) ≈ Carbon (agy, elle) |
 | XL | Fable (CC) |
 
 ## Kod
@@ -79,20 +79,21 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 ## Video analiz
 
 **`konusmali` rotası** (sırayla):
-1. agy, elle: Hydrogen high (video+ses analizi; accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala)
-2. agy, elle: Argon high (çok uzun/zor video, ikinci görüş; Hydrogen havuzu doluysa)
+1. agy, elle: neon medium (video+ses analizi (duygu, telaffuz, yutulan kelime, referans video); accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala; kullanıcı kuralı: aksi söylenmedikçe Neon)
+2. agy, elle: Hydrogen high (video+ses analizi, ikinci görüş; Neon sonucu yetersizse)
 3. uygulama, elle: gemini-uygulamasi (tek seferlik uzun video; abonelik sınırı: süre ve dosya boyutu)
 4. otomatik: Opus + ffmpeg+faster-whisper-large-v3 (kare + döküm + metin modeli; Gemini yolu yoksa, gizli içerik ya da kullanıcı yoksa; kare başına ~300-2.700 token)
 
 **`saf_gorsel` rotası** (sırayla):
-1. agy, elle: Hydrogen medium (görsel video analizi; efor doğrulanmadı)
+1. agy, elle: neon medium (görsel video analizi; accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala; kullanıcı kuralı: aksi söylenmedikçe Neon)
 2. otomatik: Terra + ffmpeg (kare çıkar + görsel okuma; ucuz kare okuma)
 3. otomatik: Opus + ffmpeg (kare çıkar + ayrıntılı okuma)
 
 **`uzun` rotası** (sırayla):
-1. agy, elle: Argon high (uzun video)
-2. uygulama, elle: gemini-uygulamasi (uzun video)
-3. otomatik: Sonnet high + ffmpeg+faster-whisper-large-v3 (parçala + kare + döküm)
+1. agy, elle: neon high (uzun video; accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala; kullanıcı kuralı: aksi söylenmedikçe Neon)
+2. agy, elle: Hydrogen high (uzun video; Neon sonucu yetersizse)
+3. uygulama, elle: gemini-uygulamasi (uzun video)
+4. otomatik: Sonnet high + ffmpeg+faster-whisper-large-v3 (parçala + kare + döküm)
 
 ## Ses
 

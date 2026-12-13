@@ -1,6 +1,6 @@
 {
   "sema": 7,
-  "guncelleme": "2026-11-15T12:00:00Z",
+  "guncelleme": "2026-12-06T12:00:00Z",
   "z_olcek": "AA-II-v5.0.1",
   "aciklama": "Kanonik model kaydı. Skill metni yalnız rol adı kullanır; kesin kimlik roller[rol].aktif alanından çözülür. Kişisel erişim ve havuzlar platformlar.json'dadır.",
   "pareto_kapsami": "Varyant 'pareto' alanı aynı sağlayıcı ana havuzunda Z/$ referansıdır (kümeler: anthropic-ana, openai-ana, google-hizli, google-argon). Yasak ya da erişimi kısıtlı olabilen hatlar (fable, astra, carbon, mythos) kümeye katılmadı. Açık ağırlıklı modeller bedava platformda token kotasıyla çalıştığı için $ Pareto'su uygulanmadı. Seçici çalışma anında aday kümesinde ve alt alan puanıyla yeniden hesaplar.",
@@ -9,19 +9,23 @@
       "saglayici": "anthropic",
       "hat": "opus",
       "boyut": "L",
-      "aktif": "claude-opus-5-5"
+      "aktif": "claude-opus-5-5",
+      "brif_duzeyi": "B1"
     },
     "sonnet": {
       "saglayici": "anthropic",
       "hat": "sonnet",
       "boyut": "M",
-      "aktif": "claude-sonnet-5-5"
+      "aktif": "claude-sonnet-5-5",
+      "brif_duzeyi": "B2"
     },
     "haiku": {
       "saglayici": "anthropic",
       "hat": "haiku",
       "boyut": "S",
-      "aktif": "claude-haiku-5-5"
+      "aktif": "claude-haiku-5-5",
+      "brif_duzeyi": "B3",
+      "efor_tavani": "high"
     },
     "fable": {
       "saglayici": "anthropic",
@@ -40,31 +44,43 @@
       "saglayici": "openai",
       "hat": "sol",
       "boyut": "M",
-      "aktif": "gpt-6.1-sol"
+      "aktif": "gpt-6.2-sol",
+      "brif_duzeyi": "B2"
     },
     "terra": {
       "saglayici": "openai",
       "hat": "terra",
       "boyut": "M-",
-      "aktif": "gpt-6.1-terra"
+      "aktif": "gpt-6.1-terra",
+      "brif_duzeyi": "B2"
     },
     "luna": {
       "saglayici": "openai",
       "hat": "luna",
       "boyut": "S",
-      "aktif": "gpt-6-luna"
+      "aktif": "gpt-6-luna",
+      "brif_duzeyi": "B3"
     },
     "astra": {
       "saglayici": "openai",
       "hat": "astra",
       "boyut": "L",
-      "aktif": "gpt-6-astra"
+      "aktif": "gpt-6.2-astra",
+      "brif_duzeyi": "B1"
+    },
+    "neon": {
+      "saglayici": "google",
+      "hat": "neon",
+      "boyut": "L",
+      "aktif": "gemini-4-neon",
+      "brif_duzeyi": "Gemini-B2"
     },
     "hydrogen": {
       "saglayici": "google",
       "hat": "hydrogen",
       "boyut": "S/M",
-      "aktif": "gemini-4-hydrogen"
+      "aktif": "gemini-4-hydrogen",
+      "brif_duzeyi": "Gemini-B2"
     },
     "argon": {
       "saglayici": "google",
@@ -1270,51 +1286,6 @@
         }
       ]
     },
-    "claude-fable-5-1": {
-      "saglayici": "anthropic",
-      "hat": "fable",
-      "rol": null,
-      "nesil": "5.1",
-      "durum": "eski_nesil",
-      "soy": null,
-      "cikis": null,
-      "kapanis": null,
-      "kipler": {
-        "girdi": [
-          "metin",
-          "gorsel"
-        ],
-        "cikti": [
-          "metin"
-        ]
-      },
-      "baglam": null,
-      "cikti_tavan": null,
-      "gorev": "chat",
-      "eforlar": [
-        "low",
-        "medium",
-        "high",
-        "xhigh",
-        "max"
-      ],
-      "varyantlar": {},
-      "alanlar": {},
-      "kanit": [
-        {
-          "alan": "durum",
-          "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-          "okuma": "2026-11-15"
-        }
-      ],
-      "gecmis": [
-        {
-          "tarih": "2026-11-15",
-          "olay": "eklendi",
-          "onay": "otomatik"
-        }
-      ]
-    },
     "claude-mythos-5-2": {
       "saglayici": "anthropic",
       "hat": "mythos",
@@ -1355,6 +1326,333 @@
       "gecmis": [
         {
           "tarih": "2026-11-15",
+          "olay": "eklendi",
+          "onay": "otomatik"
+        }
+      ]
+    },
+    "gpt-6.2-sol": {
+      "saglayici": "openai",
+      "hat": "sol",
+      "rol": "sol",
+      "nesil": "6.2",
+      "durum": "aktif",
+      "soy": {
+        "tur": "resmi_halef",
+        "yuva": "sol",
+        "puan": null
+      },
+      "cikis": {
+        "deger": "2026-11-17",
+        "kaynak": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+        "okuma": "2026-12-01"
+      },
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": 500000,
+      "baglam_azami": 872000,
+      "cikti_tavan": 128000,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "modlar": [
+        "ultra"
+      ],
+      "varyantlar": {
+        "low": {
+          "z": 41,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.18,
+          "dk": 1.7,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+          "okuma": "2026-12-01"
+        },
+        "medium": {
+          "z": 52,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.41,
+          "dk": 3.7,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+          "okuma": "2026-12-01"
+        },
+        "high": {
+          "z": 55,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.56,
+          "dk": 5.6,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+          "okuma": "2026-12-01"
+        },
+        "xhigh": {
+          "z": 56,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.65,
+          "dk": 6.5,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+          "okuma": "2026-12-01"
+        },
+        "max": {
+          "z": 57,
+          "z_kaynak": "aa",
+          "gorev_usd": 1.01,
+          "dk": 10.5,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+          "okuma": "2026-12-01"
+        }
+      },
+      "alanlar": {},
+      "kanit": [
+        {
+          "alan": "kimlik",
+          "url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+          "okuma": "2026-12-01"
+        },
+        {
+          "alan": "z",
+          "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+          "okuma": "2026-12-01"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-12-01",
+          "olay": "eklendi",
+          "onay": "otomatik"
+        }
+      ],
+      "fiyat": {
+        "girdi": 2,
+        "onbellek": 0.1,
+        "cikti": 10,
+        "birim": "USD/1M",
+        "kaynak": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+      }
+    },
+    "gpt-6.2-astra": {
+      "saglayici": "openai",
+      "hat": "astra",
+      "rol": "astra",
+      "nesil": "6.2",
+      "durum": "aktif",
+      "soy": {
+        "tur": "resmi_halef",
+        "yuva": "astra",
+        "puan": null
+      },
+      "cikis": {
+        "deger": "2026-11-17",
+        "kaynak": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+        "okuma": "2026-12-01"
+      },
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": 272000,
+      "baglam_azami": 872000,
+      "cikti_tavan": 128000,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "modlar": [
+        "ultra"
+      ],
+      "varyantlar": {
+        "low": {
+          "z": 46,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.66,
+          "dk": 2.2,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+          "okuma": "2026-12-01"
+        },
+        "medium": {
+          "z": 57,
+          "z_kaynak": "aa",
+          "gorev_usd": 1.62,
+          "dk": 5.5,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+          "okuma": "2026-12-01"
+        },
+        "high": {
+          "z": 60,
+          "z_kaynak": "aa",
+          "gorev_usd": 2.07,
+          "dk": 7.5,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+          "okuma": "2026-12-01"
+        },
+        "xhigh": {
+          "z": 62,
+          "z_kaynak": "aa",
+          "gorev_usd": 2.52,
+          "dk": 9.5,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+          "okuma": "2026-12-01"
+        },
+        "max": {
+          "z": 62,
+          "z_kaynak": "aa",
+          "gorev_usd": 4,
+          "dk": 17,
+          "pareto": "baskin",
+          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+          "okuma": "2026-12-01"
+        }
+      },
+      "alanlar": {},
+      "kanit": [
+        {
+          "alan": "kimlik",
+          "url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+          "okuma": "2026-12-01"
+        },
+        {
+          "alan": "z",
+          "url": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+          "okuma": "2026-12-01"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-12-01",
+          "olay": "eklendi",
+          "onay": "otomatik"
+        }
+      ],
+      "fiyat": {
+        "girdi": 8,
+        "onbellek": 0.4,
+        "cikti": 40,
+        "birim": "USD/1M",
+        "kaynak": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+      }
+    },
+    "gemini-4-neon": {
+      "saglayici": "google",
+      "hat": "neon",
+      "rol": "neon",
+      "nesil": "4",
+      "durum": "aktif",
+      "soy": {
+        "tur": "yeni_sinif",
+        "yuva": "neon",
+        "puan": null
+      },
+      "cikis": {
+        "deger": "2026-11-18",
+        "kaynak": "https://deepmind.google/models/model-cards/gemini-4-neon/",
+        "okuma": "2026-12-01"
+      },
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel",
+          "ses",
+          "video"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": 512000,
+      "baglam_azami": 1000000,
+      "cikti_tavan": 64000,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "varyantlar": {
+        "low": {
+          "z": 44,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.88,
+          "dk": 3.8,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
+          "okuma": "2026-12-01"
+        },
+        "medium": {
+          "z": 55,
+          "z_kaynak": "aa",
+          "gorev_usd": 1.9,
+          "dk": 8.4,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
+          "okuma": "2026-12-01"
+        },
+        "high": {
+          "z": 60,
+          "z_kaynak": "aa",
+          "gorev_usd": 3.74,
+          "dk": 15.5,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
+          "okuma": "2026-12-01"
+        },
+        "xhigh": {
+          "z": 62,
+          "z_kaynak": "aa",
+          "gorev_usd": 6.44,
+          "dk": 22.9,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
+          "okuma": "2026-12-01"
+        }
+      },
+      "alanlar": {},
+      "kanit": [
+        {
+          "alan": "kimlik",
+          "url": "https://antigravity.google/docs/models#gemini-4-neon",
+          "okuma": "2026-12-01"
+        },
+        {
+          "alan": "z",
+          "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+          "okuma": "2026-12-01"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-12-01",
           "olay": "eklendi",
           "onay": "otomatik"
         }
@@ -2355,150 +2653,6 @@
         }
       ]
     },
-    "gpt-5.6-sol": {
-      "saglayici": "openai",
-      "hat": "sol",
-      "rol": null,
-      "nesil": "5.6",
-      "durum": "eski_nesil",
-      "soy": null,
-      "cikis": null,
-      "kapanis": null,
-      "kipler": {
-        "girdi": [
-          "metin",
-          "gorsel"
-        ],
-        "cikti": [
-          "metin"
-        ]
-      },
-      "baglam": null,
-      "cikti_tavan": null,
-      "gorev": "chat",
-      "eforlar": [
-        "low",
-        "medium",
-        "high",
-        "xhigh",
-        "max"
-      ],
-      "varyantlar": {},
-      "alanlar": {},
-      "nitelik": {
-        "kisit": "katalogda Previous/Older generation; kota çarpanı 1.4-2.8x; seçilmez"
-      },
-      "kanit": [
-        {
-          "alan": "durum",
-          "url": "https://developers.openai.com/api/docs/deprecations",
-          "okuma": "2026-11-15"
-        }
-      ],
-      "gecmis": [
-        {
-          "tarih": "2026-11-15",
-          "olay": "eklendi",
-          "onay": "otomatik"
-        }
-      ]
-    },
-    "gpt-5.6-terra": {
-      "saglayici": "openai",
-      "hat": "terra",
-      "rol": null,
-      "nesil": "5.6",
-      "durum": "eski_nesil",
-      "soy": null,
-      "cikis": null,
-      "kapanis": null,
-      "kipler": {
-        "girdi": [
-          "metin",
-          "gorsel"
-        ],
-        "cikti": [
-          "metin"
-        ]
-      },
-      "baglam": null,
-      "cikti_tavan": null,
-      "gorev": "chat",
-      "eforlar": [
-        "low",
-        "medium",
-        "high",
-        "xhigh",
-        "max"
-      ],
-      "varyantlar": {},
-      "alanlar": {},
-      "nitelik": {
-        "kisit": "katalogda Previous/Older generation; kota çarpanı 1.4-2.8x; seçilmez"
-      },
-      "kanit": [
-        {
-          "alan": "durum",
-          "url": "https://developers.openai.com/api/docs/deprecations",
-          "okuma": "2026-11-15"
-        }
-      ],
-      "gecmis": [
-        {
-          "tarih": "2026-11-15",
-          "olay": "eklendi",
-          "onay": "otomatik"
-        }
-      ]
-    },
-    "gpt-5.6-luna": {
-      "saglayici": "openai",
-      "hat": "luna",
-      "rol": null,
-      "nesil": "5.6",
-      "durum": "eski_nesil",
-      "soy": null,
-      "cikis": null,
-      "kapanis": null,
-      "kipler": {
-        "girdi": [
-          "metin",
-          "gorsel"
-        ],
-        "cikti": [
-          "metin"
-        ]
-      },
-      "baglam": null,
-      "cikti_tavan": null,
-      "gorev": "chat",
-      "eforlar": [
-        "low",
-        "medium",
-        "high",
-        "xhigh",
-        "max"
-      ],
-      "varyantlar": {},
-      "alanlar": {},
-      "nitelik": {
-        "kisit": "katalogda Previous/Older generation; kota çarpanı 1.4-2.8x; seçilmez"
-      },
-      "kanit": [
-        {
-          "alan": "durum",
-          "url": "https://developers.openai.com/api/docs/deprecations",
-          "okuma": "2026-11-15"
-        }
-      ],
-      "gecmis": [
-        {
-          "tarih": "2026-11-15",
-          "olay": "eklendi",
-          "onay": "otomatik"
-        }
-      ]
-    },
     "gemini-4-hydrogen": {
       "saglayici": "google",
       "hat": "hydrogen",
@@ -2793,7 +2947,13 @@
       "durum": "aktif",
       "soy": null,
       "cikis": null,
-      "kapanis": null,
+      "kapanis": {
+        "deger": "2026-12-15",
+        "kapsam": "api",
+        "tur": "yonlendirme",
+        "kaynak": "https://aistudio.google.com/docs/models",
+        "okuma": "2026-12-06"
+      },
       "kipler": {
         "girdi": [
           "metin",
@@ -3075,6 +3235,11 @@
           "tarih": "2026-11-15",
           "olay": "eklendi",
           "onay": "kullanici"
+        },
+        {
+          "tarih": "2026-12-06",
+          "olay": "kullanim_disi_isareti: 15 Aralık sonrası gemini-4-carbon'a yönlenir; agy models listesinde yok",
+          "onay": "otomatik"
         }
       ],
       "fiyat": {
@@ -3196,7 +3361,7 @@
         }
       },
       "nitelik": {
-        "kisit": "üst abonelik kademesinde; çıkış tarihi kaynaklar arasında çelişkili"
+        "kisit": "üst abonelik kademesinde; çıkış tarihi kaynaklar arasında çelişkili; 2026-12-06: resmî listede en güçlü Gemini 4, agy models listesinde var (carbon-low/medium/high)"
       },
       "erisim_bayraklari": {
         "yazma_izinli_ajan": true,
@@ -3481,7 +3646,8 @@
       },
       "nitelik": {
         "yanlis_payi": 0.641,
-        "kisit": "snapshot belirsiz"
+        "kisit": "snapshot belirsiz",
+        "not": "adındaki 'flash' küçük model demek değil (toplam ~763B parametre, açık ağırlıklı listede üst sıra; AA 2026-12-06): eleme isimden değil Z/Q'dan yapılır"
       },
       "erisim_bayraklari": {
         "yazma_izinli_ajan": true,
@@ -3507,11 +3673,11 @@
         }
       ],
       "fiyat": {
-        "girdi": 0,
-        "onbellek": 0,
-        "cikti": 0,
+        "girdi": null,
+        "onbellek": null,
+        "cikti": null,
         "birim": "USD/1M",
-        "kaynak": "bedava havuz: kota token birimiyle sayılır"
+        "kaynak": "açık ağırlıklı model: erişim yolunun fiyatı o platformda (ücretsiz dönem ya da kredi/CR) kayıtlıdır; USD karşılığı bilinmiyor, karşılaştırma görev başı maliyetle (gorev_usd)"
       },
       "suru_rolleri": {
         "tekil": true,
@@ -3605,11 +3771,11 @@
         }
       ],
       "fiyat": {
-        "girdi": 0,
-        "onbellek": 0,
-        "cikti": 0,
+        "girdi": null,
+        "onbellek": null,
+        "cikti": null,
         "birim": "USD/1M",
-        "kaynak": "bedava havuz: kota token birimiyle sayılır"
+        "kaynak": "açık ağırlıklı model: erişim yolunun fiyatı o platformda (ücretsiz dönem ya da kredi/CR) kayıtlıdır; USD karşılığı bilinmiyor, karşılaştırma görev başı maliyetle (gorev_usd)"
       },
       "suru_rolleri": {
         "tekil": false,
@@ -3700,11 +3866,11 @@
         }
       ],
       "fiyat": {
-        "girdi": 0,
-        "onbellek": 0,
-        "cikti": 0,
+        "girdi": null,
+        "onbellek": null,
+        "cikti": null,
         "birim": "USD/1M",
-        "kaynak": "bedava havuz: kota token birimiyle sayılır"
+        "kaynak": "açık ağırlıklı model: erişim yolunun fiyatı o platformda (ücretsiz dönem ya da kredi/CR) kayıtlıdır; USD karşılığı bilinmiyor, karşılaştırma görev başı maliyetle (gorev_usd)"
       },
       "suru_rolleri": {
         "tekil": true,
@@ -3769,11 +3935,11 @@
         }
       ],
       "fiyat": {
-        "girdi": 0,
-        "onbellek": 0,
-        "cikti": 0,
+        "girdi": null,
+        "onbellek": null,
+        "cikti": null,
         "birim": "USD/1M",
-        "kaynak": "bedava havuz: kota token birimiyle sayılır"
+        "kaynak": "açık ağırlıklı model: erişim yolunun fiyatı o platformda (ücretsiz dönem ya da kredi/CR) kayıtlıdır; USD karşılığı bilinmiyor, karşılaştırma görev başı maliyetle (gorev_usd)"
       },
       "z_celiski": "AA 4 ↔ yerel yoklama 20/22: yalnız sürü içinde (tekil_secim=false)",
       "tekil_secim": false,
@@ -4436,17 +4602,17 @@
     "video_analiz.konusmali": [
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
-        "efor": "high",
-        "ne": "video+ses analizi",
-        "kisit": "accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala"
+        "rol": "neon",
+        "efor": "medium",
+        "ne": "video+ses analizi (duygu, telaffuz, yutulan kelime, referans video)",
+        "kisit": "accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala; kullanıcı kuralı: aksi söylenmedikçe Neon"
       },
       {
         "yol": "agy-elle",
-        "rol": "argon",
+        "rol": "hydrogen",
         "efor": "high",
-        "ne": "çok uzun/zor video, ikinci görüş",
-        "kosul": "Hydrogen havuzu doluysa"
+        "ne": "video+ses analizi, ikinci görüş",
+        "kosul": "Neon sonucu yetersizse"
       },
       {
         "yol": "gui-elle",
@@ -4467,10 +4633,10 @@
     "video_analiz.saf_gorsel": [
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
+        "rol": "neon",
         "efor": "medium",
         "ne": "görsel video analizi",
-        "kisit": "efor doğrulanmadı"
+        "kisit": "accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala; kullanıcı kuralı: aksi söylenmedikçe Neon"
       },
       {
         "yol": "otomatik",
@@ -4489,9 +4655,17 @@
     "video_analiz.uzun": [
       {
         "yol": "agy-elle",
-        "rol": "argon",
+        "rol": "neon",
         "efor": "high",
-        "ne": "uzun video"
+        "ne": "uzun video",
+        "kisit": "accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala; kullanıcı kuralı: aksi söylenmedikçe Neon"
+      },
+      {
+        "yol": "agy-elle",
+        "rol": "hydrogen",
+        "efor": "high",
+        "ne": "uzun video",
+        "kosul": "Neon sonucu yetersizse"
       },
       {
         "yol": "gui-elle",

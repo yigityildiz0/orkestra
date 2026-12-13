@@ -1,7 +1,9 @@
 """Testlerin ortak kurulumu: yol, yalıtılmış durum dizini, sentetik veri, sabit saat, kota anlığı üretici.
 Testler gerçek ~/.orkestra'ya, ağa ya da modele dokunmaz (ORKESTRA_DIR geçici dizine yönlenir)."""
+import atexit
 import importlib.util
 import os
+import shutil
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -15,16 +17,20 @@ if str(KOK / "scripts") not in sys.path:
 # gerçek kişisel katman (duman testleri için; yalnız okunur): ORKESTRA_KISISEL > önceki ORKESTRA_DIR > ~/.orkestra
 KISISEL = Path(os.environ.get("ORKESTRA_KISISEL") or os.environ.get("ORKESTRA_DIR") or (Path.home() / ".orkestra"))
 GECICI = tempfile.mkdtemp(prefix="ork-test-")
+atexit.register(shutil.rmtree, GECICI, ignore_errors=True)            # test koşusu %TEMP%'te dizin biriktirmez
 os.environ["ORKESTRA_DIR"] = GECICI
 os.environ.pop("ORKESTRA_KISISEL", None)          # kişisel katman da geçici dizinden (yalıtım)
 os.environ.pop("ORKESTRA_KOTA_KAYNAGI", None)
 os.environ.pop("ORKESTRA_KOTA_ANLIK", None)
 os.environ["CETVEL_DIZINI"] = os.path.join(GECICI, "cetvel-yok")      # gerçek Cetvel keşfi testlere karışmaz
+os.environ.pop("KADRAN_DIZINI", None)                                 # Kadran (yeni ad) CETVEL_DIZINI'nin önüne geçer
+os.environ["ORKESTRA_OTOMATIK_TEMIZLIK"] = "0"                        # günlük otomatik rotasyon testlerde kendiliğinden koşmaz
 # şef algılaması (R16) gerçek oturumdan etkilenmez: ortam değişkenleri ve ayar dosyaları yalıtılır
 for _ad in ("ORKESTRA_SEF", "ORKESTRA_SEF_MODEL", "ORKESTRA_SEF_EFOR", "ANTHROPIC_MODEL", "CLAUDE_EFFORT",
             "CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_SESSION_ID"):
     os.environ.pop(_ad, None)
 os.environ["ORKESTRA_SEF_AYARLARI"] = ""
+os.environ.pop("CLAUDE_CODE_SUBAGENT_MODEL_FORCE", None)          # zorlama uyarısı testlere karışmaz
 
 from ork.veri import Veri  # noqa: E402
 
@@ -115,3 +121,18 @@ def kota71(simdi=SIMDI, claude=(0.9, 0.9), codex=(0.9, 0.9), agy_gemini=(1.0, 0.
     if codex_ek:
         h["codex_plus"]["ek"] = codex_ek
     return {"sema": 1, "yazan": "ork.kota", "zaman": simdi.isoformat(), "havuzlar": h}
+
+
+ONCE_SOR_TEST = {"saglayici_hat": ["openai/astra"],
+                 "kosul": {"siniflar": ["arastirma", "normal", "kod", "zor", "kritik"], "ustunluk_delta": 2.0,
+                           "ucuz_esdeger": True}}
+
+
+def gercek_veri_once_sor(kural=None):
+    """Gerçek veri + mekanizma testi için yapay önce-sor kuralı (kişisel katmanda liste boş olsa da: Astra
+    2026-11-20'den beri otomatik aday). Gerçek dosyaya yazmaz."""
+    import copy as _c
+    v = gercek_veri()
+    v.kurallar = _c.deepcopy(v.kurallar)
+    v.kurallar["once_sor"] = _c.deepcopy(kural or ONCE_SOR_TEST)
+    return v

@@ -467,5 +467,55 @@ class DenetimBulgulari(unittest.TestCase):
         self.assertTrue(any("host platformun üst modeli" in n for n in n2))
 
 
+def _tavan_kapali(d):
+    d["kullanici-kurallari"]["sef_tavani"] = {"acik": False}
+
+
+class TavanKapali(unittest.TestCase):
+    """Kişisel kural sef_tavani.acik=false (2026-11-20): seçici, plan, sürü ve şef belirleme yolunda tavan yok, T6 yok;
+    yasak, tabanlar ve Opus kapısı aynen sürer."""
+
+    def setUp(self):
+        self.v = O.veri71(_tavan_kapali)
+
+    def test_anahtar_okunur(self):
+        self.assertFalse(secici.tavan_etkin(self.v))
+        self.assertTrue(secici.tavan_etkin(O.veri71()))
+
+    def test_sonnet_high_kod_t6_yok(self):
+        r = sec(KOD, "sonnet:high", veri=self.v)
+        self.assertNotEqual(r.get("tetik"), "T6")
+        self.assertEqual(r["durum"], "secildi")
+        self.assertIsNone(r.get("sef"))
+        self.assertFalse(tavan_elenen(r))
+        self.assertEqual(etiket(r), etiket(sec(KOD, veri=self.v)))          # şef seçimi etkilemez
+
+    def test_opus_kapisi_surer_tavan_sorusu_yok(self):
+        r = sec(ZOR, "opus:medium", veri=self.v)
+        self.assertNotEqual(r.get("tetik"), "T6")
+        self.assertEqual(r.get("opus_kapisi"), True)
+
+    def test_plan_parcalari_tavansiz(self):
+        plan = {"is_id": "t", "sef": "sonnet:high", "parcalar": [
+            {"id": "b", "alan": "kod", "alt_alan": "gunluk", "sinif": "kod", "veri": "genel", "brief": "kod işi",
+             "tavan_yok": True}]}
+        r = secici.plan_sec(plan, self.v, O.kota71(), {}, S)
+        p = r["parcalar"][0]
+        self.assertEqual(p["durum"], "secildi")
+        self.assertFalse(any("tavan" in u for u in p.get("uyarilar") or []))
+
+    def test_suru_sef_cozulmez_hedef_engellenmez(self):
+        h = {"yol": "codex-exec", "platform": "codex", "havuz": "codex_plus", "kimlik": "gpt-6.1-sol",
+             "model": "gpt-6.1-sol", "efor": "xhigh"}
+        k = suru.Kosucu({"is_id": "t", "sef": "sonnet:high", "isler": []}, self.v, durum_yaz=False, olc_yaz=False)
+        self.assertIsNone(k.sef)
+        self.assertIsNone(k._tavan(h, "gpt-6.1-sol"))
+
+    def test_sef_belirle_kayitsiz_ama_gecersiz_sef_hata(self):
+        self.assertEqual(araclar.sef_belirle(self.v, {}, acik="sonnet:high", kuru=True), (None, []))
+        with self.assertRaises(secici.SecimHatasi):
+            araclar.sef_belirle(self.v, {}, acik="olmayan:high", kuru=True)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -119,8 +119,50 @@
             "type": "integer",
             "minimum": 1
           },
+          "web_arama": {
+            "enum": ["live", "cached", "disabled"],
+            "description": "Codex web arama kipi; alan yoksa çağrı yapılandırması geçerli"
+          },
           "zaman_asimi_sn": {
             "type": "number"
+          },
+          "is_turu": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "olc kaydına geçer (kalibrasyon hücresi: model@efor × iş türü × brif düzeyi)"
+          },
+          "brif_duzeyi": {
+            "enum": ["B1", "B2", "B3", "Gemini-B2"]
+          },
+          "deneme": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "yükseltme merdivenindeki deneme sırası; olc kaydına geçer (yoksa 1)"
+          },
+          "gecerli": {
+            "type": "object",
+            "properties": {
+              "min_bayt": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "bicim": {
+                "enum": [
+                  "json",
+                  "md",
+                  "txt",
+                  "png",
+                  "jpg",
+                  "jpeg",
+                  "pdf",
+                  "zip",
+                  "mp3",
+                  "webp",
+                  "wav",
+                  "mp4"
+                ]
+              }
+            }
           },
           "dogrulama": {
             "type": "object",

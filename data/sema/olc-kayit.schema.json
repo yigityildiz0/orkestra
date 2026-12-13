@@ -209,6 +209,100 @@
         "null"
       ],
       "description": "token × liste fiyatı (USD-e); kota.kalibre K_p ölçümünün girdisi"
+    },
+    "is_turu": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "iş türü modülü (arastirma_toplama, sayim_envanter, cikarma_siniflama, kod_insa, hata_bulucu, medya_analiz...); kalibrasyon hücresi model@efor × is_turu × brif_duzeyi (plan 2026-12-13 §1)"
+    },
+    "brif_duzeyi": {
+      "enum": [
+        "B1",
+        "B2",
+        "B3",
+        "Gemini-B2",
+        null
+      ]
+    },
+    "deneme": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "işin yükseltme merdivenindeki deneme sırası (1 = ilk deneme)"
+    },
+    "ilk_deneme_kabul": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "dış kapıdan (ya da örneklem doğrulamasından) ilk denemede, yükseltmesiz geçti mi (p1 girdisi); kapı yoksa null"
+    },
+    "kapi": {
+      "enum": [
+        "gecti",
+        "kaldi",
+        "dogrulanamadi",
+        "yok",
+        null
+      ],
+      "description": "deterministik kabul kapısı sonucu (ork kapi, şema, test); 403/429 'dogrulanamadi'dır, kalış değildir"
+    },
+    "dogrulama": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "tur": {
+          "enum": [
+            "kapi",
+            "test",
+            "sema",
+            "model",
+            "ornek",
+            "lider"
+          ]
+        },
+        "sonuc": {
+          "enum": [
+            "dogrulandi",
+            "curutuldu",
+            "dogrulanamadi"
+          ]
+        },
+        "aile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "yukseltme_nedeni": {
+      "enum": [
+        "sema",
+        "url_dogrulanamadi",
+        "alinti_yok",
+        "bitti_eksik",
+        "celiski",
+        "test_kirmizi",
+        "bos",
+        "butce",
+        "kapasite",
+        "kota",
+        "zaman_asimi",
+        "diger",
+        null
+      ],
+      "description": "kapıdan kalış ya da yükseltme nedeni (plan 2026-12-13 §3 merdiven); kapasite/kota/bütçe/zaman aşımı kalite kalışı sayılmaz"
     }
   }
 }

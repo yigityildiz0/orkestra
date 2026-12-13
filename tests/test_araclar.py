@@ -101,7 +101,7 @@ class Brief(unittest.TestCase):
 class GercekVeri(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.v = O.gercek_veri()
+        cls.v = O.gercek_veri_once_sor()                  # yasak/önce-sor OpenAI hattı (mekanizma testi)
 
     def test_ajanlar_yaz_yasak_hatti_duzeltir(self):
         with tempfile.TemporaryDirectory() as cd, tempfile.TemporaryDirectory() as xd:
@@ -135,6 +135,14 @@ class GercekVeri(unittest.TestCase):
         b = A.bedava_platformu(self.v)
         if not b:
             self.skipTest("bedava istisna yok")
+        bitis = (self.v.havuz(b.get("havuz") or b["platform"]) or {}).get("bitis")
+        if bitis:
+            from datetime import datetime, timezone
+            try:
+                if datetime.fromisoformat(str(bitis)) < datetime.now(timezone.utc):
+                    self.skipTest(f"bedava havuzun süresi dolmuş ({bitis})")
+            except ValueError:
+                pass
         with tempfile.TemporaryDirectory() as d:
             f = Path(d, "i.txt")
             f.write_text("Fransa'nın başkenti neresidir?", encoding="utf-8")

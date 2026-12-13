@@ -20,6 +20,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+from . import disk, surec
 from .veri import (EFOR_SIRA, Veri, VeriHatasi, atomik_yaz, efor_sira, durum_dizini, json_oku, kisisel_dizini, simdi_utc,
                    veri_dizini,
                    yerel_fark, zaman_coz)
@@ -187,14 +188,30 @@ def halef_puani(yeni, eski, katalog_yeni=None, katalog_eski=None):
     return p, g
 
 
+def arsiv_kimlikleri(veri):
+    """data/arsiv/modeller-eski.json'daki kimlikler (eski kayıtlar silinmez, buraya taşınır). Yalnız güncelle okur:
+    Veri yüklemez, seçici görmez. Arşivdeki kimlik katalogda hâlâ görünse de yeni model sayılıp yeniden eklenmez."""
+    yol = (getattr(veri, "kaynaklar", None) or {}).get("modeller")
+    if not yol:
+        return set()
+    try:
+        a = json_oku(Path(yol).parent / "arsiv" / "modeller-eski.json")
+    except (OSError, ValueError, VeriHatasi):
+        return set()
+    return set((a or {}).get("modeller") or {}) if isinstance(a, dict) else set()
+
+
 def siniflandir(slug, veri, katalog=None, katalog_eski=None):
-    """Tek slug için G6 kararı: bilinen | yasak | halef | eski | varyant | yonlendirici | arac | yeni_hat."""
+    """Tek slug için G6 kararı: bilinen | arsiv | yasak | halef | eski | varyant | yonlendirici | arac | yeni_hat."""
     on = _onekler(veri)
     c = kimlik_coz(slug, on)
     taban = re.sub(r"-(none|minimal|low|medium|high|xhigh|max|ultra)$", "", str(slug).lower())
     kimlik = slug if slug in veri.model_kayitlari else (taban if taban in veri.model_kayitlari else None)
     if kimlik:
         return {"tur": "bilinen", "kimlik": kimlik, "efor": c["efor"]}
+    if taban in arsiv_kimlikleri(veri):               # yasak hattın arşivlenen kaydı da: yasak, yasak_mi ile sürer
+        return {"tur": "arsiv", "kimlik": taban, "yasak": veri.yasak_mi(taban, {"saglayici": c["saglayici"],
+                                                                                   "hat": c["hat"]})[0]}
     kayit = {"saglayici": c["saglayici"], "hat": c["hat"]}
     yz, yg = veri.yasak_mi(taban, kayit)
     if yz:
@@ -314,7 +331,10 @@ def halef_uygula(modeller, platformlar, rol, yeni, simdi=None, katalog=None, soy
         ek.setdefault("gecmis", []).append({"tarih": tarih, "olay": "durum", "not": "yedek (halef ölçülene kadar)",
                                             "halef": yeni, "onay": "otomatik"})
     r["aktif"] = yeni
-    satirlar = [f"ROL {rol}: {eski} -> {yeni} ({soy}; Z önceki nesilden devralındı, ölçüm: guncelle uygula)"]
+    satirlar = [f"ROL {rol}: {eski} -> {yeni} ({soy}; Z önceki nesilden devralındı, ölçüm: guncelle uygula)",
+                # hücre anahtarı kimlik taşır: eski ölçüm yeni kimliğe geçmez; ucuz modelde kapı eşikleri altın setle yenilenir
+                f"HÜCRE {yeni}: kalibrasyon hücreleri sıfırdan ({eski} ölçümü devralınmaz); ucuz modelse altın set "
+                f"yeniden koşusu gerekli (iş türü başına 20-30 örnek, kapı + model)"]
     for pid, p in ((platformlar or {}).get("platformlar") or {}).items():
         er = p.get("erisim")
         if isinstance(er, dict) and eski in er and yeni not in er:
@@ -469,7 +489,7 @@ def pareto_isaretle(modeller, saglayicilar, dis_hatlar=()):
         for kim, m in kay.items():
             if m.get("saglayici") != sag:
                 continue
-            dis = kim not in etkin or f"{sag}/{m.get('hat')}" in dis_hatlar or m.get("durum") != "aktif"
+            dis = kim not in etkin or f"{sag}/{m.get('hat')}" in dis_hatlar or m.get("durum") != "aktif"                 or bool(m.get("erisilemez"))         # erişilemeyen model (ör. üst abonelik kademesi) kıyas dışı
             for ef, v in (m.get("varyantlar") or {}).items():
                 if not isinstance(v, dict):
                     continue
@@ -577,6 +597,9 @@ def olcum_uygula(modeller, sonuc, simdi=None, sabit_alanlar=(), pareto_dis=()):
         if not (isinstance(alt, str) and aday in kay and isinstance(o, dict)):
             red.append(f"lider reddedildi: {alt}/{aday}")
             continue
+        if kay[aday].get("erisilemez"):
+            red.append(f"lider reddedildi: {alt}/{aday} (erişilemez model; yalnız referans)")
+            continue
         satir.append(lider_degerlendir(lid, alt, aday, o, simdi, sabit_alan=alt in sabit_alanlar))
     return satir, red
 
@@ -609,6 +632,7 @@ def uygula_calistir(dosya, kuru=False, vdir=None, simdi=None, test_fn=None, yere
         if "yasak" not in x:
             rapor["web_gerekli"].append({"kimlik": x.split(" ")[0], "neden": "yeni kayıt: efor taraması ve alan ölçümü"})
     rapor["ozet"] = ozet_olustur(rapor, ozet_ek)
+    denetimleri_ekle(rapor, veri)
     if kuru:
         return rapor
     yedek = yedekle(vdir, simdi, yerel)
@@ -858,6 +882,40 @@ def _katalog_yolu():
     return guncelle_dizini() / "katalog-onceki.json"
 
 
+def yerel_yama_farki(vdir=None, ddir=None):
+    """Yerel yamada (modeller.yerel.json) olup genel kayıtta olmayan ya da genel kayıtla farklı sürümde aktif olan
+    sohbet modelleri için ÖNERİ satırları. Yalnız okur; genel kayda taşıma kullanıcı/lider kararıdır (otomatik yazma yok).
+    Rol yuvası (roller.<rol>.aktif) ve rollü, aktif, yamaya özgü model kayıtları bakılır; araç/gözlem kayıtları sayılmaz."""
+    vdir = Path(vdir) if vdir else veri_dizini()
+    yol = (Path(ddir) if ddir else kisisel_dizini()) / "modeller.yerel.json"
+    try:
+        y = json_oku(yol) if yol.exists() else None
+        g = json_oku(vdir / "modeller.json")
+    except (OSError, ValueError, VeriHatasi):
+        return []
+    if not (isinstance(y, dict) and isinstance(g, dict)) or int(y.get("sema") or 0) < 7:
+        return []
+    g_rol, g_mod = g.get("roller") or {}, g.get("modeller") or {}
+    aday = {}                                          # kimlik -> rol (ilk görülen)
+    for r, x in (y.get("roller") or {}).items():
+        if isinstance(x, dict) and x.get("aktif"):
+            aday.setdefault(x["aktif"], r)
+    for k, m in (y.get("modeller") or {}).items():
+        if isinstance(m, dict) and m.get("rol") and m.get("durum") == "aktif" and k not in g_mod:
+            aday.setdefault(k, m["rol"])
+    out = []
+    for k, r in sorted(aday.items()):
+        ga = (g_rol.get(r) or {}).get("aktif")
+        if k == ga:
+            continue
+        kars = f"genel kayıtta {ga} aktif" if ga else f"genel kayıtta {r} rolü yok"
+        if k in g_mod:
+            out.append(f"YEREL YAMA: {k} yerel yamada {r} rolünün aktifi; {kars} → öneri: genel kayda taşı")
+        else:
+            out.append(f"YEREL YAMA: {k} yalnız modeller.yerel.json'da; {kars} → öneri: genel kayda taşı")
+    return out
+
+
 def calistir(kip="hizli", kuru=False, vdir=None, kaynaklar=None, test_fn=None, simdi=None, model_adi=None,
              yerel=None, agy=None, sef=None):
     """G0-G4 + G6 + G9 (+ tam/model kipinde web_gerekli listesi) + G10 yaz + G11 test/geri al. Dönüş: rapor sözlüğü.
@@ -872,7 +930,8 @@ def calistir(kip="hizli", kuru=False, vdir=None, kaynaklar=None, test_fn=None, s
     veri = Veri.yukle(vdir)
     rapor = {"kip": kip, "kuru": kuru, "zaman": simdi.isoformat(timespec="seconds"), "platform": [], "model": [],
              "rol": [], "emeklilik": [], "web_gerekli": [], "uyari": [], "bildirim": [], "test": None,
-             "geri_alindi": False, "yazim": "yerel" if yerel else "dogrudan"}
+             "geri_alindi": False, "yazim": "yerel" if yerel else "dogrudan",
+             "yerel_yama": yerel_yama_farki(vdir)}
     yedek = None if kuru else yedekle(vdir, simdi, yerel)
     rapor["yedek"] = str(yedek) if yedek else None
     if agy_kuru:
@@ -948,7 +1007,7 @@ def calistir(kip="hizli", kuru=False, vdir=None, kaynaklar=None, test_fn=None, s
             if taban in gorulen:
                 continue
             gorulen.add(taban)
-            sv = Veri(mod, veri.siniflar, veri.kurallar, plat, veri.imzalar)
+            sv = Veri(mod, veri.siniflar, veri.kurallar, plat, veri.imzalar, veri.kaynaklar)
             c = siniflandir(x["slug"], sv, x, eski_katalog.get((pid, x["slug"])))
             if c["tur"] == "bilinen":
                 continue
@@ -990,6 +1049,7 @@ def calistir(kip="hizli", kuru=False, vdir=None, kaynaklar=None, test_fn=None, s
         rapor["arastirma"] = arastirma_plani(veri, simdi, sef=sef, kuru=kuru,
                                              model_adi=model_adi if kip == "model" else None)
     rapor["ozet"] = ozet_olustur(rapor)
+    denetimleri_ekle(rapor, veri)
     if kuru:
         return rapor
     # G10
@@ -1106,7 +1166,49 @@ ARASTIRMA_KONULARI = (
     ("emeklilik", "emekliye ayrılan ya da kapanış tarihi duyurulan modeller"),
     ("limit_kota", "limit, kota, pencere, eşzamanlılık ve havuz değişiklikleri"),
     ("fiyat", "fiyat, plan ve kredi değişiklikleri"),
-    ("haber", "haber ve duyurular (yeni CLI özelliği, şart değişikliği, bölgesel erişim)"))
+    ("haber", "haber ve duyurular (yeni CLI özelliği, şart değişikliği, bölgesel erişim)"),
+    # havuz yapısı (2026-11-20, sabit): kota sayaçlarının yapısı model seçimini doğrudan etkiler
+    ("havuz_yapisi", "havuz yapısı: kova/alt sayaç adları ve pencereleri; iç içe mi, ayrı mı, paylaşımlı mı "
+                     "(bir çağrı hangi kovalardan düşer); model -> kova eşlemesi; kota ağırlığı (ör. API fiyatına "
+                     "göre düşüm, hızlı kip çarpanı model başına)"),
+    ("gorev_maliyeti", "görev başı maliyet ve token verimi (efor başına USD/görev, bağımsız ölçüm), yeni model/efor "
+                       "ve fiyat/limit değişikliğinin görev başı maliyete etkisi"),
+    # 2026-12-13 (kullanıcı kararı): her güncellemede otomatik; açıklama gerekmesin
+    ("istem_dili", "her aktif modelin istem dili ve profili: ideal brief biçimi (uzunluk, yapı, bitti tanımı, kısıt dili), "
+                   "yaratıcılık/harfiyen uyum eğilimi, alt ajan brief ipuçları; resmî rehber + bağımsız ölçüm + topluluk; "
+                   "sonuç references/model-profilleri.md ve data/aile-cumleleri.json'a işlenir"),
+    ("ozellik_matrisi", "her aktif modelin girdi kipleri (görüntü, ses, video), desteklenen efor adları ve modları, bağlam, "
+                        "hangi yüzeyden (CLI/uygulama/API) kullanılabildiği (ör. codex exec ile ses verilebilir mi), yeni yetenekler"),
+    ("abonelik_tuketimi", "abonelik havuzlarında (Claude Ultra, ChatGPT Plus, Google AI Pro öğrenci) model/efor başına GERÇEK kota "
+                          "tüketimi: resmî mesaj/limit tahmini, kredi oranı, topluluk ölçümü, kendi `ork olc kalibre` ölçümümüzle "
+                          "(ölçülen s_p ile varsayılan farkı raporda); karar API fiyatına göre değil abonelik kullanımına göre"),
+    ("topluluk_gorusu", "Reddit/X/HN'de reklamsız topluluk görüşü: modelin/eforun övülen-yerilen yanları, 'kullanma/kullan' "
+                        "tavsiyeleri; yasak, önce-sor, havuz kısıtı ya da öneri listesini değiştirmeyi gerektirecek bulguyu AÇIKÇA "
+                        "işaretle: lider kullanıcıya SORAR, kendi başına değiştirmez"),
+    ("medya_hatlari", "ses/video analizi hatları (references/medya.md): yeni ya da güncellenen modelin ses ve video girdisi "
+                      "(hangi yüzeyden, betikle alıyor mu), duygu/telaffuz/yutulan kelime ölçümü, abonelik tüketimi; Astra ile "
+                      "Neon kıyası güncel mi; daha iyi/ucuz yol varsa öneri olarak işaretle (kişisel kural değişiyorsa SOR)"),
+    # 2026-12-13 yeniden tasarım (plan §5): ucuz işçi ve brif kalibrasyonu
+    ("kucuk_model_hata", "küçük model (Haiku, Luna, Terra) hata modları: erken durma, araç atlama, reasoning_extraction "
+                         "reddi, budget_tokens 400 hatası ve yenileri; B3 brif alanları ve aile cümleleri buna göre güncellenir"),
+    ("brif_kalibrasyon", "brif kalibrasyon raporu: `ork olc ozet --brif` (terfi eden, indirilen, verisi eksik hücreler; "
+                         "'şu hücre için N örnek daha gerekli'); terfi ve Z değişikliği yalnız yerel ölçümle"),
+    ("altin_set", "altın set yeniden koşusu: yeni halef ya da yeni ucuz model gelince iş türü başına 20-30 örnek kapı ve "
+                  "modelle koşulur; koşulmadan kapı eşikleri ve hücre terfisi devralınmaz"),
+    ("kural_sapmasi", "kural sapması: yasak, havuz kısıtı, alan_aile, taban ya da s_p değiştirmeyi gerektiren bulgu "
+                      "kendiliğinden yazılmaz; `kural` listesine yazılır, lider kullanıcıya tek soru sorar"),
+    ("temizlik", "temizlik: eski kayıtlar arşive taşınmak üzere önerilir, silinmez; yasak hatların yeni sürümleri "
+                 "'seçilemez' kaydedilir (kayıt silinirse güncelleme onu yeni model sanar)"))
+# kendi işçi zinciri (plan §2 son satırlar): T seçicinin ucuz kademesi (eşit kalitede Claude en son), kapı, S, D, L
+GUNCELLE_ISCILERI = ("T toplayıcı: ucuz kademe, B3 brif + arastirma_toplama modülü (Codex ÖNDE ise Terra/Luna, değilse "
+                     "Haiku high; seçici seçer)",
+                     "kapı: ork kapi --tur arastirma (URL, alıntı, sayı, efor, iki arama yolu)",
+                     "S sentezci: Sonnet medium, B2, çelişki tablosu",
+                     "D doğrulayıcı: Sol medium (farklı aile, salt okunur), önemli iddiaların kaynağını açar",
+                     "L kural kararı: lider Opus high; kullanıcı kuralına dokunan bulgu tek soru")
+GUNCELLE_KAPANIS = ("ork guncelle uygula --web sonuc.json --kuru (fark) -> --kuru'suz yaz (yedek + test + geri alma) -> "
+                    "ork kontrol (karmaşıklık bütçesi dahil) -> Beyin 'Orkestra Geçmişi' satırı + makbuz önerisi -> kısa "
+                    "Türkçe rapor + DEFTER satırı")
 KAYNAK_TURLERI = ("resmî değişiklik günlüğü", "resmî blog/duyuru", "model kartı", "sağlayıcı yardım/limit sayfası",
                   "bağımsız benchmark", "güvenilir haber", "yerel CLI kataloğu (canlı)")
 PLATFORM_EKLE_KONULARI = (
@@ -1119,7 +1221,8 @@ PLATFORM_EKLE_KONULARI = (
     ("kota_okuma", "kalan kotanın model çağırmadan okunduğu uç ya da komut"),
     ("kurulum", "resmî kurulum ve giriş adımları (Windows)"))
 WEB_LISTELERI = ("varyant", "alan", "lider", "model", "emeklilik", "fiyat", "efor", "limit", "denklik", "haber",
-                 "platform", "kural")
+                 "platform", "kural", "kova")
+KOVA_ILISKILERI = ("ayri", "ic_ice", "paylasimli", "bilinmiyor")
 MODEL_KARARLARI = {"halef": "resmi_halef", "soy_yakin": "soy_yakin", "yeni_sinif": "yeni_hat",
                    "yonlendirici": "yonlendirici", "arac": "arac"}
 LIMIT_ALANLARI = {"K_p", "bitis", "eszamanli", "eszamanli_kullan", "kredi_usd", "limitler", "paralel_ajan"}
@@ -1314,7 +1417,7 @@ def arastirma_plani(veri, simdi=None, sef=None, kuru=False, platformlar=None, mo
         bf, cf = kok / f"{x['id']}.md", kok / f"{x['id']}.json"
         plan["parcalar"].append({"id": f"arastirma-{x['id']}", "alan": "arastirma", "alt_alan": "web",
                                  "sinif": "arastirma", "veri": "genel", "boyut": "kucuk", "brief": str(bf),
-                                 "cikti": str(cf)})
+                                 "cikti": str(cf), "is_turu": "arastirma_toplama", "brif_duzeyi": "B3"})
         if not kuru:
             kok.mkdir(parents=True, exist_ok=True)
             bf.write_text(brief, encoding="utf-8", newline="\n")
@@ -1327,12 +1430,13 @@ def arastirma_plani(veri, simdi=None, sef=None, kuru=False, platformlar=None, mo
         sef_arg = f"{ad_}:{sef['efor']}" if sef.get("efor") else ad_
     return {"platformlar": out, "parcalar_dosyasi": str(pdosya) if (plan["parcalar"] and not kuru) else None,
             "parca_sayisi": len(plan["parcalar"]), "plan": plan,
-            "sec_komutu": f"ork sec --plan \"{pdosya}\" --suru-plani \"{kok / 'suru.json'}\" --claude 5s=..,hafta=.."
+            "sec_komutu": f"ork sec --plan \"{pdosya}\" --suru-plani \"{kok / 'suru.json'}\" --claude hafta=..[,5s=..]"
                           + (f" --sef {sef_arg}" if sef_arg else ""),
             "geri_besleme": "işçi çıktılarını tek sonuc.json'da birleştir -> ork guncelle uygula --web sonuc.json "
                             "--kuru (fark) -> --kuru'suz (yedek + test + geri alma)",
             "dogrulama": "önemli iddiaları (halef/yeni sınıf, emeklilik, fiyat, şart) farklı aileden bir doğrulayıcı "
-                         "kaynağını kendisi açarak teyit eder"}
+                         "kaynağını kendisi açarak teyit eder",
+            "isciler": list(GUNCELLE_ISCILERI), "kapanis": GUNCELLE_KAPANIS}
 
 
 def _arastirma_brief(x, konular):
@@ -1355,7 +1459,15 @@ def _arastirma_brief(x, konular):
           "kapanis}. `fiyat`: {kimlik, girdi, cikti} (USD / 1M token). `efor`: {platform, kimlik, eforlar}. "
           "`limit`: {havuz, alan, deger, pencere?}. `denklik`: {platform, kimlik, esdeger: tam|yaklasik}. "
           "`haber`: {platform, baslik (en çok 80 karakter), tarih?, havuz?}. `kural`: kullanıcı kuralına (yasak, "
-          "taban, sabit kural) dokunan bulgu: {konu, ne}. Emin olmadığın değeri yazma; tahmin üretme."]
+          "taban, sabit kural) dokunan bulgu: {konu, ne}. `kova`: havuz yapısı bulgusu {platform, kova, iliski: "
+          "ayri|ic_ice|paylasimli|bilinmiyor, modeller?: [kimlik], agirlik?, kanit: resmi|yerel|ikincil|cikarim}. "
+          "Emin olmadığın değeri yazma; tahmin üretme.",
+          "", "## Zorunlu kurallar (doğrulayıcı dersleri)",
+          "- Benchmark değeri üçlüyle: sayı + açılan sayfa + efor (`varyantlar[].efor` boş kalmaz). İkincil kaynağın "
+          "değeri birincil URL altına yazılmaz; iki kaynak çelişirse ikisini ayrı kayıt yaz, `not`a 'çelişki' de.",
+          "- Açmadığın sayfaya URL yazma; her sayıya sayfadan birebir alıntı; karşılaştırma tabanını kaynaktaki gibi kopyala.",
+          "- 'Bulunamadı' demeden önce iki arama yolu dene ve ikisini de yaz; okumadığın kaynak hakkında olumsuz hüküm verme.",
+          "- Kullanıcı kuralına (yasak, havuz kısıtı, taban, s_p) dokunan bulguyu yalnız `kural` listesine yaz; öneriyi uygulama."]
     if x.get("yeni"):
         s += ["`platform`: {id, tur: cli|api|gui|yerel, ucret: abonelik|bedava|kredi|ucretli-api, "
               "otomatik_cagri_izni: true|false, cagri_sablon?, kota_okuma?, kurulum: [adım], giris_adimlari: [adım], "
@@ -1666,6 +1778,17 @@ def web_genis_uygula(mod, plat, sonuc, veri, simdi=None, onay=False):
             if not any(o.get("tarih") == str(x["tarih"])[:10] and o.get("not") == _kisa(x["baslik"], 60) for o in ol):
                 ol.append({"tarih": str(x["tarih"])[:10], "not": _kisa(x["baslik"], 60), "kaynak": ks[0]})
         kaynak_ekle(ks)
+    for x in kayitlar("kova"):
+        # havuz yapısı bulgusu yapıyı kendiliğinden değiştirmez (yanlış "ayrı" kararı kotayı iki kez saydırır):
+        # kullanıcıya bildirilir, onayla platformlar.json `ek_havuzlar` / `kova_zinciri_durum` güncellenir
+        ks = _kaynaklar(x)
+        if not ks or not x.get("platform") or not x.get("kova") or x.get("iliski") not in KOVA_ILISKILERI:
+            red.append("kova reddedildi (platform/kova/ilişki/https kaynak)")
+            continue
+        md = ", ".join(str(m) for m in (x.get("modeller") or [])[:4])
+        bildirim.append(f"KOVA {x['platform']}/{_kisa(x['kova'], 40)}: {x['iliski']}" + (f" ({md})" if md else "")
+                        + f" · kanıt {x.get('kanit') or '-'} · {ks[0]} · yazılmadı (onayla ek_havuzlar)")
+        kaynak_ekle(ks)
     for x in kayitlar("kural"):
         ks = _kaynaklar(x)
         bildirim.append(f"KULLANICI KARARI ({_kisa(x.get('konu'), 30) or 'kural'}): {_kisa(x.get('ne'), 120)}"
@@ -1933,11 +2056,9 @@ def ozet_olustur(rapor, ek=None):
 def gunluge_yaz(rapor):
     """G12 değişiklik günlüğü (kişisel durum dizini, JSONL; yalnız özet ve kaynak bağlantıları)."""
     try:
-        y = guncelle_dizini() / "degisiklik-gunlugu.jsonl"
-        y.parent.mkdir(parents=True, exist_ok=True)
-        with open(y, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"zaman": rapor.get("zaman"), "kip": rapor.get("kip"), "ozet": rapor.get("ozet"),
-                                "bildirim": rapor.get("bildirim") or []}, ensure_ascii=False) + "\n")
+        disk.jsonl_ekle(guncelle_dizini() / "degisiklik-gunlugu.jsonl",
+                        {"zaman": rapor.get("zaman"), "kip": rapor.get("kip"), "ozet": rapor.get("ozet"),
+                         "bildirim": rapor.get("bildirim") or []})          # tavanlı: aşınca eski kayıtlar atılır
     except OSError:
         pass
 
@@ -1987,10 +2108,165 @@ def platform_onerisi_uygula(dosya, kuru=False, vdir=None, simdi=None, test_fn=No
     return rapor
 
 
+# ================================================================== defter ve havuz yapısı denetimi (2026-11-20)
+# Her güncelleme kipinde otomatik, model çağırmadan: (i) kişisel gereksinim defteri kontrol listesi olarak okunur
+# (yol kişisel `kullanici-kurallari.defter.yol`; yoksa sessizce atlanır: başka kurulumlar bozulmaz); (ii) havuz yapısı
+# son kota anlığından ve `aday-kovalar.json`'dan denetlenir (0 token); (iii) tahmini kova zinciri için ölçüm ÖNERİSİ
+# (otomatik ölçüm yok, tek satır).
+DEFTER_DURUMLARI = ("KARŞILANIYOR", "KISMEN", "YOK", "ÇELİŞİYOR")
+_DEFTER_SATIR = re.compile(r"^\|\s*(G\d{2,3})\s*\|(.*)\|\s*$")
+_DEFTER_YOL = re.compile(r"`([^`\s]+\.(?:py|json|md|jsonl))`")
+
+
+def defter_yolu(veri):
+    d = (veri.kurallar.get("defter") or {}) if isinstance(veri.kurallar.get("defter"), dict) else {}
+    y = d.get("yol")
+    if not y or not isinstance(y, str):
+        return None
+    p = Path(y).expanduser()
+    return p if p.is_absolute() else kisisel_dizini() / p
+
+
+def defter_denetle(veri, yol=None):
+    """Defterdeki `| Gnn | ... | <denetim> |` satırlarını okur. Geçerli (kapsam dışı olmayan) satırlarda son sütun
+    KARŞILANIYOR olanlar karşılanmış sayılır; KARŞILANIYOR satırın kanıt dosyası (`yol.py` gibi) bulunamıyorsa
+    `kanit_eksik`. Dönüş None (defter yok) ya da {yol, karsilanan, toplam, eksikler, kanit_eksik}."""
+    y = Path(yol) if yol else defter_yolu(veri)
+    if not y or not y.exists():
+        return None
+    try:
+        metin = y.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    sk = skill_kok_yolu()
+    adlar = {p.name for p in sk.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    gorulen, eksik, kanit, karsi = set(), [], [], 0
+    sayac = {}
+    for satir in metin.splitlines():
+        m = _DEFTER_SATIR.match(satir.strip())
+        if m:
+            sayac[m.group(1)] = sayac.get(m.group(1), 0) + 1
+        if not m or m.group(1) in gorulen:
+            continue
+        hucre = [c.strip() for c in m.group(2).split("|")]
+        son = hucre[-1] if hucre else ""
+        dur = next((d for d in DEFTER_DURUMLARI if son.upper().startswith(d)), None)
+        if dur is None or any(("kapsam dışı" in c.lower() or "kapsam: ayrı" in c.lower()) for c in hucre[-3:]):
+            continue                                  # kapsam dışı (ayrı proje) satırı sayılmaz
+        if any(c.lower().startswith(("yerini aldı", "yerini_aldi", "geçici")) for c in hucre):
+            continue
+        gorulen.add(m.group(1))
+        if dur != "KARŞILANIYOR":
+            eksik.append(f"{m.group(1)} ({dur})")
+            continue
+        karsi += 1
+        for ref in _DEFTER_YOL.findall(satir):
+            # yalnız skill dosyalarına işaret eden kanıt denetlenir (kod, veri, belge, test); kişisel/Beyin yolları değil
+            if "<" in ref or "*" in ref or ref.startswith(("~", "/")) or "orkestra" in ref.lower():
+                continue
+            if not ((ref.endswith(".py") and "/" not in ref) or ref.startswith(("data/", "references/", "tests/",
+                                                                                 "scripts/"))
+                    or ref in ("SKILL.md", "README.md")):
+                continue
+            if not ((sk / ref).exists() or ref.split("/")[-1] in adlar):
+                kanit.append(f"{m.group(1)}: {ref}")
+    return {"yol": str(y), "karsilanan": karsi, "toplam": len(gorulen), "eksikler": eksik,
+            "kanit_eksik": kanit[:10], "tekrar": sorted(k for k, n in sayac.items() if n > 1)}
+
+
+def skill_kok_yolu():
+    return Path(__file__).resolve().parents[2]
+
+
+def havuz_denetimi(veri):
+    """0 token havuz yapısı denetimi: son kota anlığı (kota-anlik.json) + aday-kovalar.json + kişisel erişim kayıtları.
+    Dönüş {satirlar, olcum_onerisi}: tanımlı kova görünmüyor, yeni (aday) kova, okunan alt sayaç, tahmini kova zinciri."""
+    satir, oneri = [], []
+    try:
+        anlik = json_oku(durum_dizini() / "kota-anlik.json") if (durum_dizini() / "kota-anlik.json").exists() else {}
+    except VeriHatasi:
+        anlik = {}
+    anlik = anlik if isinstance(anlik, dict) else {}
+    hv = anlik.get("havuzlar") or {}
+    for hid, h in sorted(veri.havuzlar.items()):
+        kay = hv.get(hid) or {}
+        pens = kay.get("pencereler") or {}
+        for w, bid in sorted((h.get("agy_kovalar") or {}).items()):
+            if hv and kay.get("durum") == "ok" and w not in pens:
+                satir.append(f"KOVA YOK {hid}.{w} ({bid}): son okumada görünmedi (ad değişmiş olabilir; kesif/güncelle)")
+        if kay.get("durum") == "ok" and pens:
+            # plan değişimi (ör. Max -> Ultra): tanımlı ama planın bildirmediği pencere ve tanımsız yeni pencere
+            tanim = veri.pencere_tanimlari(hid)
+            pp = kay.get("plan_pencereleri")
+            plan = {w for w in (pp if isinstance(pp, list) else []) if isinstance(w, str)} | set(pens)
+            for w, p in sorted(tanim.items()):
+                if w not in plan and not p.get("istege_bagli") and w not in (h.get("agy_kovalar") or {}):
+                    satir.append(f"PENCERE YOK {hid}.{w}: plan bu pencereyi bildirmiyor (plan değişmiş olabilir; "
+                                 f"plana bağlıysa platformlar.json'da istege_bagli: true yap, yoksa kaldır)")
+            for w in sorted(set(pens) - set(tanim)):
+                if tanim:
+                    satir.append(f"YENİ PENCERE {hid}.{w}: okundu ama tanımsız (seçici şimdilik yalnız tükenince "
+                                 f"kapı sayar; platformlar.json pencerelerine ekle)")
+        for ad, x in sorted((kay.get("alt_sayaclar") or {}).items()):
+            if isinstance(x, dict) and x.get("durum") == "aday":
+                satir.append(f"YENİ ALT SAYAÇ {hid}:{ad} (kalan %{float(x.get('kalan') or 0) * 100:.0f}): "
+                             f"platformlar.json alt_sayaclar'a sınıfla")
+    aday = {}
+    try:
+        yol = durum_dizini() / "aday-kovalar.json"
+        aday = json_oku(yol) if yol.exists() else {}
+    except VeriHatasi:
+        aday = {}
+    for k, x in sorted((aday if isinstance(aday, dict) else {}).items()):
+        if isinstance(x, dict):
+            satir.append(f"YENİ KOVA {k} (grup {x.get('grup') or '-'}, {x.get('bulgu_sayisi') or 0} okuma, son kalan "
+                         f"{x.get('son_kalan')}): sınıflanana kadar kapasiteye katılmaz; adı eşleşen model iç içe sayılır")
+    for pid, p in sorted(veri.platformlar.items()):
+        for e in p.get("erisim") or []:
+            kim = e.get("kimlik")
+            if kim and veri.yasak_mi(kim, veri.model(kim))[0]:
+                continue                                 # yasak model (ör. Argon) için ölçüm önerilmez
+            if e.get("kova_zinciri_durum") in ("tahmin", "olculecek") and e.get("durum") != "kapsam_disi":
+                zn = ", ".join(str((z or {}).get("havuz") if isinstance(z, dict) else z)
+                               for z in (e.get("ek_havuzlar") or []))
+                oneri.append(f"{pid}:{e.get('kimlik')} kova zinciri {e['kova_zinciri_durum']} ({e.get('havuz')} + "
+                             f"{zn or '-'})")
+    return {"satirlar": satir[:20], "olcum_onerisi": oneri[:6]}
+
+
+def denetimleri_ekle(rapor, veri):
+    """Her kipte: DEFTER ve HAVUZ satırları (hata raporu bozmaz)."""
+    try:
+        rapor["defter"] = defter_denetle(veri)
+    except Exception as e:                       # defter biçimi bozuksa güncelleme yine sürer
+        rapor["defter"] = {"hata": type(e).__name__}
+    try:
+        rapor["havuz_denetimi"] = havuz_denetimi(veri)
+    except Exception as e:
+        rapor["havuz_denetimi"] = {"satirlar": [f"denetim hatası ({type(e).__name__})"], "olcum_onerisi": []}
+
+
+def defter_satiri(d):
+    if not d:
+        return None
+    if d.get("hata"):
+        return f"DEFTER    okunamadı ({d['hata']})"
+    s = f"DEFTER    {d['karsilanan']}/{d['toplam']} karşılanıyor"
+    if d["eksikler"]:
+        s += "; eksikler: " + ", ".join(d["eksikler"][:12]) + (f" +{len(d['eksikler']) - 12}"
+                                                              if len(d["eksikler"]) > 12 else "")
+    if d.get("kanit_eksik"):
+        s += "; kanıt dosyası bulunamadı: " + ", ".join(d["kanit_eksik"][:4])
+    if d.get("tekrar"):
+        s += "; kimlik tekrarı: " + ", ".join(d["tekrar"])
+    return s
+
+
 def rapor_metni(r):
     s = [f"GÜNCELLEME {r['kip']}{' (kuru)' if r['kuru'] else ''} · {r['zaman']}"]
     s.append("PLATFORM  " + (" ; ".join(r["platform"]) or "yeni: yok"))
     s.append("MODEL     " + (" ; ".join(r["model"]) or "değişiklik yok"))
+    s += list(r.get("yerel_yama") or [])
     if r["rol"]:
         s.append("ROL       " + " ; ".join(r["rol"]))
     if r["emeklilik"]:
@@ -2017,7 +2293,9 @@ def rapor_metni(r):
                  + ", ".join(sorted({k for x in ar["platformlar"] for k in x["konular"]})))
         s.append(f"İŞÇİ      seçici seçer (R3: eşit kalitede Claude en son): {ar['sec_komutu']}"
                  + ("" if ar.get("parcalar_dosyasi") else " (kuru: parça dosyası yazılmadı; --kuru'suz çalıştır)"))
+        s.append("ZİNCİR    " + " -> ".join(ar.get("isciler") or []))
         s.append(f"GERİ      {ar['geri_besleme']}")
+        s.append(f"KAPANIŞ   {ar.get('kapanis') or GUNCELLE_KAPANIS}")
     oz = r.get("ozet") or {}
     parca = [f"{ad} {len(oz[k])}" for k, ad in (("eklenen", "+model"), ("emekli", "-model"), ("rol", "rol"),
                                                  ("lider", "lider"), ("platform", "platform"), ("fiyat", "fiyat"),
@@ -2029,6 +2307,15 @@ def rapor_metni(r):
                 s.append(f"  {k:9s} {x}")
     for k in (oz.get("kaynaklar") or [])[:8]:
         s.append(f"KAYNAK    {k}")
+    ds = defter_satiri(r.get("defter"))
+    if ds:
+        s.append(ds)
+    hd = r.get("havuz_denetimi") or {}
+    for x in hd.get("satirlar") or []:
+        s.append(f"HAVUZ     {x}")
+    if hd.get("olcum_onerisi"):
+        s.append("ÖLÇÜM     öneri (otomatik değil; izinle, başka agy işlemi yokken, tek küçük çağrı + öncesi/sonrası "
+                 "0-token kova okuması): " + "; ".join(hd["olcum_onerisi"][:3]))
     if r["test"] is not None:
         s.append("TEST      " + ("geçti" if r["test"] else "BAŞARISIZ") + (" · geri alındı" if r["geri_alindi"] else ""))
     if r.get("yazim") and not r["kuru"]:
@@ -2050,7 +2337,7 @@ def main(argv=None):
     ap.add_argument("--agy", action="store_true", help="hizli kipte de agy model listesini oku")
     ap.add_argument("--sef", help="araştırma parçaları için şef tavanı (R16), ör. opus:high")
     ap.add_argument("--onay", action="store_true", help="uygula --web: kullanıcı büyük fiyat/kapasite sapmasını "
-                                                       "(> %50) onayladı")
+                                                       "(> %%50) onayladı")
     ap.add_argument("--giris-var", dest="giris_var", action="store_true",
                     help="platform-ekle: kullanıcı girişi yaptığını söyledi (otomatik doğrulanamayan platform)")
     ap.add_argument("--json", action="store_true")
@@ -2081,16 +2368,25 @@ def main(argv=None):
             if a.sef:
                 ap.error(f"--sef çözülemedi: {e}")
             sef = None
-    if kip == "uygula":
-        if not a.web and not a.platform_dosya:
-            ap.error("uygula için --web <sonuc.json> ya da --platform <oneriler.json> gerekli")
-        r = uygula_calistir(a.web, kuru=a.kuru, onay=a.onay) if a.web else \
-            platform_onerisi_uygula(a.platform_dosya, kuru=a.kuru)
-    elif kip == "platform-ekle":
-        if not ad:
-            ap.error("platform-ekle için platform adı gerekli")
-        r = platform_ekle(ad, kuru=a.kuru, sef=sef, giris_var=a.giris_var)
-    else:
-        r = calistir(kip, kuru=a.kuru, model_adi=ad or None, agy=True if a.agy else None, sef=sef)
+    if kip == "uygula" and not a.web and not a.platform_dosya:
+        ap.error("uygula için --web <sonuc.json> ya da --platform <oneriler.json> gerekli")
+    if kip == "platform-ekle" and not ad:
+        ap.error("platform-ekle için platform adı gerekli")
+    # tek kopya: yazan kipler (yedek + kişisel dosya değişimi + geri alma) iki süreçte aynı anda çalışmaz; --kuru serbest
+    import contextlib
+    kilit = (contextlib.nullcontext() if a.kuru else
+             surec.tek_kopya(durum_dizini() / "kilit" / "guncelle.lock", "ork guncelle", bayat_sn=1800.0))
+    try:
+        with kilit:
+            if kip == "uygula":
+                r = uygula_calistir(a.web, kuru=a.kuru, onay=a.onay) if a.web else \
+                    platform_onerisi_uygula(a.platform_dosya, kuru=a.kuru)
+            elif kip == "platform-ekle":
+                r = platform_ekle(ad, kuru=a.kuru, sef=sef, giris_var=a.giris_var)
+            else:
+                r = calistir(kip, kuru=a.kuru, model_adi=ad or None, agy=True if a.agy else None, sef=sef)
+    except surec.BaskaKopya as e:
+        print(f"HATA {e}: bitmesini bekle (yazan kipler aynı anda çalışmaz; --kuru serbest)")
+        return 5
     print(json.dumps(r, ensure_ascii=False, indent=2, default=str) if a.json else rapor_metni(r))
     return 0 if r["test"] in (None, True) else 1

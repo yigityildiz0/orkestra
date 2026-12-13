@@ -80,6 +80,11 @@
       "tur": "mod",
       "platform": "claude",
       "not": "efor değil; bağımsız denemelerde max'tan iyi değil, delegasyon çoğu koşuda başlamadı (n=1)"
+    },
+    "persistent": {
+      "tur": "mod",
+      "platform": "codex",
+      "not": "Astra 6.3 24 saatlik tek iş modu; AA'da max'tan düşük puan (63/64) ve ~3 kat pahalı (18,53 USD/6,13 USD); yalnız açık istek, varsayılan değil (R1, 2026-12-13)"
     }
   },
   "alanlar": {
@@ -427,6 +432,21 @@
       "sol": {
         "taban": "medium",
         "not": "6.2: low'da uçurum (Z 41, medium 53; hle 34.5/50.7, tbs 37/60) ve medium yalnız 0.41 USD/görev"
+      },
+      "astra": {
+        "taban": "medium",
+        "not": "2026-11-20 aile karşılaştırması: low (Z 46, 0.66 USD) Sol medium (53, 0.41) tarafından baskın; medium Z 57"
+      },
+      "neon": {
+        "taban": "medium",
+        "not": "low Z 44, tb4 32.8 çöküyor; medium 54.5. Üst sınır verimli_tavan (high); xhigh yalnız ölçülmüş kazançta"
+      },
+      "argon": {
+        "not": "Z/$ baskın; yalnız algoritma ve yaratıcı yazımda öne çıkar (kendi havuzu agy_argon)"
+      },
+      "carbon": {
+        "taban": "medium",
+        "not": "low Neon/Astra/Sol tarafından baskın; erişim yalnız üst abonelik kademesinde (erişimi olmayan kurulumda kişisel katman erisilemez işaretler)"
       }
     },
     "zor_ajan": {
@@ -452,6 +472,14 @@
       "hydrogen": {
         "taban": "high",
         "tavan": "high"
+      },
+      "astra": {
+        "taban": "medium",
+        "tavan": "xhigh"
+      },
+      "neon": {
+        "taban": "high",
+        "tavan": "xhigh"
       }
     },
     "terminal": {
@@ -477,6 +505,14 @@
       "hydrogen": {
         "taban": "high",
         "tavan": "high"
+      },
+      "astra": {
+        "taban": "medium",
+        "tavan": "xhigh"
+      },
+      "neon": {
+        "taban": "high",
+        "tavan": "xhigh"
       }
     },
     "gunluk": {
@@ -618,6 +654,11 @@
         "taban": "medium",
         "tavan": "high",
         "not": "low'da yanlış payı %19"
+      },
+      "neon": {
+        "taban": "medium",
+        "tavan": "high",
+        "not": "omni 51/54/55 (medium/high/xhigh)"
       }
     },
     "uzun_pdf": {
@@ -676,6 +717,14 @@
       "hydrogen": {
         "taban": "xhigh",
         "tavan": "xhigh"
+      },
+      "astra": {
+        "taban": "high",
+        "tavan": "xhigh",
+        "not": "hle 65.9 (high); max yalnız --zorla/ultra"
+      },
+      "neon": {
+        "taban": "high"
       }
     },
     "konusmali": {
@@ -696,17 +745,39 @@
         "taban": "high",
         "tavan": "xhigh",
         "not": "kritikte xhigh"
+      },
+      "neon": {
+        "taban": "high"
+      },
+      "sol": {
+        "kullanma": true
+      },
+      "astra": {
+        "kullanma": true
+      },
+      "terra": {
+        "kullanma": true
+      },
+      "luna": {
+        "kullanma": true,
+        "not": "tax_agent_bench GPT ailesi 17-25 vs Neon 54.9: 30 puan geride"
+      }
+    },
+    "yaratici": {
+      "_tumu": {
+        "taban": "high",
+        "not": "G14 (kullanıcı): belirsiz/yaratıcı/ucu açık işte efor en az high; arena:creative efor eğimi 0 olduğundan düşük efor ölçümle elenmez, kural tabanı korur"
       }
     }
   },
   "efor_genel": {
     "aday_disi": [
-      "max",
       "ultra",
-      "ultracode"
+      "ultracode",
+      "persistent"
     ],
-    "aday_disi_istisna": "--zorla ya da kritik iş ve tek aday kaldıysa",
-    "xhigh_kosulu": "yalnız 30+ dk ya da çok adımlı ajan işinde ve ölçülmüş kazançta",
+    "aday_disi_istisna": "--zorla, ultra kipi ya da kritik iş ve tek aday kaldıysa",
+    "xhigh_kosulu": "yalnız 30+ dk ya da çok adımlı ajan işinde ya da ölçülmüş kazançta (xhigh yasak değil; verimli_tavan üstü olan modelde bu koşul aranır)",
     "zeka_yetmiyorsa": "eforu değil modeli yükselt",
     "esit_kalitede": "aynı modelin eforları q bakımından ayni_model_efor_bandi içindeyse en ucuz efor",
     "json_sema": "düşük-orta efor + yerel araç/şema bildirimi",
@@ -720,7 +791,8 @@
       "openai": 25000,
       "google": "kesilen düşünme de ücretlenir"
     },
-    "acik_yaz": "efor her çağrıda açık yazılır; platform varsayılanları tuzaktır"
+    "acik_yaz": "efor her çağrıda açık yazılır; platform varsayılanları tuzaktır",
+    "max_kosulu": "karar f (2026-11-20): max yasak değil; aday olur ama yalnız ultra kipi, --zorla ya da efor başına DOĞRUDAN ölçülmüş kazanç hem aynı modelin alt eforuna hem max olmayan en iyi adaya göre δ'yı aşınca kalır (secici._efor_verim_suz)"
   },
   "azalan_getiri_esigi": 4,
   "azalan_getiri_katsayilari": {
@@ -779,6 +851,24 @@
       null,
       null
     ],
+    "astra": [
+      8.5,
+      8.5,
+      7.0,
+      0.0
+    ],
+    "neon": [
+      8.2,
+      5.1,
+      1.3,
+      null
+    ],
+    "carbon": [
+      null,
+      8.5,
+      null,
+      null
+    ],
     "verimli_tavan": {
       "opus": "xhigh",
       "sonnet": "xhigh",
@@ -787,17 +877,26 @@
       "terra": "high",
       "hydrogen": "high",
       "argon": "high",
-      "flash": "medium"
+      "flash": "medium",
+      "astra": "xhigh",
+      "neon": "high",
+      "carbon": "high"
     },
-    "sol_not": "6.2 Sol (AA 2026-11-17): Z 41/53/55/56/57, görev 0.18/0.41/0.56/0.65/1.01 USD; medium sonrası toplam +4 Z"
+    "sol_not": "6.2 Sol (AA 2026-11-17): Z 41/53/55/56/57, görev 0.18/0.41/0.56/0.65/1.01 USD; medium sonrası toplam +4 Z",
+    "yeni_not": "2026-11-20 aile karşılaştırması (AA): Astra max Z 62 = xhigh Z 62 (+1.48 USD) -> verimli_tavan xhigh; Neon high->xhigh 1.3 -> high; Carbon bilgi amaçlı"
   },
   "fazla_zeka": {
     "pay": 8,
     "genislik": 12,
     "tavan": 1.3,
-    "not": "yalnız eşitlik bozucu; eleme yapmaz"
+    "not": "yalnız eşitlik bozucu; eleme yapmaz; daha az zeki rakiplerinden ucuz adaya uygulanmaz (maliyet_once)"
   },
   "ust_kademe_genisligi": 10,
+  "maliyet_once": {
+    "_aciklama": "Maliyet önce (2026-11-20): işi Q'da (kalite kümesinde) en ucuza yapan seçilir. İkinci geçiş: A_K penceresi üstündeki ama penceredeki bir adaydan hem zeki (z_etkin) hem görev başı en az `marj` ucuz aday pencereye alınır; q* sığmıyorsa küme sığan en iyi adaya çıpalanır (δ bandı, aile/kanıt sınırı korunur). Maliyet koruması: ikinci geçiş yalnız daha ucuza (ve Claude'a daha erken düşmeden) seçerse ya da ilk geçiş yalnız kapasite (T5) / bekle ile durduysa geçer. Fazla zekâ cezası, aynı seviye/havuzdaki daha az zeki rakiplerinin hepsinden ucuz adaya uygulanmaz. Bedava/yerel havuz maliyeti 0. ultra kipi tek geçiş.",
+    "acik": true,
+    "marj": 0.1
+  },
   "secici": {
     "elle_ceza": 1.3,
     "histerezis": 0.85,
@@ -850,19 +949,20 @@
     "mikro": 0.05
   },
   "yukseltme_merdiveni": {
+    "_aciklama": "Kapıdan kalınca (plan 2026-12-13 §3): ilk kalışta hata deterministikse aynı model bir kez daha (brife 3 satır 'denendi, şu nedenle olmadı'), ikinci kalışta bir basamak; en çok en_cok basamak, sonra iş liderde. İç liste: ucuz_isci.s_p'ye göre ucuz olan tek basamak. Her adım olc'ye (deneme, kapi=kaldi, yukseltme_nedeni).",
     "claude": [
       "haiku@medium",
-      "sonnet@high",
-      "opus@medium",
-      "opus@high",
-      "opus@xhigh",
-      "opus@max"
+      "haiku@high",
+      "sonnet@medium",
+      ["sonnet@high", "opus@medium"],
+      "opus@high"
     ],
     "codex": [
+      "luna@medium",
       "terra@medium",
       "sol@medium",
       "sol@high",
-      "sol@xhigh"
+      "astra@high"
     ],
     "agy": [
       "hydrogen@medium",
@@ -1024,6 +1124,7 @@
   },
   "kanitli_kaskad": {
     "siniflar": [
+      "basit",
       "arastirma",
       "normal"
     ],
@@ -1034,7 +1135,9 @@
     "dis_kanit": [
       "test_tam",
       "kapali_cevap",
-      "sema_dogrulayici"
+      "sema_dogrulayici",
+      "kaynak_kapisi",
+      "sayim_kapisi"
     ],
     "en_cok_deneme": 2,
     "_aciklama": "kabul edilen çıktı Q'yu karşılayan modelden ya da tam dış kanıttan geçer"
@@ -1053,6 +1156,36 @@
     "rol": "opus",
     "_aciklama": "ciddi zor işte Opus olmayan aday yalnız doğrudan alan ölçümüyle δ içindeyse"
   },
+  "ucuz_isci": {
+    "_aciklama": "Ucuz işçi (Haiku/Luna/Terra...) ve brif gücü (plan 2026-12-13 §3, F5). Ucuz model işçidir, hakem değil: yasak_alanlar'da ne seçilir ne doğrulayıcı olur (acik bayrağından bağımsız; --zorla ve proje zorunluluğu da aşamaz, çit yalnız kişisel siniflar.yerel.json ile değişir). q_min alt alan Q tabanıdır: istek Q = max(sınıf Q, q[q_min]). acik=true iken: (1) dar + B3 brif + kanıtlı kaskad dış kanıtıyla ilk deneme aynı platformun ucuz adayı olur, yalnız E[C] = c_deneme + c_kapi + (1 - p1) x c_ust + c_orneklem x oran <= (1 - marj) x c_ust ise; (2) hücre terfisi (model@efor x is_turu x brif_duzeyi) geri bildirim mekanizmasıyla: n >= en_az_ornek, Wilson alt(p1, wilson_z) >= referans alt - fark_esigi, örneklem kaçağı <= hata_kacagi_esigi; Z en çok terfi_tavan_z ve bir kademe yükselir (z_ref - δ tavanı). Son ardisik_hata kayıt kalışsa indirme. brif_delta (Δ, B3 brif Z bonusu) ölçülene kadar 0; kesif_orani A/B sonrası 0,1 (yalnız kullanıcı onayıyla).",
+    "acik": false,
+    "hatlar": ["haiku", "luna", "terra", "hydrogen", "flash", "deepseek-flash", "qwen-flash"],
+    "brif_delta": 0,
+    "en_az_ornek": 20,
+    "wilson_z": 1.64,
+    "fark_esigi": 0.05,
+    "hata_kacagi_esigi": 0.05,
+    "ardisik_hata": 3,
+    "terfi_tavan_z": 8,
+    "kesif_orani": 0,
+    "referans": {"claude": "sonnet@medium", "codex": "sol@medium"},
+    "yasak_alanlar": {
+      "_aciklama": "plan ilke 7: klinik, akademik/tez yorumu, sayısal yorum, esaslı kod, mimari, ana plan, sentez, doğrulayıcı rolü, Türkçe son metin, geri alınamaz eylem",
+      "alt_alan": ["klinik", "olgu_teyit", "finans_hukuk", "sentez"],
+      "sinif": ["kod", "zor", "kritik"],
+      "veri": ["saglik", "gizli"],
+      "is_turu": ["akademik_yorum", "sayisal_yorum", "esasli_kod", "mimari", "ana_plan", "sentez", "turkce_son_metin", "geri_alinamaz"],
+      "tur": ["dogrulama"],
+      "rol_is": ["hakem", "kontrolcu"]
+    },
+    "q_min": {"klinik": "kritik", "finans_hukuk": "kritik"},
+    "ec": {"marj": 0.1, "p1_onsel": 0.5, "c_kapi": 0, "orneklem_orani": 0},
+    "s_p": {
+      "_aciklama": "havuz içi tüketim oranı (Haiku/Luna = 1); düşük güvenli başlangıç (plan ilke 1, R4); ork olc kalibre ölçer",
+      "claude": {"haiku@medium": 1, "haiku@high": 1.5, "sonnet@medium": 5, "sonnet@high": 9, "opus@medium": 9, "opus@high": 15},
+      "codex": {"luna@medium": 1, "terra@medium": 6.5, "sol@medium": 20, "sol@high": 26}
+    }
+  },
   "geri_bildirim": {
     "en_az_ornek": 20,
     "z": 1.64,
@@ -1061,6 +1194,8 @@
   },
   "sef_tavani": {
     "_aciklama": "R16 şef tavanı: işçi şefin model x eforunu aşmaz. Aynı aile: en çok şef modeli şef eforunda (üst model/efor yok); başka aile: Z <= Z(şef) + bant (gürültü bandı eşit sayılır), alan ölçümü varsa alanda da. Kaldıran: --tavan-yok, --zorla, ultra kipi, SOR T6 yanıtı tavan_yok, sabit kullanıcı kuralı (uyarıyla). Q tavanın üstündeyse SOR T6 (daha zayıf modele düşülmez).",
+    "acik": true,
+    "_acik": "Genel varsayılan açık. Kişisel katman kapatabilir: kullanici-kurallari.sef_tavani.acik=false (kapalıyken seçici, plan, sürü, rol ve doğrulayıcı yolunda tavan yok, SOR T6 çıkmaz).",
     "bant": "aa_z",
     "ortam_sef": [
       "ORKESTRA_SEF"
@@ -1087,6 +1222,21 @@
     "model_takma": {
       "opusplan": "sonnet",
       "default": null
+    }
+  },
+  "claude_api": {
+    "_aciklama": "Aboneliğe dahil Claude API kredisi havuzunun (claude_api) genel varsayılanları; kullanıcı kuralı kullanici-kurallari.claude_api bunları geçer. Kullanıcıya özgü değerler (acik, aylik_kredi_usd, dongu_baslangic_gunu, anahtar_bitis_tarihi) burada değil kişisel katmandadır. Ayrıntı: references/platform-notlari.md 'Claude API kredisi'.",
+    "dusuk_kalan_usd": 3.0,
+    "butce_carpani": 3.0,
+    "butce_taban_usd": 0.5,
+    "paralel": 2,
+    "zaman_asimi_sn": 900,
+    "kilit_saat": 24,
+    "anahtar_uyari_gun": 7,
+    "yeniden_dene": {
+      "429": {"en_cok": 2, "bekle_sn": 30, "bekle_tavan_sn": 120},
+      "529": {"en_cok": 2, "bekle_sn": 15, "bekle_tavan_sn": 60},
+      "ag": {"en_cok": 1, "bekle_sn": 10, "bekle_tavan_sn": 30}
     }
   }
 }

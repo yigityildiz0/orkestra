@@ -18,20 +18,39 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-EFOR_SIRA = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
-KIP_EFORLARI = {"max", "ultra", "ultracode"}          # aday listesinde varsayılan olarak yok (bkz. secici)
+EFOR_SIRA = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent"]
+KIP_EFORLARI = {"ultra", "ultracode", "persistent"}     # (persistent: Astra 6.3 24 saatlik tek iş modu, 2026-12-13) aday listesinde varsayılan olarak yok (bkz. secici); max aday ama
+#                                         ölçülmüş kazanç δ'yı aşmalı (karar f, 2026-11-20; secici._efor_verim_suz)
 VERI_ADLARI = ("modeller", "imzalar", "siniflar", "kullanici-kurallari", "platformlar")
 GENEL = {"modeller", "imzalar", "siniflar"}
 HASSAS_VERI = {"bilinmiyor", "kisisel", "gizli", "saglik"}
 # platformlar.json `isci_yolu` -> seçicinin erişim yolu adı
 YOL_ESLE = {"agent-araci": "claude-agent", "claude-agent": "claude-agent", "codex-exec": "codex-exec",
             "agy-elle": "agy-elle", "agy-oto": "agy-oto", "bedava-api": "bedava-api", "yerel": "yerel",
-            "gui-elle": "elle", "elle": "elle", "arac": "arac"}
+            "gui-elle": "elle", "elle": "elle", "arac": "arac", "claude-api": "claude-api"}
 AGY_YOLLARI = {"agy-elle", "agy-oto"}          # otomatik çağrı kapısına (agy_otomatik) bağlı yol
 # host adı takma adları (platformlar.json host_varsayilan: "claude")
 HOST_ESLE = {"claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "agy": "agy"}
 OKUYUCU_ESLE = {"bedava_api_quota": "bedava_api", "bedava_api": "bedava_api", "claude_get_usage": "claude_get_usage",
-                "codex_app_server": "codex_app_server", "agy_usage": "agy_usage"}
+                "codex_app_server": "codex_app_server", "agy_usage": "agy_usage",
+                "claude_api_defter": "claude_api_defter"}
+# pencere adı -> dakika (bilinen adlar); "<n>dk", "<n>s"/"<n>sa" (saat), "<n>g"/"<n>gun" biçimleri de çözülür
+PENCERE_DK = {"5dk": 5, "5s": 300, "gun": 1440, "hafta": 10080, "ay": 43200}
+_PENCERE_DESEN = re.compile(r"^(\d+(?:\.\d+)?)(dk|sa|s|gun|g)$")
+
+
+def pencere_dk(ad):
+    """Pencere adının uzunluğu (dakika) ya da None. Sabit liste dışındaki adlar (ör. okuyucunun `60dk`, `2g`)
+    desenle çözülür; plan yeni bir pencere bildirince kod değişmeden uzunluğu bilinir."""
+    if not isinstance(ad, str):
+        return None
+    if ad in PENCERE_DK:
+        return float(PENCERE_DK[ad])
+    m = _PENCERE_DESEN.match(ad.strip().lower())
+    if not m:
+        return None
+    n, birim = float(m.group(1)), m.group(2)
+    return n * {"dk": 1, "s": 60, "sa": 60, "g": 1440, "gun": 1440}[birim] or None
 
 
 class VeriHatasi(Exception):
@@ -82,12 +101,83 @@ def zaman_coz(x):
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
+# ------------------------------------------------------------------ Cetvel tahmini (orkestra-uyum sözleşme 2)
+TAHMIN_ZAMANLARI = ("bitis", "erken", "gec")
+
+
+def tahmin_coz(ham):
+    """Cetvel uyum kaydındaki isteğe bağlı `tahmin` alanı -> {pencere: {bitis, erken, gec, sifirlanmadan_biter,
+    guven, durum}}. Pencere anahtarları "5s", "hafta", alt sayaçlar "alt:<ad>". Bozuk ya da eksik alan sessizce
+    atlanır (alan yoksa {} ve bugünkü davranış); `durum: tahmin_yok` ya da ne bitişi ne "yetiyor" bilgisi olan
+    kayıt atılır; erken <= bitis <= gec sırası bozuksa yalnız aralık atılır."""
+    if not isinstance(ham, dict):
+        return {}
+    out = {}
+    for w, t in ham.items():
+        if not isinstance(w, str) or not w.strip() or len(w) > 48 or not isinstance(t, dict):
+            continue
+        x = {}
+        for k in TAHMIN_ZAMANLARI:
+            z = zaman_coz(t.get(k)) if isinstance(t.get(k), str) else None
+            if z is not None:
+                x[k] = z.astimezone(timezone.utc).isoformat(timespec="seconds")
+        if isinstance(t.get("sifirlanmadan_biter"), bool):
+            x["sifirlanmadan_biter"] = t["sifirlanmadan_biter"]
+        g = t.get("guven")
+        if isinstance(g, (int, float)) and not isinstance(g, bool) and 0 <= g <= 1:
+            x["guven"] = round(float(g), 3)
+        if isinstance(t.get("durum"), str) and t["durum"].strip():
+            x["durum"] = t["durum"].strip()[:24]
+        if x.get("durum") == "tahmin_yok" or ("bitis" not in x and x.get("sifirlanmadan_biter") is not False):
+            continue
+        if "bitis" in x:
+            b = zaman_coz(x["bitis"])
+            e, g_ = zaman_coz(x.get("erken")), zaman_coz(x.get("gec"))
+            if not (e and g_ and e <= b <= g_):
+                x.pop("erken", None)
+                x.pop("gec", None)
+        else:
+            x.pop("erken", None)
+            x.pop("gec", None)
+        out[w.strip()] = x
+    return out
+
+
+def tahmin_suz(tahmin, kayit):
+    """Yalnız kayıtta var olan pencerelerin ve alt sayaçların tahmini kalır: yükte olmayan (ör. Ultra'da artık
+    bulunmayan 5s) pencerenin tahmini gösterilmez ve karara girmez."""
+    if not tahmin or not isinstance(kayit, dict):
+        return {}
+    pens = kayit.get("pencereler") if isinstance(kayit.get("pencereler"), dict) else {}
+    a = kayit.get("alt_sayaclar")
+    alts = {str(k).strip().lower().replace(" ", "_") for k in (a if isinstance(a, dict) else {})}
+    return {w: t for w, t in tahmin.items()
+            if w in pens or (w.startswith("alt:") and w[4:].strip().lower().replace(" ", "_") in alts)}
+
+
+def tahmin_al(kota, hid, pencere):
+    """Seçicinin kullanacağı tahmin (yoksa None): {bitis(dt), erken(dt)|None, gec(dt)|None, guven, durum,
+    sifirlanmadan_biter}."""
+    t = (((((kota or {}).get("havuzlar") or {}).get(hid) or {}).get("tahmin")) or {}).get(pencere)
+    if not isinstance(t, dict):
+        return None
+    t = tahmin_coz({pencere: t}).get(pencere)
+    if not t:
+        return None
+    return {"bitis": zaman_coz(t.get("bitis")), "erken": zaman_coz(t.get("erken")), "gec": zaman_coz(t.get("gec")),
+            "guven": t.get("guven"), "durum": t.get("durum"), "sifirlanmadan_biter": t.get("sifirlanmadan_biter")}
+
+
 # ------------------------------------------------------------------ JSON G/Ç
 def json_oku(yol):
     """UTF-8 (BOM'lu da) JSON okur. Yoksa None; bozuksa VeriHatasi."""
     yol = Path(yol)
     if not yol.exists():
         return None
+    from . import disk                                # düşük katman: veri'yi içe aktarmaz (döngü yok)
+    tamam, boyut = disk.json_boyut_kontrol(yol)
+    if not tamam:
+        raise VeriHatasi(f"JSON çok büyük: {yol.name} ({boyut} bayt > {disk.okuma_ayari('json_azami_bayt')})")
     try:
         metin = yol.read_text(encoding="utf-8-sig")
     except OSError as e:
@@ -288,6 +378,23 @@ def sema_dogrula(x, sema, yol="$", kok=None, hatalar=None):
     return hatalar
 
 
+def kalibrasyon_temiz(basari):
+    """durum.basari {kimlik: {sinif: {n, ok}}} biçimce doğruysa kendisi, bozuksa {} (fail-closed: bozuk kalibrasyon
+    verisiyle eleme, terfi ya da indirme yapılmaz; plan 2026-12-13 ilke 10). n ve ok negatif olmayan tam sayı, ok <= n."""
+    if not isinstance(basari, dict):
+        return {}
+    for kim, d in basari.items():
+        if not isinstance(kim, str) or not isinstance(d, dict):
+            return {}
+        for x in d.values():
+            if not isinstance(x, dict):
+                return {}
+            n, ok = x.get("n"), x.get("ok")
+            if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in (n, ok)) or ok > n:
+                return {}
+    return basari
+
+
 # ------------------------------------------------------------------ efor yardımcıları
 def efor_sira(e):
     try:
@@ -326,7 +433,9 @@ def platform_normalle(pid, p):
                           "takma": x.get("takma"), "efor_takma": x.get("efor_takma"),
                           "elle": bool(x.get("elle", elle_platform)), "kimlikler": x.get("kimlikler"),
                           "tekil_secim": x.get("tekil_secim"), "efor_bayragi": bool(x.get("efor_bayragi")),
-                          "durum": x.get("durum"), "turkce_son_metin": x.get("turkce_son_metin")})
+                          "durum": x.get("durum"), "turkce_son_metin": x.get("turkce_son_metin"),
+                          "ek_havuzlar": x.get("ek_havuzlar"), "kova_zinciri_durum": x.get("kova_zinciri_durum"),
+                          "yalniz_siniflar": x.get("yalniz_siniflar")})
     elif isinstance(e, list):
         for x in e:
             if isinstance(x, dict):
@@ -337,6 +446,28 @@ def platform_normalle(pid, p):
                 liste.append(y)
     q["erisim"] = liste
     return q
+
+
+# ------------------------------------------------------------------ Codex service_tier (komutta asla verilmez)
+_ST_METIN = re.compile(r"\s+-c\s+['\"]?service_tier=[^\s]*")
+
+
+def service_tier_temizle_metin(sablon):
+    """Komut şablonundan `-c service_tier=...` parçasını atar (default/flex 400 verir; kullanıcı yapılandırması zaten
+    --ignore-user-config ile düşer)."""
+    return _ST_METIN.sub("", sablon) if isinstance(sablon, str) else sablon
+
+
+def service_tier_temizle_argv(argv):
+    out, i = [], 0
+    argv = list(argv or [])
+    while i < len(argv):
+        if argv[i] == "-c" and i + 1 < len(argv) and str(argv[i + 1]).strip("'\"").startswith("service_tier="):
+            i += 2
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
 
 
 # ------------------------------------------------------------------ Veri nesnesi
@@ -372,7 +503,52 @@ class Veri:
     # --- erişimciler
     @property
     def roller(self):
-        return self.modeller.get("roller", {})
+        """Roller; `aktif` her zaman o ailenin (sağlayıcı+hat) ERİŞİLEBİLİR en yeni nesline çözülür. Kayıttaki `aktif`
+        yalnız yedektir (kayit_aktif): en yeni erişilemezse ya da kayıtlı sürüm zaten en yeniyse o kalır."""
+        ham = self.modeller.get("roller", {})
+        c = getattr(self, "_roller_c", None)
+        if c is not None and c[0] is ham and c[1] is self.platformlar_ham:
+            return c[2]
+        out = {ad: self._rol_en_yeni(ad, dict(r)) if isinstance(r, dict) else r for ad, r in ham.items()}
+        self._roller_c = (ham, self.platformlar_ham, out)
+        return out
+
+    def _erisilebilir_kimlikler(self):
+        ks = set()
+        try:
+            for pid, p in self.platformlar.items():
+                if p.get("durum", "aktif") != "aktif":
+                    continue
+                for e in p.get("erisim", []):
+                    if e.get("durum") == "kapsam_disi" or not e.get("kimlik"):
+                        continue
+                    ks.add(e["kimlik"])
+        except (AttributeError, TypeError):
+            return None
+        return ks
+
+    def _rol_en_yeni(self, ad, r):
+        kayit = r.get("aktif")
+        if not kayit:
+            return r
+        mk = self.modeller.get("modeller", {})
+        hedef = (r.get("saglayici"), r.get("hat"))
+        ks = self._erisilebilir_kimlikler()
+        if not ks or not r.get("hat"):
+            return r
+
+        def nes(k):
+            return tuple(int(x) for x in re.findall(r"\d+", str((mk.get(k) or {}).get("nesil") or ""))) or (-1,)
+        en = kayit if kayit in ks else None
+        for k, m in mk.items():
+            if (m.get("saglayici"), m.get("hat")) != hedef or m.get("durum", "aktif") != "aktif" or k not in ks:
+                continue
+            if en is None or nes(k) > nes(en):
+                en = k
+        if en and en != kayit and nes(en) > nes(kayit):
+            r["kayit_aktif"] = kayit
+            r["aktif"] = en
+        return r
 
     @property
     def model_kayitlari(self):
@@ -385,12 +561,19 @@ class Veri:
         isci_yolu) ve eski liste biçimi ikisi de kabul edilir."""
         p = self.platformlar_ham
         ham = p.get("platformlar") or p.get("platform") or {}
-        return {pid: platform_normalle(pid, x) for pid, x in ham.items() if isinstance(x, dict)}
+        out = {pid: platform_normalle(pid, x) for pid, x in ham.items() if isinstance(x, dict)}
+        t = self._claude_api_turet()
+        if t and t[0] not in out:                       # kullanıcı kendi kaydını yazdıysa o geçer
+            out[t[0]] = platform_normalle(t[0], t[1])
+        return out
 
     @property
     def havuzlar(self):
         p = self.platformlar_ham
-        ham = p.get("havuzlar") or p.get("havuz") or {}
+        ham = dict(p.get("havuzlar") or p.get("havuz") or {})
+        t = self._claude_api_turet()
+        if t and t[0] not in ham:
+            ham[t[0]] = t[2]
         out = {}
         for hid, h in ham.items():
             if isinstance(h, dict):
@@ -398,6 +581,29 @@ class Veri:
                 h2["okuyucu"] = OKUYUCU_ESLE.get(h.get("okuyucu"), h.get("okuyucu"))
                 out[hid] = h2
         return out
+
+    def _claude_api_turet(self):
+        """(platform kimliği, platform kaydı, havuz kaydı) ya da None. Kullanıcı kuralı `claude_api.acik=true` ise
+        Claude abonelik platformunun erişim listesinden bellekte türetilir; platformlar.json'a hiçbir şey yazılmaz.
+        Kural kapalıyken (varsayılan) maliyet bir sözlük bakışıdır."""
+        ka = self.kurallar.get("claude_api") if isinstance(self.kurallar, dict) else None
+        if not (isinstance(ka, dict) and ka.get("acik") is True):
+            return None
+        from . import claude_api
+        t = claude_api.turet(self.platformlar_ham, claude_api.ayar(self),
+                             yasak=lambda k: self.yasak_mi(k, self.model(k))[0])
+        return (claude_api.PLATFORM, t[0], t[1]) if t else None
+
+    def platform_host(self, p, pid=None):
+        """Platformun host adı (claude-code | codex | agy) ya da None: host platformun kendisi ya da onunla aynı sağlayıcıyı
+        kullanan eş (`host_esdeger`, ör. Claude API kredisi yolu: aynı Anthropic sağlayıcısı, host sayılır)."""
+        if p.get("host"):
+            return self.host(p.get("imza") or pid)
+        he = p.get("host_esdeger")
+        if he:
+            kaynak = (self.platformlar_ham.get("platformlar") or {}).get(he) or {}
+            return self.host(kaynak.get("imza") or he)
+        return None
 
     def host(self, ad=None):
         ad = ad or self.platformlar_ham.get("host_varsayilan") or "claude-code"
@@ -414,6 +620,11 @@ class Veri:
         api.setdefault("kota_yolu", (p.get("kota") or {}).get("yol") or "/quota")
         api.setdefault("modeller_yolu", (p.get("model_liste") or {}).get("yol") or "/models")
         api.setdefault("kalan_basligi", (p.get("kota") or {}).get("kalan_basligi"))
+        # kredili havuz (ücret: kredi): bakiye kredi olarak okunur; "tam" ve taban değerleri kota bloğundan (uydurma yok)
+        kb = (p.get("kota") or {}).get("birim") or ("kredi" if p.get("ucret") == "kredi" else None)
+        api.setdefault("kota_birimi", kb)
+        api.setdefault("kredi_tam_cr", (p.get("kota") or {}).get("kredi_tam_cr"))
+        api.setdefault("kredi_taban_cr", (p.get("kota") or {}).get("kredi_taban_cr"))
         for hid in p.get("havuzlar") or []:
             kp = (self.havuz(hid).get("K_p") or {})
             on = kp.get("oncul") if isinstance(kp, dict) else None
@@ -439,7 +650,10 @@ class Veri:
                     if x.get(a):
                         return float(x[a]), kat, birim
             elif isinstance(x, (int, float)) and not isinstance(x, bool) and x:
-                if pencere == self.karar_pencereleri(hid)[0]:
+                # tek sayı, plana bağlı olmayan ilk karar penceresine aittir (5s plana bağlıysa K haftaya düşer)
+                tanim = self.pencere_tanimlari(hid)
+                kp_ = self.karar_pencereleri(hid)
+                if pencere == next((w for w in kp_ if not (tanim.get(w) or {}).get("istege_bagli")), kp_[0]):
                     return float(x), kat, birim
         x = kp.get(pencere)
         if isinstance(x, dict):
@@ -457,6 +671,29 @@ class Veri:
             return list(k)
         adlar = [p.get("ad") for p in h.get("pencereler", []) if isinstance(p, dict) and p.get("ad")]
         return ["hafta"] if "hafta" in adlar else (adlar[:1] or ["hafta"])
+
+    def pencere_tanimlari(self, hid):
+        """{ad: tanım} (platformlar.json havuz.pencereler). `istege_bagli: true` pencere plana bağlıdır: okuyucu onu
+        bildirmezse (ör. Claude Ultra'da 5 saatlik pencere yok) seçici yok sayar; bildirirse (Max) aynen kullanır.
+        Plan değişince kod ya da veri değişmez."""
+        return {p["ad"]: p for p in self.havuz(hid).get("pencereler") or [] if isinstance(p, dict) and p.get("ad")}
+
+    def alt_sayac_tanimlari(self, hid):
+        """{ad: {"oran": 0..1 | None, "aciklama": str}}: havuz.alt_sayaclar (modele özgü alt sayaç, ör. "Weekly ·
+        Fable"). Değer düz metin (eski biçim) ya da {oran, aciklama, ...}; `oran` alt sayacın tavanının ana
+        pencereye oranıdır (yoksa 1: pay olduğu gibi düşülür, temkinli taraf)."""
+        out = {}
+        for ad, x in (self.havuz(hid).get("alt_sayaclar") or {}).items():
+            if not isinstance(ad, str) or not ad.strip():
+                continue
+            d = dict(x) if isinstance(x, dict) else {"aciklama": str(x) if x is not None else ""}
+            try:
+                o = float(d.get("oran")) if d.get("oran") is not None else None
+            except (TypeError, ValueError):
+                o = None
+            d["oran"] = o if (o is not None and 0 < o <= 1) else None
+            out[ad.strip().lower().replace(" ", "_")] = d
+        return out
 
     def model(self, kimlik):
         return self.model_kayitlari.get(kimlik)
@@ -542,6 +779,16 @@ class Veri:
         if adlar & takma:
             return True, f"yasak takma ad {sorted(adlar & takma)[0]}"
         return False, None
+
+    def yasak_havuzlar(self):
+        """Birincil erişimi yalnız yasak modellere giden havuzlar (ör. Argon yasaklanınca agy_argon): kota okunmaz,
+        plan ve BEKLE hesabına girmez. Başka bir modelin birincil havuzu olan ya da erişimi olmayan havuz dokunulmaz."""
+        yasakli, serbest = set(), set()
+        for p in self.platformlar.values():
+            for e in p.get("erisim") or []:
+                if e.get("havuz") and e.get("kimlik"):
+                    (yasakli if self.yasak_mi(e["kimlik"])[0] else serbest).add(e["havuz"])
+        return yasakli - serbest
 
     def once_sor_mi(self, kimlik, kayit=None):
         """Kullanıcının `once_sor` kuralı: bu hat yasak değildir ama otomatik seçilmez; yalnız kullanıcı onayıyla

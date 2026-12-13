@@ -264,7 +264,7 @@ class Kurulum(unittest.TestCase):
         self.assertEqual(s["name"], "orkestra")
         self.assertLessEqual(len(s["description"]) + len(s.get("when_to_use", "")), 1536)
         self.assertIn("guncelle", s.get("argument-hint", ""))
-        c = fm(O.KOK / "commands" / "orkestra-guncelle.md")
+        c = fm(O.KOK / "references" / "komut-sablonlari" / "orkestra-guncelle.md")
         self.assertTrue(c.get("description"))
         self.assertEqual(c.get("disable-model-invocation"), "true")
         self.assertNotIn("scripts/ork.py\"", (O.KOK / "SKILL.md").read_text(encoding="utf-8").replace(

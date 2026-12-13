@@ -8,7 +8,7 @@ from pathlib import Path
 
 import _ortak as O
 from ork import kota, suru
-from ork.veri import durum_dizini, sema_dogrula, json_oku
+from ork.veri import Veri, durum_dizini, sema_dogrula, json_oku
 
 SAHTE_ANAHTAR = "sentetik-anahtar-0000"
 
@@ -96,6 +96,55 @@ class Temel(unittest.TestCase):
 
     def tearDown(self):
         os.environ.pop("ORNEK_TEST_API_KEY", None)
+
+    def test_egik_cizgi_komutu_gecer_yollar_engellenir(self):
+        tas = SahteTasiyici()
+        isler = [_oge("komut", brief="Önce /gizlidizin komutunu kullan."),
+                 _oge("url", brief="https://example.invalid/gizlidizin/kilavuz"),
+                 _oge("unix", brief="Belgeyi /gizlidizin/dosya.md yolundan al."),
+                 _oge("win", brief=r"Belgeyi C:\gizlidizin\dosya.md yolundan al."),
+                 _oge("goreli", brief=r"Belgeyi ./gizlidizin yolundan al.")]
+        kosucu = _kos(isler, tas)
+        kosucu.yollar = ["gizlidizin"]
+        sonuc = kosucu.calistir()
+        self.assertEqual({s["id"]: s["durum"] for s in sonuc["isler"]},
+                         dict(komut="ok", url="ok", unix="engel", win="engel", goreli="engel"))
+        self.assertEqual(len(tas.istekler), 2)
+
+    def test_ciplak_rol_tam_kimlik_onerir(self):
+        veri = Veri.yukle()
+        for rol, kimlik, platform in (("sol", "gpt-6.2-sol", "codex"), ("neon", "gemini-4-neon", "agy")):
+            with self.subTest(rol=rol):
+                oge = _oge("rol", model=rol, yol="codex-exec" if platform == "codex" else "agy-oto",
+                           platform=platform)
+                tas = SahteTasiyici()
+                s = _kos([oge], tas, veri=veri).calistir()["isler"][0]
+                self.assertEqual(s["durum"], "hata")
+                self.assertIn(f"Tam kimlik: {kimlik}", s["ozet"])
+                self.assertEqual(tas.surecler, [])
+
+    def test_codex_web_aramasi_ve_eski_bayrak(self):
+        for kip, eski, beklenen in [(None, False, None), ("cached", False, "cached"), (None, True, "live"),
+                                    ("disabled", True, "disabled")]:
+            with self.subTest(kip=kip, eski=eski):
+                v = Veri.yukle()
+                argv = v.platformlar_ham["platformlar"]["codex"]["cagri"]["argv"]
+                if eski:
+                    argv.insert(2, "--search")
+                oge = _oge("arama", model="gpt-6.2-sol", yol="codex-exec", platform="codex", web_arama=kip)
+                tas = SahteTasiyici(surec=lambda a, s: (1, "", "sentetik hata"))
+                _kos([oge], tas, veri=v)._codex(oge, oge["brief"], oge["hedef"])
+                c = tas.surecler[0]
+                self.assertNotIn("--search", c)
+                self.assertEqual([x for x in c if x.startswith("web_search=")],
+                                 [f'web_search="{beklenen}"'] if beklenen else [])
+
+    def test_claude_agent_yasak_hatti_onermez(self):
+        oge = _oge("yasak", model="fable", yol="claude-agent", platform="claude")
+        oz = _kos([oge], SahteTasiyici()).calistir()
+        self.assertEqual(oz["isler"][0]["durum"], "engel")
+        self.assertIn("yasak", oz["isler"][0]["ozet"])
+        self.assertFalse(oz["claude_isleri"])
 
     def test_503_iki_kez_kardese_duser(self):
         tas = SahteTasiyici({"deepseek-v4.1-flash": [(503, "x"), (503, "x"), (503, "x")],

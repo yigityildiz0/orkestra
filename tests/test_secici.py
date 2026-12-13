@@ -29,12 +29,22 @@ class KaliteVeDegismezler(unittest.TestCase):
         self.assertEqual(r["secim"]["katman"], 3)                       # v7.2: ana havuz seviyesi 3
         self.assertNotEqual(r["dogrulayici"]["model"]["aile"], "anthropic")     # hakem eşiği Q-6
 
-    def test_S02_tum_havuzlar_tabanda_bekle(self):
-        r = sec({"sinif": "normal"}, O.kota(claude=(0.9, 0.30), codex=(0.9, 0.20)))   # T33: tetik yok
-        self.assertEqual(r["durum"], "bekle")
+    def test_S02_tum_havuzlar_tabanda_sor_t1(self):
+        # 2026-11-20 (karar c): tabanlar sorulmadan delinmez; tabanda takılan iş BEKLE yerine T1 sorusu (varsayılan bekle)
+        r = sec({"sinif": "normal"}, O.kota(claude=(0.9, 0.30), codex=(0.9, 0.20)))
+        self.assertEqual((r["durum"], r["tetik"], r["varsayilan"]), ("sor", "T1", "bekle"))
         self.assertEqual(r["istek"]["Q"], 41)                 # Q düşmez
-        self.assertIsNotNone(r["en_erken_cozum"])
+        kodlar = [x["kod"] for x in r["secenekler"]]
+        self.assertEqual(kodlar[:2], ["bu_is", "sifirlanana_kadar"])
+        self.assertIn("bekle", kodlar)
+        tp = r["taban_plani"]
+        for k in ("model", "efor", "isci", "pay", "sonra_kalan", "sifirlama", "tahmini_bitis", "taban"):
+            self.assertIn(k, tp)
         self.assertIn("Q düşürülmez", r["gerekce"])
+        r2 = sec({"sinif": "normal", "sor_yanit": "bu_is:" + tp["havuz"]}, O.kota(claude=(0.9, 0.30), codex=(0.9, 0.20)))
+        self.assertEqual(r2["durum"], "secildi")
+        self.assertEqual(r2["secim"]["havuz"], tp["havuz"])
+        self.assertTrue(r2["secim"]["taban_delindi"])
 
     def test_S03_yalniz_tahmin_adaylari_zorda_kullanilmaz(self):
         def d(x):

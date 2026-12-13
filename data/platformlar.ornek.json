@@ -96,8 +96,6 @@
           "{kimlik}",
           "-c",
           "model_reasoning_effort=\"{efor}\"",
-          "-c",
-          "service_tier=\"default\"",
           "-s",
           "{sandbox}",
           "--skip-git-repo-check",
@@ -121,6 +119,30 @@
       ],
       "varsayilan_efor": "low",
       "erisim": {
+        "gpt-6.2-sol": {
+          "slug": "gpt-6.2-sol",
+          "eforlar": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "havuz": "codex_plus",
+          "esdeger": "tam"
+        },
+        "gpt-6.2-astra": {
+          "slug": "gpt-6.2-astra",
+          "eforlar": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "havuz": "codex_plus",
+          "esdeger": "tam"
+        },
         "gpt-6.1-sol": {
           "slug": "gpt-6.1-sol",
           "eforlar": [
@@ -167,6 +189,18 @@
         "agy_gemini"
       ],
       "erisim": {
+        "gemini-4-neon": {
+          "slug": "gemini-4-neon",
+          "eforlar": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "havuz": "agy_gemini",
+          "esdeger": "tam",
+          "efor_bayragi": true
+        },
         "gemini-4-hydrogen": {
           "slug": "gemini-4-hydrogen",
           "eforlar": [
@@ -226,6 +260,36 @@
       "gizlilik": "kamu",
       "erisim": {},
       "durum_not": "örnek: platformu kendi makinende doğrulayıp açtığında aktif yap (ork kesif)"
+    },
+    "kredili_ornek": {
+      "ad": "Örnek kredili (kullandıkça öde) OpenAI uyumlu API",
+      "tur": "api",
+      "imza": "openai-uyumlu",
+      "giris": "bilinmiyor",
+      "ucret": "kredi",
+      "durum": "kapali",
+      "isci_yolu": "bedava-api",
+      "taban_url": "https://ornek.invalid/v1",
+      "anahtar_env": "ORNEK_KREDILI_API_KEY",
+      "yonlendirme_izle": false,
+      "model_liste": {
+        "tur": "uc",
+        "yol": "/models"
+      },
+      "kota": {
+        "tur": "uc",
+        "yol": "/quota",
+        "birim": "kredi",
+        "kredi_tam_cr": null,
+        "kredi_taban_cr": null
+      },
+      "havuzlar": [
+        "kredili_ornek"
+      ],
+      "bitis": null,
+      "gizlilik": "ozel",
+      "erisim": {},
+      "durum_not": "örnek: anahtar ve bakiye (/quota remaining_cr) doğrulanınca aktif yap. Üst düzey olmayan modeli erisim'e koyma; koyarsan yalniz_siniflar ile sınırla. kredi_tam_cr: bakiyenin tam sayıldığı değer, kredi_taban_cr: altında havuz kapanır (ikisi de senin kararın, kodda varsayılan sayı yok)"
     }
   },
   "havuzlar": {
@@ -233,20 +297,30 @@
       "platform": "claude",
       "pencereler": [
         {
-          "ad": "5s",
-          "tur": "yuvarlanan",
-          "uzunluk_dk": 300
-        },
-        {
           "ad": "hafta",
           "tur": "sabit",
           "uzunluk_dk": 10080
+        },
+        {
+          "ad": "5s",
+          "tur": "yuvarlanan",
+          "uzunluk_dk": 300,
+          "istege_bagli": true,
+          "aciklama": "plana bağlı: get_usage bu pencereyi bildirirse (ör. Max) karara girer, bildirmezse (ör. Ultra: yalnız haftalık) yok sayılır; plan değişince düzenleme gerekmez"
         }
       ],
       "karar": [
-        "5s",
-        "hafta"
+        "hafta",
+        "5s"
       ],
+      "alt_sayaclar": {
+        "fable": {
+          "iliski": "ic_ice",
+          "pencere": "hafta",
+          "oran": null,
+          "aciklama": "modele özgü haftalık alt sayaç (get_usage: \"Weekly · <model>\"); genel haftalıktan da düşer. Adı modelin hattıyla eşleşen işçi bu sayaca da sığmalıdır. oran: sayacın tavanının genel haftalığa oranı (bilinmiyorsa null = temkinli 1). Yeni okunan alt sayaç da aynı kuralla kısıt sayılır; buraya eklemek yalnız 'YENİ ALT SAYAÇ' uyarısını susturur"
+        }
+      },
       "K_p": {
         "oncul": {
           "hafta": 600,
@@ -365,6 +439,34 @@
       "bedava": true,
       "harcanabilir": true,
       "gizlilik": "kamu",
+      "okuyucu": "bedava_api_quota",
+      "paylasan": [],
+      "bitis": null
+    },
+    "kredili_ornek": {
+      "platform": "kredili_ornek",
+      "pencereler": [
+        {
+          "ad": "gun",
+          "tur": "sabit",
+          "uzunluk_dk": 1440
+        }
+      ],
+      "karar": [
+        "gun"
+      ],
+      "K_p": {
+        "oncul": {
+          "gun_token": 1000000
+        },
+        "kalibre": null,
+        "kaynak": "örnek; günlük token tavanı sağlayıcı sayfasından, bakiye kredi (CR) olarak /quota'dan okunur",
+        "guven": "dusuk",
+        "birim": "token"
+      },
+      "bedava": false,
+      "harcanabilir": false,
+      "gizlilik": "ozel",
       "okuyucu": "bedava_api_quota",
       "paylasan": [],
       "bitis": null

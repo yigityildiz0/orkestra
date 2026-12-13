@@ -3,31 +3,46 @@ Kısaltma: `ork` = `python -I "<skill klasörü>/scripts/ork.py"` (Claude Code'd
 
   ork sec --sinif kod --alan kod --alt-alan gunluk --veri genel [--boyut mikro..cok_buyuk] [--kipler metin,gorsel]
           [--duzenle] [--sure-dk N] [--parca N] [--kip hafif|ultra] [--zorla rol[:efor]] [--dis-onay] [--ciddi]
-          [--dis-kanit test_tam|kapali_cevap|sema_dogrulayici] [--tok-tahmin giris:cikis] [--brief dosya]
-          [--sor-yanit kod] [--sef rol:efor] [--tavan-yok] [--json] [--kuru]
-                        çıkış: 0 seçildi/rota/elle, 4 SOR ya da onay gerekli, 5 BEKLE, 3 hata, 2 geçersiz ad
+          [--dis-kanit test_tam|kapali_cevap|sema_dogrulayici|kaynak_kapisi|sayim_kapisi] [--tok-tahmin giris:cikis]
+          [--brief dosya] [--is-turu T] [--brif-duzeyi B3] [--dar]
+          [--sor-yanit kod] [--sef rol:efor] [--tavan-yok] [--kullanici-yok] [--json] [--kuru]
+                        çıkış: 0 seçildi/rota/elle, 4 SOR ya da onay gerekli, 5 BEKLE/ERTELENDİ, 3 hata, 2 geçersiz ad
+                        --sor-yanit bu_is[:havuz] | sifirlanana_kadar:<havuz>: taban delme onayı (SOR T1)
                         --sef: şef tavanı (R16; verilmezse oturum kaydı > algılama > faz.lider_rol, uyarılı)
-  ork sec --plan parcalar.json [--suru-plani suru.json] [--claude 5s=..,hafta=..]   (çok parçalı iş, tek çağrı)
+  ork sec --plan parcalar.json [--suru-plani suru.json] [--claude hafta=..[,5s=..]]   (çok parçalı iş, tek çağrı)
   ork suru calistir --plan suru.json [--paralel N] [--kuru] [--dusus izinli|yok]   (dış işçiler tek Bash'te)
+  ork suru calistir --devam <is_id> [--kullanici-yok]   (yarım işi kaldığı yerden; tamamlanan öğeler atlanır)
   ork suru durum --is <is_id>  |  ork suru temizle --agy [--gun 7] [--uygula]
+  ork devam [--is X] [--kisa] [--json] [--kapat X]   (yarım işler, yüzde, kalan süre; model çağırmaz)
+  ork yok ac [--saat 12] | kapat | durum   (kullanıcı yok kipi: SOR yanıtsız -> güvenli varsayılan/ertele)
   ork plan [--json]                (hafta planı: havuz başına hedef/gün, ρ, ÖNDE/GERİDE, bugünkü sıra)
   ork gizlilik tara --dosya f      (değer basmadan bulgu türü + satır)
   ork neden <rol|kimlik> <sinif> [--alan ..] [--alt ..]
   ork alanlar                      (geçerli alan / alt alan / sınıf adları)
-  ork kota [--taze] [--json] [--havuz ad] [--claude 5s=32,hafta=91] [--agy]
+  ork kota [--taze] [--json] [--havuz ad] [--claude hafta=91[,5s=32]] [--agy]
+  ork claude-api durum | calistir --kimlik K --efor E --brief f [--cikti f] [--veri genel] | defter --kalan USD | bayrak
+                        (aboneliğe dahil API kredisi, havuz claude_api: anahtar yalnız ORKESTRA_CLAUDE_API_KEY; çıkış 6 =
+                        abonelik/Agent yolu gerek; kullanıcı kuralı claude_api.acik=true ile açılır)
   ork kesif [--json] [--yaz] [--port] [--agy] [--giris] [--surum]
+  ork agy-sabitle [--kuru]         (agy güncellenince: Authenticode Google LLC doğrula + sha256'yı yeniden sabitle)
   ork guncelle [hizli|tam|platform|model <ad>] [--kuru] [--agy] [--json]  |  ork guncelle uygula --web sonuc.json
   ork guncelle platform-ekle <ad> [--kuru]  |  ork guncelle "<ad> platformunu ekledim"  |  uygula --platform f.json
   ork platform yoksay|kabul <id>   (yeni platform sinyali kararı)
   ork rol <rol> <sinif> --dogrulayici <üreten rol|kimlik> [--veri ..] [--sef rol:efor] [--tavan-yok]
   ork olc kaydet [--taslak <sec çıktısındaki olc_taslak JSON>] --durum ok ...  |  ork olc ozet
-  ork brief --rol <hedef rol> [--sablon brief.json] [--hafif] [--efor high]
+  ork brief --rol <hedef rol> [--sablon brief.json] [--hafif] [--efor high] [--is-turu T] | --denetle <brif dosyası>
+  ork kapi --tur arastirma --dosya f [--basliklar a,b] [--ag] | sayim --spec f | sema --dosya f --sema s | kapsam --izinli g
+                        (deterministik kabul kapısı; çıkış 0 doğrulandı, 1 çürütüldü, 5 doğrulanamadı)
   ork ajanlar --denetle | --yaz [--kuru]
   ork kur [--denetle] [--kuru]     (menü komutu ~/.claude/commands, kişisel dosyalar ~/.orkestra)
   ork disa-aktar --kuru | --hedef <klasör>
   ork bedava calistir --model slug[:efor] --istem dosya --veri genel [--kuru]
   ork durum                        (soğuma ve histerezis durumu)
-  ork kontrol                      (tüm testler + veri denetimi)
+  ork temizle [--kuru | --uygula [--yedekleri-de]] [--kural ad] [--dizin yol] [--json]
+                        (kaynak koruma: Orkestra'nın kendi ürettiği günlük/iş/özet/geçici dosyaları data/temizlik.json
+                        politikasına göre döndürür; VARSAYILAN KURU: ne silineceğini ve kazancı gösterir. Yedek,
+                        kişisel kural, defter, platformlar asla silinmez. Günde bir kez otomatik ucuz rotasyon çalışır)
+  ork kontrol                      (tüm testler + veri denetimi + temizlik politikası)
 """
 import sys
 
@@ -43,7 +58,7 @@ from pathlib import Path  # noqa: E402
 BURASI = Path(__file__).resolve().parent
 sys.path.insert(0, str(BURASI))
 
-from ork import araclar, guncelle, kesif, kota, secici, suru  # noqa: E402
+from ork import araclar, claude_api, devam, guncelle, kapi, kesif, kota, secici, suru, temizle  # noqa: E402
 from ork.veri import Veri, VeriHatasi, skill_kok  # noqa: E402
 
 
@@ -66,11 +81,19 @@ def _istek_ekle(ap):
                     help="kullanıcı bu konuşmada sağlık/gizli verinin host dışı sağlayıcıya gitmesini onayladı")
     ap.add_argument("--boyut", choices=["mikro", "kucuk", "orta", "buyuk", "cok_buyuk"])
     ap.add_argument("--ciddi", action="store_true", help="ciddi zor iş: Opus kapısı (ölçülü eşdeğer yoksa Opus)")
-    ap.add_argument("--dis-kanit", dest="dis_kanit", help="tam dış kanıt türü (kanıtlı kaskad)")
+    ap.add_argument("--dis-kanit", dest="dis_kanit", help="tam dış kanıt türü (kanıtlı kaskad; kaynak_kapisi, "
+                    "sayim_kapisi = ork kapi)")
+    ap.add_argument("--is-turu", dest="is_turu", type=araclar.is_turu_norm, help="iş türü modülü (arastirma_toplama, sayim_envanter, ...): "
+                    "kalibrasyon hücresi ve ucuz işçi yasağı")
+    ap.add_argument("--brif-duzeyi", dest="brif_duzeyi", choices=["B1", "B2", "B3", "Gemini-B2"])
+    ap.add_argument("--dar", action="store_true", help="dar, bağımsız parça (ucuz işçi kaskadının ön koşulu)")
     ap.add_argument("--tok-tahmin", dest="tok_tahmin", type=_tok_tahmin,
                     help="giris:cikis token tahmini (iş birimi yerine; >= 0)")
     ap.add_argument("--brief", help="brief dosyası: boyutundan token tahmini (tek atımlık dış çağrı)")
-    ap.add_argument("--sor-yanit", dest="sor_yanit", help="kullanıcının SOR yanıtı (bu iş için)")
+    ap.add_argument("--sor-yanit", dest="sor_yanit", help="kullanıcının SOR yanıtı (bu iş için; "
+                    "sifirlanana_kadar:<havuz> havuz sıfırlanana kadar saklanır)")
+    ap.add_argument("--kullanici-yok", dest="kullanici_yok", action="store_true",
+                    help="kullanıcı başında değil: SOR yanıtsız -> güvenli varsayılan ya da ERTELE (taban delinmez)")
     ap.add_argument("--suru", action="store_true", help="sürü içi rol (tekil_secim=false modeller açılır)")
     ap.add_argument("--plan", help="parça listesi JSON (data/sema/sec-plan.schema.json)")
     ap.add_argument("--suru-plani", dest="suru_plani", help="dış parçaların koşucu planını bu dosyaya yaz")
@@ -88,7 +111,7 @@ def _istek_ekle(ap):
     ap.add_argument("--dizin", default=os.getcwd())
     ap.add_argument("--dogrulayici-var", dest="dogrulayici_var", action="store_true")
     ap.add_argument("--deterministik", action="store_true")
-    ap.add_argument("--claude", help="get_usage kalan yüzdeleri: 5s=32,hafta=91")
+    ap.add_argument("--claude", help="get_usage kalan yüzdeleri (yalnız görünen pencereler): hafta=91[,5s=32]")
     ap.add_argument("--taze", action="store_true")
     ap.add_argument("--ornek-kabul", dest="ornek_kabul", action="store_true",
                     help="kişisel dosya yokken örnek verilerle seçime izin ver")
@@ -108,7 +131,7 @@ def _istek(a):
     i = {k: getattr(a, k) for k in ("alan", "alt_alan", "sinif", "belirsiz", "kip", "veri", "boyut", "ib", "sure_dk",
                                      "duzenleme", "olgu", "zorla", "host", "dizin", "dogrulayici_var", "deterministik",
                                      "dis_onay", "ciddi", "dis_kanit", "tok_tahmin", "sor_yanit", "suru", "brief",
-                                     "tavan_yok")
+                                     "tavan_yok", "kullanici_yok", "is_turu", "brif_duzeyi", "dar")
          if getattr(a, k, None) not in (None, False)}
     if a.sinyal:
         i["sinyaller"] = a.sinyal
@@ -159,17 +182,44 @@ def _baglam(a):
     anlik = kota.oku(veri, taze=a.taze, claude=a.claude, yaz=not getattr(a, "kuru", False))
     durum = kota.durum_oku()
     durum["soguma"] = kota.soguma_secici_icin()
+    try:                                          # harcama hızı (SOR T1 tahmini bitiş) için; yalnız okunur
+        durum["_kota_gecmis"] = kota.gecmis_oku()[-400:]
+    except Exception:
+        durum["_kota_gecmis"] = []
     return veri, anlik, durum
+
+
+def kullanici_yok_mu(durum):
+    """`ork yok ac` kaydı (durum.kullanici_yok {acik, bitis}) süresi geçmemişse True."""
+    x = (durum or {}).get("kullanici_yok") or {}
+    if not isinstance(x, dict) or not x.get("acik"):
+        return False
+    b = secici.zaman_coz(x.get("bitis"))
+    return b is None or b > secici.simdi_utc()
 
 
 SOR_OTURUM_KODLARI = {secici.AGY_KABUL, secici.AGY_RET}
 
 
-def _sor_yaniti_kaydet(a, veri, durum):
+def _sor_yaniti_kaydet(a, veri, durum, anlik=None):
     """Oturum kapsamlı SOR yanıtı (T4: agy_kabul / agy_ret) durum.sor_kararlari'na yazılır (karar_suresi_saat);
-    diğer yanıtlar yalnız bu iş içindir (--sor-yanit her çağrıda verilir)."""
+    sifirlanana_kadar:<havuz> (T1) havuzun bağlayıcı penceresi sıfırlanana kadar; diğer yanıtlar yalnız bu iş içindir
+    (--sor-yanit her çağrıda verilir)."""
     kod = getattr(a, "sor_yanit", None)
-    if not kod or kod not in SOR_OTURUM_KODLARI or a.kuru:
+    if not kod or a.kuru:
+        return
+    tk = secici.taban_karari(kod, veri, anlik)
+    if tk:
+        def ft(d):
+            d["sor_kararlari"] = [x for x in (d.get("sor_kararlari") or []) if isinstance(x, dict)
+                                  and x.get("kod") != tk["kod"]] + [tk]
+        kota.durum_guncelle(ft)
+        durum["sor_kararlari"] = [x for x in (durum.get("sor_kararlari") or []) if isinstance(x, dict)
+                                  and x.get("kod") != tk["kod"]] + [tk]
+        print(f"NOT taban kararı kaydedildi: {tk['havuz']} tabanı {tk['bitis']} sıfırlanmasına kadar açık "
+              f"(geri almak: ork yok durum / durum.json sor_kararlari)")
+        return
+    if kod not in SOR_OTURUM_KODLARI:
         return
     from datetime import timedelta
     simdi = secici.simdi_utc()
@@ -229,8 +279,10 @@ def k_sec(argv):
         for h in hata + ([eng] if eng else []):
             print(h if h.startswith("HATA") else f"HATA {h}")
         return 2
-    _sor_yaniti_kaydet(a, veri, durum)
+    _sor_yaniti_kaydet(a, veri, durum, anlik)
     ist = _istek(a)
+    if kullanici_yok_mu(durum):
+        ist["kullanici_yok"] = True
     sef = _sef_coz(a, veri, durum)
     if sef:
         ist["sef"] = sef
@@ -238,6 +290,9 @@ def k_sec(argv):
     if not a.kuru:
         kota.durum_birlestir(r.get("durum_guncel"))
     r.pop("durum_guncel", None)
+    ca_uyari = claude_api.anahtar_uyarilari(veri)           # anahtar bitişine ≤ 7 gün kala (düz tarih; gizli değil)
+    if ca_uyari:
+        r["uyarilar"] = list(r.get("uyarilar") or []) + ca_uyari
     _ikili_doldur(r.get("cagri"), veri)
     _ikili_doldur(r.get("cagri_elle"), veri)
     if a.json:
@@ -258,6 +313,8 @@ def k_sec(argv):
         if r.get("durum") == "sor":
             print("SOR " + json.dumps({"soru": r.get("soru"), "secenekler": r.get("secenekler"),
                                        "varsayilan": r.get("varsayilan")}, ensure_ascii=False))
+        if r.get("durum") == "ertelendi":
+            print("ERTELENDİ " + json.dumps(r.get("bekleyen_soru"), ensure_ascii=False))
     return secici.CIKIS_KODU.get(r.get("durum"), 3)
 
 
@@ -360,6 +417,8 @@ def k_plan(argv):
     print("SIRA bugün: " + " -> ".join(p["sira"]))
     for n in p["notlar"]:
         print(f"NOT {n}")
+    if claude_api.ayar_var_mi(veri):
+        print(claude_api.durum_satiri(veri))
     return 0
 
 
@@ -440,6 +499,74 @@ def k_durum(argv):
     return 0
 
 
+def k_yok(argv):
+    ap = argparse.ArgumentParser(prog="ork yok", description="Kullanıcı yok kipi (karar e): SOR yanıtsız kalırsa güvenli "
+                                 "varsayılan (agy_ret, once_sor_ret) ya da ERTELE; taban, gizlilik dışı gönderim, ek "
+                                 "ücret ve yayın asla kendiliğinden onaylanmaz.")
+    ap.add_argument("eylem", choices=["ac", "kapat", "durum"])
+    ap.add_argument("--saat", type=float, default=12.0, help="kip süresi (varsayılan 12 sa)")
+    a = ap.parse_args(argv)
+    from datetime import timedelta
+    if a.eylem == "durum":
+        d = kota.durum_oku()
+        print(json.dumps({"kullanici_yok": d.get("kullanici_yok"), "acik": kullanici_yok_mu(d),
+                          "sor_kararlari": d.get("sor_kararlari")}, ensure_ascii=False, indent=2))
+        return 0
+    simdi = secici.simdi_utc()
+    kay = {"acik": a.eylem == "ac", "zaman": simdi.isoformat(timespec="seconds"),
+           "bitis": (simdi + timedelta(hours=a.saat)).isoformat(timespec="seconds") if a.eylem == "ac" else None}
+    kota.durum_birlestir({"kullanici_yok": kay})
+    print("KULLANICI YOK kipi " + ("açık, bitiş " + kay["bitis"] if kay["acik"] else "kapalı"))
+    return 0
+
+
+def k_agy_sabitle(argv):
+    """agy güncellenince 'değişmemiş ikili' güvencesini yeniden sabitle (ork kesif --agy bunu yapmaz; 2026-11-29 ve 2026-12-11'de
+    sürüm 1.5.28'e güncellenince çalıştırma engellendi)."""
+    import hashlib
+    import shutil
+    import subprocess
+    ap = argparse.ArgumentParser(prog="ork agy-sabitle", description="agy ikilisinin Authenticode imzasını (Google LLC, "
+                                 "Valid) doğrular ve sha256'sını durum.json agy_ikili kaydına yazar. Windows'a özgüdür; "
+                                 "imza doğrulanamazsa dokunmaz.")
+    ap.add_argument("--kuru", action="store_true", help="yalnız göster, yazma")
+    ap.add_argument("--ikili", help="agy.exe yolu (varsayılan: PATH ya da %%LOCALAPPDATA%%\\agy\\bin\\agy.EXE)")
+    a = ap.parse_args(argv)
+    exe = a.ikili or shutil.which("agy") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", "agy.EXE")
+    if not os.path.isfile(exe):
+        print(f"HATA agy ikilisi bulunamadı: {exe}")
+        return 3
+    if os.name != "nt":
+        print("HATA imza doğrulaması yalnız Windows'ta (Authenticode); elle sabitleme için kota.durum_yaz kullan")
+        return 3
+    yol_ps = exe.replace("'", "''")
+    ps51 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    r = subprocess.run([ps51, "-NoProfile", "-NonInteractive", "-Command",
+                        f"$s=Get-AuthenticodeSignature -LiteralPath '{yol_ps}'; $s.Status; $s.SignerCertificate.Subject"],
+                       capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
+                       env={k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"})   # PS7'den miras modül yolu 5.1'i bozar
+    satir = (r.stdout or "").splitlines()
+    if len(satir) < 2 or not kesif.agy_imza_gecerli(satir[0], satir[1]):
+        print(f"RED imza geçersiz ya da Google LLC değil ({satir[:1]}); sabitlenmedi, agy'yi Codex'e yedekle")
+        return 4
+    h = hashlib.sha256()
+    with open(exe, "rb") as f:
+        for blok in iter(lambda: f.read(1 << 20), b""):
+            h.update(blok)
+    ozet = h.hexdigest()
+    eski = (kota.durum_oku().get("agy_ikili") or {}).get("sha256")
+    if eski == ozet:
+        print("AYNI agy ikilisi zaten sabit")
+        return 0
+    if a.kuru:
+        print(f"KURU yeni sha256 {ozet[:16]} (eski {str(eski)[:16]})")
+        return 0
+    kota.durum_birlestir({"agy_ikili": {"sha256": ozet, "zaman": secici.simdi_utc().isoformat(timespec="seconds"),
+                                        "not": "Google LLC Authenticode geçerli; ork agy-sabitle"}})
+    print(f"SABİTLENDİ agy {ozet[:16]} (eski {str(eski)[:16]}), imza Google LLC Valid")
+    return 0
+
+
 def _atlananlar(sonuc):
     out = {}
     for _, neden in sonuc.skipped:
@@ -465,18 +592,50 @@ def k_kontrol(argv):
         v = Veri.yukle()
         hata = v.denetle(skill_kok() / "data" / "sema")
         _notlar(v)
+        try:                                       # G10: kişisel defter yoksa sessiz; biçim bozuksa kontrol düşmez
+            dd = guncelle.defter_denetle(v)
+            ds = guncelle.defter_satiri(dd)
+        except Exception:
+            dd = ds = None
+        if ds:
+            print(ds)
+        if dd and dd.get("tekrar"):                 # aynı Gnn iki satırda: kanıt ve durum karışır
+            hata.append("DEFTER kimlik tekrarı: " + ", ".join(dd["tekrar"]))
     except VeriHatasi as e:
         hata = [str(e)]
     for h in hata[:30]:
         print(f"VERİ {h}")
-    return 0 if sonuc.wasSuccessful() and not hata else 1
+    th = temizle.politika_denetle()                  # kaynak koruma politikası (data/temizlik.json) tutarlı mı
+    for h in th[:30]:
+        print(f"TEMİZLİK {h}")
+    try:                                             # Claude API kredisi politikası: yalnız UYARI (çıkış kodunu bozmaz)
+        for u in claude_api.denetle(Veri.yukle()):
+            print(f"UYARI {u}")
+    except Exception as e:                           # noqa: BLE001 (denetim kontrolü asla düşürmez)
+        print(f"UYARI claude_api denetimi çalışmadı ({type(e).__name__})")
+    return 0 if sonuc.wasSuccessful() and not hata and not th else 1
 
 
 KOMUTLAR = {"sec": k_sec, "neden": k_neden, "alanlar": k_alanlar, "kota": kota.main, "kesif": kesif.main,
             "guncelle": guncelle.main, "platform": k_platform, "durum": k_durum, "kontrol": k_kontrol,
             "rol": araclar.rol_main, "olc": araclar.olc_main, "brief": araclar.brief_main,
             "ajanlar": araclar.ajanlar_main, "kur": araclar.kur_main, "disa-aktar": araclar.disa_aktar_main,
-            "bedava": araclar.bedava_main, "suru": suru.main, "plan": k_plan, "gizlilik": k_gizlilik}
+            "bedava": araclar.bedava_main, "suru": suru.main, "plan": k_plan, "gizlilik": k_gizlilik,
+            "devam": devam.main, "yok": k_yok, "temizle": temizle.main, "claude-api": claude_api.main,
+            "agy-sabitle": k_agy_sabitle, "kapi": kapi.main}
+
+# Günlük otomatik rotasyonu tetiklemeyen komutlar (kendisi temizlik, test koşusu ya da dosya yazmayan yardımcı)
+OTOMATIK_TEMIZLIK_ATLA = {"temizle", "kontrol", "kur", "disa-aktar", "gizlilik", "alanlar"}
+
+
+def _otomatik_temizlik(komut):
+    """Her komuttan sonra günde bir kez ucuz rotasyon (taze işaret varken ≈0,1 ms). ORKESTRA_OTOMATIK_TEMIZLIK=0 kapatır."""
+    if komut in OTOMATIK_TEMIZLIK_ATLA or os.environ.get("ORKESTRA_OTOMATIK_TEMIZLIK") == "0":
+        return
+    try:
+        temizle.otomatik()
+    except Exception:
+        pass                                          # rotasyon asla komutun sonucunu bozmaz
 
 
 def main(argv=None):
@@ -486,10 +645,12 @@ def main(argv=None):
         print(__doc__)
         return 0 if (not argv or argv[0] in ("-h", "--help")) else 2
     try:
-        return KOMUTLAR[argv[0]](argv[1:]) or 0
+        kod = KOMUTLAR[argv[0]](argv[1:]) or 0
     except VeriHatasi as e:
         print(f"HATA {e}")
-        return 3
+        kod = 3
+    _otomatik_temizlik(argv[0])
+    return kod
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
   "sema": 7,
-  "guncelleme": "2026-11-15",
+  "guncelleme": "2026-11-20",
   "katman": "ornek",
   "aciklama": "Örnek kullanıcı kuralları. `ork kur` bunu ~/.orkestra/kullanici-kurallari.json olarak kopyalar; kendi planına göre düzenle. Bu dosyada kişisel veri yoktur.",
   "dil": "tr",
@@ -19,16 +19,18 @@
   "once_sor": {
     "saglayici_hat": [],
     "kosul": {
-      "siniflar": [
-        "zor",
-        "kritik"
-      ],
-      "ustunluk_delta": 2.0
+      "siniflar": [],
+      "ustunluk_delta": 2.0,
+      "ucuz_esdeger": true
     },
-    "gerekce": "yasak değil ama otomatik seçilmeyen hatlar (ör. pahalı üst kademe): yalnız açık öndeyse sorulur (SOR T7), karar kullanıcıda"
+    "gerekce": "genel mekanizma (örnek; liste boşken pasif): yasak değil ama otomatik seçilmeyen hatlar 'saglayici/hat' biçiminde. Gerekliyse sorulur (SOR T7), karar kullanıcıda. Tetik: alan ölçümünde ustunluk_delta x δ önde ya da (ucuz_esdeger) aynı işi görev başı daha ucuza yapıyor. siniflar boşsa her sınıf."
+  },
+  "sef_tavani": {
+    "acik": true,
+    "_aciklama": "R16 şef tavanı (işçi liderin model x eforunu aşmaz). false: kural kapalı, model seçimi lidere bağlı değil (maliyet önce)."
   },
   "tabanlar": {
-    "_aciklama": "Kalan oran tabanları; hiçbir modda delinmez.",
+    "_aciklama": "Kalan oran tabanları. Sorulmadan delinmez: gerekirse SOR T1 (plan, tahmini pay, iş sonrası kalan, harcama hızıyla tahmini bitiş, sıfırlanma; yanıt bu_is / sifirlanana_kadar / baska_havuz / efor_dusur / bekle). Kullanıcı yoksa delinmez.",
     "claude_max": {
       "hafta": 0.2,
       "5s": 0.1
@@ -76,7 +78,15 @@
       "ust": 3.0,
       "adim": 1.25
     },
-    "claude_kullan_kaybet_rho": 1.5
+    "claude_kullan_kaybet_rho": 1.5,
+    "claude_koruma": {
+      "acik": true,
+      "efor_u": 0.5,
+      "dis_u": 0.25,
+      "tolerans_delta": 2.0,
+      "efor_tolerans_ust": 4.0,
+      "_aciklama": "ana havuz (Claude) kalanı u azaldıkça: u <= efor_u önce aynı modelin alt eforu (Q korunur), u <= dis_u önce tolerans içindeki dış havuz"
+    }
   },
   "kapasite_ilkesi": {
     "ana_platform": "claude",
@@ -88,6 +98,13 @@
     "karsilastirma_birimi": "yüzde değil iş birimi payı"
   },
   "sabit_kurallar": {},
+  "claude_api": {
+    "acik": false,
+    "aylik_kredi_usd": 200,
+    "dongu_baslangic_gunu": 1,
+    "anahtar_bitis_tarihi": null,
+    "_aciklama": "Aboneliğe dahil API kredisi (Max 100, Ultra 200 USD/ay): açıkken Claude modelli işler ÖNCE claude -p (API anahtarı) ile, kredi bitince/anahtar yoksa Claude aboneliğiyle yürür. Anahtar yalnız kullanıcı ortam değişkeni ORKESTRA_CLAUDE_API_KEY (küresel ANTHROPIC_API_KEY kullanma). dongu_baslangic_gunu 1-28: kredi döneminin başladığı gün. anahtar_bitis_tarihi düz tarih (gizli değil): 7 gün kala uyarı. Kart, otomatik yenileme ve ek ücret yok: kredi bitince havuz kapanır."
+  },
   "bedava_istisna": [],
   "agy_otomatik": {
     "acik": false,
@@ -134,6 +151,10 @@
   "platform_notlari": [],
   "senkron": null,
   "kararlar": [],
+  "defter": {
+    "yol": null,
+    "_aciklama": "isteğe bağlı kişisel gereksinim defteri (markdown). Doluysa 'ork guncelle' her kipte denetler ve rapora DEFTER satırı basar; boşsa sessizce atlanır."
+  },
   "sor": {
     "karar_suresi_saat": 5
   }

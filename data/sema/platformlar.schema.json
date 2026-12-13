@@ -92,7 +92,8 @@
               "yerel",
               "gui-elle",
               "arac",
-              "agy-oto"
+              "agy-oto",
+              "claude-api"
             ]
           },
           "anahtar_env": {
@@ -123,6 +124,56 @@
                 "slug": {
                   "type": "string"
                 },
+                "ek_havuzlar": {
+                  "type": "array",
+                  "description": "kova zinciri: çağrı ana havuz dışında bu havuzlardan da düşer (etkin kalan en küçüğü; pay hepsine yazılır)",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "havuz"
+                        ],
+                        "properties": {
+                          "havuz": {
+                            "type": "string"
+                          },
+                          "iliski": {
+                            "enum": [
+                              "ayri",
+                              "ic_ice",
+                              "paylasimli",
+                              "bilinmiyor"
+                            ]
+                          },
+                          "agirlik": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "pencereler": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "kova_zinciri_durum": {
+                  "enum": [
+                    "kanitli",
+                    "tahmin",
+                    "olculecek"
+                  ]
+                },
+                "kova_zinciri_not": {
+                  "type": "string"
+                },
                 "eforlar": {
                   "type": "array",
                   "items": {
@@ -135,7 +186,8 @@
                       "xhigh",
                       "max",
                       "varsayilan",
-                      "ultra"
+                      "ultra",
+                      "persistent"
                     ]
                   }
                 },
@@ -160,6 +212,17 @@
                 },
                 "efor_takma": {
                   "type": "object"
+                },
+                "yalniz_siniflar": {
+                  "type": "array",
+                  "description": "erişim kuralı: model bu yoldan yalnız listedeki sınıflarda seçilir (ör. kredili havuzda zayıf model yalnız mekanik/basit); Z yükselse de aşılmaz",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "fiyat_cr": {
+                  "type": "object",
+                  "description": "kredili havuzda 1M token başına kredi (CR): girdi, onbellek, cikti; bilgi amaçlı (USD-e hesabına girmez)"
                 },
                 "kredi_carpani": {
                   "type": [
@@ -230,12 +293,9 @@
               ],
               "properties": {
                 "ad": {
-                  "enum": [
-                    "5dk",
-                    "5s",
-                    "gun",
-                    "hafta"
-                  ]
+                  "type": "string",
+                  "pattern": "^(5dk|5s|gun|hafta|ay|\\d+(\\.\\d+)?(dk|sa|s|gun|g))$",
+                  "description": "bilinen ad (5dk, 5s, gun, hafta, ay) ya da <n>dk / <n>s (saat) / <n>g (gün)"
                 },
                 "tur": {
                   "enum": [
@@ -245,6 +305,13 @@
                 },
                 "uzunluk_dk": {
                   "type": "integer"
+                },
+                "istege_bagli": {
+                  "type": "boolean",
+                  "description": "plana bağlı pencere: okuyucu bildirmezse (ör. Claude Ultra'da 5s) seçici yok sayar, bildirirse kullanır"
+                },
+                "aciklama": {
+                  "type": "string"
                 }
               }
             }
@@ -252,12 +319,8 @@
           "karar": {
             "type": "array",
             "items": {
-              "enum": [
-                "5dk",
-                "5s",
-                "gun",
-                "hafta"
-              ]
+              "type": "string",
+              "pattern": "^(5dk|5s|gun|hafta|ay|\\d+(\\.\\d+)?(dk|sa|s|gun|g))$"
             }
           },
           "K_p": {
@@ -323,6 +386,39 @@
           },
           "paylasan": {
             "type": "array"
+          },
+          "alt_sayaclar": {
+            "type": "object",
+            "description": "modele özgü alt sayaçlar (ör. get_usage 'Weekly · <model>'): ad -> açıklama metni ya da {iliski, pencere, oran, aciklama}; adı modelin hattıyla eşleşen işçi bu sayaca da sığmalıdır",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "iliski": {
+                      "type": "string"
+                    },
+                    "pencere": {
+                      "type": "string"
+                    },
+                    "oran": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "aciklama": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            }
           }
         }
       }

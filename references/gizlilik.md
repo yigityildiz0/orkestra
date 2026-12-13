@@ -18,7 +18,7 @@ Havuz gizliliği (`platformlar.json` havuz `gizlilik`): `ozel` = kullanıcının
 - Proje `.orkestra.json` `"gizli": true` (bool dışı dolu değer de gizli sayılır, uyarıyla) ya da `"yasak_havuz": [...]` (büyük/küçük harf duyarsız) o projede ilgili havuzları hiçbir sınıfta aday yapmaz.
 - "Anonimleştirdim" beyanı tek başına `genel` yapmaz: tarama serbest metindeki ad, adres gibi verileri yakalamaz; asıl kapı veri beyanıdır.
 - Sıkı sınıflar (`saglik`, `gizli`) `ozel` havuzların da yalnız host sağlayıcıdakine (liderin çalıştığı platform) ve yerele gider: veri zaten o sağlayıcıdadır, ikinci bir sağlayıcıya kopyalanmaz. Kullanıcı bu konuşmada açıkça onaylarsa `--dis-onay`. Doğrulayıcı ve elle yol önerileri de aynı süzgeçten geçer.
-- Karışık duyarlılıkta iş bölünür: kamu parçaları `genel`, gizli çekirdek `gizli`; birleştirme gizli koldaki modelde (playbook senaryo 51).
+- Karışık duyarlılıkta iş bölünür: kamu parçaları `genel`, gizli çekirdek `gizli`; birleştirme gizli koldaki modelde (`is-turleri.md` 14).
 
 ## 2. Gönderim öncesi tarama (`ork bedava` ve dışa aktarma)
 
@@ -27,6 +27,7 @@ Eşleşmede çıkış 3, sıfır istek; geçersiz kılma yok, iş özel havuzdak
 - Anahtar kalıpları (sağlayıcı önekleri, JWT, özel anahtar başlığı, `Authorization: Bearer`, bağlantı dizesi parolası, `.env`/JSON/YAML atamaları), yüksek entropili uzun dizgi.
 - Sağlamalı kimlik ve finans numaraları (ulusal kimlik numarası, IBAN, Luhn kart; boşluk, nokta, tire ayraçlı yazım dahil), e-posta, telefon, sağlık terimleri.
 - Yasak yollar: `.env`, `.ssh`, oturum dosyaları, `*.pem` ve `kullanici-kurallari.json` `gizlilik.yasak_yol` öğeleri (kısa ad, junction, sembolik bağ çözülerek).
+- Sürü brief taraması `/gizlidizin` biçimindeki tek parçalı slash komutlarını ve web bağlantılarındaki yol bölümlerini dizin adı saymaz. `/gizlidizin/dosya`, `./gizlidizin`, sürücü ve ağ yolları yol bağlamında kalır. Açıkça listelenen tam yasak yollar harfiyen aranır.
 - Klasör taraması birden çok metin kodlamasını ve ofis belgelerinin içini okur; okunamayan, ikili, görsel ya da büyük dosya `taranamayan` sayılır ve gönderimi durdurur.
 - `platformlar.json` yoksa, bozuksa ya da bedava havuz tanımlı değilse gönderim yapılmaz (çıkış 2).
 
@@ -40,7 +41,7 @@ Eşleşmede çıkış 3, sıfır istek; geçersiz kılma yok, iş özel havuzdak
 
 | Öğe | Katman |
 |---|---|
-| `SKILL.md`, `references/*`, `scripts/`, `tests/`, `data/sema/`, `data/modeller.json`, `data/imzalar.json`, `data/siniflar.json`, `data/*.ornek.json`, `commands/` | genel (yayımlanabilir) |
+| `SKILL.md`, `references/*`, `scripts/`, `tests/`, `data/sema/`, `data/modeller.json`, `data/imzalar.json`, `data/siniflar.json`, `data/*.ornek.json`, `references/komut-sablonlari/` | genel (yayımlanabilir) |
 | `~/.orkestra/kullanici-kurallari.json`, `~/.orkestra/platformlar.json`, `~/.orkestra/modeller.yerel.json` | kişisel ayar (repoya yalnız `data/*.ornek.json`); `ork kur` örnekten üretir |
 | `~/.orkestra/*` geri kalanı (kota anlıkları, ölçümler, soğuma, platform kararları, yedekler), proje `.orkestra.json`, platform yapılandırma ve ajan dosyaları | kişisel durum (hiç) |
 

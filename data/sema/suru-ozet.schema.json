@@ -29,7 +29,13 @@
         "engel",
         "hata",
         "bekle"
-      ]
+      ],
+      "properties": {
+        "abonelik_gerek": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "isler": {
       "type": "array",
@@ -49,7 +55,8 @@
               "kismi",
               "engel",
               "hata",
-              "bekle"
+              "bekle",
+              "abonelik_gerek"
             ]
           },
           "ozet": {

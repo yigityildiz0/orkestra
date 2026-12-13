@@ -54,6 +54,14 @@
           },
           "not": {
             "type": "string"
+          },
+          "brif_duzeyi": {
+            "enum": ["B1", "B2", "B3", "Gemini-B2"],
+            "description": "role göre otomatik brif düzeyi (plan 2026-12-13 §3; references/brief-rehberi.md §6)"
+          },
+          "efor_tavani": {
+            "enum": ["low", "medium", "high", "xhigh", "max"],
+            "description": "bu rolün aday olabileceği en yüksek efor; üstü gerekiyorsa yükseltme merdiveninde bir üst basamak"
           }
         },
         "additionalProperties": false
@@ -236,7 +244,8 @@
                 "xhigh",
                 "max",
                 "varsayilan",
-                "ultra"
+                "ultra",
+                "persistent"
               ]
             }
           },
@@ -361,7 +370,8 @@
                         "xhigh",
                         "max",
                         "varsayilan",
-                        "ultra"
+                        "ultra",
+                        "persistent"
                       ]
                     },
                     {
@@ -591,6 +601,10 @@
           },
           "erisim_notu": {
             "type": "string"
+          },
+          "erisilemez": {
+            "type": "boolean",
+            "description": "bu kurulumda erişim yok (ör. üst abonelik kademesi): Pareto ve lider hesabı dışı, yalnız referans"
           }
         },
         "additionalProperties": false

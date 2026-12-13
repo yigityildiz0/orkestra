@@ -77,6 +77,12 @@ class Adaptorler(unittest.TestCase):
                           {"label": "Weekly ozelmodel", "used_percent": 99}]}
         self.assertAlmostEqual(kota.claude_coz(w2, alt_sayaclar=["ozelmodel"])["hafta"]["kalan"], 0.60)
 
+    def test_claude_yalniz_haftalik_pencere(self):
+        w = {"plan": {"status": "ok", "windows": [{"name": "Weekly", "percentUsed": 31}]}}
+        out = kota.claude_coz(w)
+        self.assertEqual(out, {"hafta": {"kalan": 0.69, "sifirlama": None, "kaynak": "get_usage"}})
+        self.assertEqual(kota.claude_coz("hafta=69")["hafta"]["kalan"], 0.69)
+
     def test_claude_utilization_her_zaman_yuzde(self):
         """utilization Cetvel kuralıyla aynı: her zaman YÜZDE (0..100); ≤1 değer oran sayılmaz."""
         for kul, beklenen in ((0.25, 0.9975), (0.5, 0.995), (1, 0.99), (1.0, 0.99), (25, 0.75), (100, 0.0)):
@@ -270,6 +276,18 @@ class ServisVeSoguma(unittest.TestCase):
         self.assertEqual(kota.servis_kaynagi_coz("kapali", env={})[1], "kapali")
         self.assertEqual(kota.servis_kaynagi_coz(env={"LOCALAPPDATA": str(d)})[1], None)   # LOCALAPPDATA/Cetvel yok
         self.assertEqual(kota.cetvel_dizini({"LOCALAPPDATA": "X"}).name, "Cetvel")
+
+    def test_kadran_dizini_once_gelir_cetvel_geri_dusustur(self):
+        kok = Path(tempfile.mkdtemp(dir=O.GECICI))
+        self.assertEqual(kota.cetvel_dizini({"LOCALAPPDATA": str(kok)}), kok / "Cetvel")      # yalnız eski ya da hiç
+        (kok / "Kadran").mkdir()
+        self.assertEqual(kota.cetvel_dizini({"LOCALAPPDATA": str(kok)}), kok / "Kadran")      # yeni ad varsa o
+        self.assertEqual(kota.cetvel_dizini({"LOCALAPPDATA": str(kok), "CETVEL_DIZINI": "c"}), Path("c"))
+        self.assertEqual(kota.cetvel_dizini({"KADRAN_DIZINI": "k", "CETVEL_DIZINI": "c"}), Path("k"))
+        self.assertIsNone(kota.cetvel_dizini({}))
+        (kok / "Kadran" / "orkestra-uyum.json").write_text(json.dumps(self._uyum()), encoding="utf-8")
+        yol, kaynak = kota.servis_kaynagi_coz(env={"LOCALAPPDATA": str(kok)})
+        self.assertEqual((yol, kaynak), (kok / "Kadran" / "orkestra-uyum.json", "kesif"))
 
     def test_serviste_olmayan_havuz_kendi_okuyucuyla_tamamlanir(self):
         d = self._cetvel("orkestra-uyum.json", self._uyum())

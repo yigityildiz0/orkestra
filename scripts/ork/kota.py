@@ -4,12 +4,14 @@ Kaynaklar (v6 `kota_oku` okuma yolları korunarak):
 - Codex: `codex app-server` -> `account/rateLimits/read` (5 saat + haftalık).
 - agy: `agy -p /usage --output-format json` (yalnız --agy ya da güncelleme sırasında; ToS belirsizliği).
 - Bedava OpenAI uyumlu API: `GET {taban}/quota` (+ kalan başlığı), ayrıntılar platformlar.json'dan (kodda ad/URL yok).
-- Claude Max: programatik uç yok; lider `get_usage` okumasını `--claude 5s=..,hafta=..` ya da JSON dosyasıyla verir.
+- Claude: programatik uç yok; lider `get_usage` okumasını `--claude hafta=..[,5s=..]` (yalnız görünen pencereler; Ultra'da
+  yalnız haftalık) ya da JSON dosyasıyla verir; vermezse ≤45 dk'lık durum satırı gözlemi (`claude-gozlem.json`,
+  statusLine stdin `rate_limits`; token okunmaz) liderin son kaydından yeniyse kullanılır. Cetvel tahmini (orkestra-uyum `tahmin`, isteğe bağlı) TAHMİN satırıdır.
 - Rust kota servisi (Cetvel): ORKESTRA_KOTA_KAYNAGI ya da kuruluysa %LOCALAPPDATA%/Cetvel/orkestra-uyum.json
   (otomatik keşif); taze (≤10 dk) ve şemaya uygunsa önce kullanılır, bayat/bozuksa kendi adaptörler okur.
 Sır: API anahtarı yalnız ortam değişkeninden (Windows'ta HKCU\\Environment) belleğe okunur; hiçbir çıktıya,
 dosyaya, URL'ye yazılmaz. Hata metninde yalnız istisna türü ve HTTP kodu. Okunamayan kaynak "bilinmiyor" yazılır.
-Kullanım: python ork.py kota [--taze] [--json] [--havuz ad] [--claude 5s=32,hafta=91] [--agy]
+Kullanım: python ork.py kota [--taze] [--json] [--havuz ad] [--claude hafta=91[,5s=32]] [--agy]
 """
 import argparse
 import glob
@@ -25,7 +27,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .veri import Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, zaman_coz
+from . import disk, surec
+from .veri import (Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, tahmin_al, tahmin_coz,  # noqa: F401
+                   tahmin_suz, zaman_coz)
 
 ANLIK_TAZE_SN = 600          # kota-anlik.json önbelleği (her işçiye tekrar okunmasın)
 SERVIS_TAZE_SN = 600         # Rust servis anlığı bundan eskiyse kullanılmaz
@@ -42,7 +46,7 @@ def anlik_yolu():
     return Path(os.environ.get("ORKESTRA_KOTA_ANLIK") or (durum_dizini() / "kota-anlik.json"))
 
 
-NOTLAR = []
+NOTLAR = disk.SinirliListe(200)    # uzun ömürlü süreçte (test koşucusu, gelecekte servis) not listesi sınırsız büyümesin
 _YAZIM = {"kapali": 0}          # kuru kip: >0 iken kota/durum dosyalarına hiçbir şey yazılmaz (yazmadan())
 
 
@@ -371,7 +375,8 @@ def find_codex(veri=None):
     try:
         from . import kesif
         v = veri or Veri.yukle()
-        imza = next((x for x in kesif.imza_listesi(v.imzalar) if (x.get("okuyucu") == "codex_app_server"
+        imza = next((x for x in kesif.imza_listesi(v.imzalar) if (x.get("id") == "codex"
+                                                                 or x.get("okuyucu") == "codex_app_server"
                                                                  or x.get("id") == (v.platformlar.get(
                                                                      next((h.get("platform") for h in
                                                                            v.havuzlar.values() if h.get("okuyucu")
@@ -386,6 +391,7 @@ def find_codex(veri=None):
     if os.name == "nt":
         la = os.environ.get("LOCALAPPDATA", "")
         c = glob.glob(os.path.join(la, "OpenAI", "Codex", "bin", "*", "codex.exe"))
+        c.append(os.path.join(la, "OpenAI", "Codex", "bin", "codex.exe"))
         pf = os.environ.get("ProgramFiles", r"C:\Program Files")
         c += glob.glob(os.path.join(pf, "WindowsApps", "OpenAI.Codex_*", "app", "resources", "codex.exe"))
         c = [x for x in c if os.path.isfile(x)]
@@ -397,7 +403,7 @@ def find_codex(veri=None):
 def _codex_pencere_adi(w, varsayilan):
     dk = w.get("windowDurationMins") or w.get("window_minutes")
     if dk:
-        return {300: "5s", 10080: "hafta", 1440: "gun"}.get(int(dk), varsayilan)
+        return {300: "5s", 10080: "hafta", 1440: "gun"}.get(int(dk), f"{int(dk)}dk")
     return varsayilan
 
 
@@ -409,10 +415,12 @@ def codex_coz(rl_sonuc):
     rl = r.get("rateLimits") or {}
     pen = {}
     notlar = []
+    plan = []                     # planın bildirdiği pencereler (değeri okunamasa da): plana bağlı pencere ayrımı için
     for key, ad in (("primary", "5s"), ("secondary", "hafta")):
         w = rl.get(key)
         if w:
             pad = _codex_pencere_adi(w, ad)
+            plan.append(pad)
             if w.get("usedPercent") is None:
                 notlar.append(f"codex {pad} penceresi: usedPercent yok (bilinmiyor)")
                 continue
@@ -422,18 +430,27 @@ def codex_coz(rl_sonuc):
             pen[pad] = {"kalan": round(max(0.0, 100 - kul) / 100.0, 4), "sifirlama": sif, "kaynak": "app-server"}
     rc = r.get("rateLimitResetCredits") or {}
     alt = {}
+    aday = []
     for lid, x in (r.get("rateLimitsByLimitId") or {}).items():
         if lid != (rl.get("limitId") or "codex") and isinstance(x, dict):
             alt[lid] = {k: (x.get(k) or {}).get("usedPercent") for k in ("primary", "secondary")}
+            for key, ad in (("primary", "5s"), ("secondary", "hafta")):
+                w = x.get(key)
+                if isinstance(w, dict) and w.get("usedPercent") is not None:
+                    aday.append({"platform": "codex", "id": f"{lid}:{_codex_pencere_adi(w, ad)}", "grup": lid,
+                                 "pencere": _codex_pencere_adi(w, ad),
+                                 "kalan": round(max(0.0, 100 - float(w["usedPercent"])) / 100.0, 4),
+                                 "sifirlama": datetime.fromtimestamp(w["resetsAt"], timezone.utc).isoformat()
+                                 if w.get("resetsAt") else None})
     son_reset = [w.get("resetsAt") for w in (rl.get("primary"), rl.get("secondary")) if isinstance(w, dict)
                  and w.get("resetsAt") and float(w.get("usedPercent") or 0) >= 100]
     ek = {"ordinary": r.get("ordinaryUsageAllowed", True) is not False,
           "reached": rl.get("rateLimitReachedType"),
           "reset_kredisi": {"adet": int(rc.get("availableCount") or 0), "son": rc.get("expiresAt")},
           "kredi_bakiye": (rl.get("credits") or {}).get("balance"), "plan": rl.get("planType"),
-          "alt_pencereler": alt,
+          "alt_pencereler": alt, "aday_kovalar": aday,
           "dolu_bitis": datetime.fromtimestamp(max(son_reset), timezone.utc).isoformat() if son_reset else None,
-          "notlar": notlar}
+          "notlar": notlar, "plan_pencereleri": plan}
     return pen, ek
 
 
@@ -441,12 +458,26 @@ def codex_limits(exe=None, _popen=None, ek=False, zaman_asimi=15.0):
     """{"5s": {"kalan": 0-1, "sifirlama": ISO}, "hafta": {...}} ya da None; ek=True: {"pencereler", "ek"}.
     Model çağırmaz (asla supportsLunaReserve gönderilmez). Toplam süre `zaman_asimi` ile sınırlı: app-server yanıt
     vermezse süreç öldürülür, sonuç "bilinmiyor" (ork sec donmaz); JSON olmayan satırlar atlanır."""
-    import queue
     exe = exe or find_codex()
     if not exe:
         return None
-    p = (_popen or subprocess.Popen)([exe, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                    stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+    if yazim_kapali():                                  # kuru kip dosya yazmaz: kilit dosyası da yok
+        return _codex_limits_oku(exe, _popen, ek, zaman_asimi)
+    try:                                                # tek kopya: iki `ork` aynı anda iki app-server açmasın
+        with surec.tek_kopya(durum_dizini() / "kilit" / "codex-okuma.lock", "codex okuması", bayat_sn=120.0,
+                             bekle_sn=float(zaman_asimi)):
+            return _codex_limits_oku(exe, _popen, ek, zaman_asimi)
+    except surec.BaskaKopya:
+        NOTLAR.append("codex okuması başka süreçte sürüyor (bu kez okunmadı; bilinmiyor)")
+        return None
+    except OSError:                                     # kilit klasörü yazılamıyorsa kilitsiz oku
+        return _codex_limits_oku(exe, _popen, ek, zaman_asimi)
+
+
+def _codex_limits_oku(exe, _popen, ek, zaman_asimi):
+    import queue
+    p = (_popen or surec.baslat)([exe, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
     kuyruk = queue.Queue()
 
     def okuyucu():                        # readline engelleyicidir: ayrı iş parçacığında
@@ -486,8 +517,9 @@ def codex_limits(exe=None, _popen=None, ek=False, zaman_asimi=15.0):
     except (OSError, ValueError):
         return None
     finally:
-        try:
-            p.kill()
+        surec.agac_oldur(p)                 # app-server ve altındaki bütün süreçler (yetim kalmaz)
+        try:                                # stdout'a dokunulmaz: okuyucu iş parçacığı EOF ile kendiliğinden biter
+            p.stdin.close()
         except Exception:
             pass
 
@@ -506,7 +538,7 @@ def agy_calistir(*args, timeout=60):
     if not exe:
         raise FileNotFoundError("agy bulunamadı")
     ortam = dict(os.environ, MSYS_NO_PATHCONV="1")       # Git Bash '/usage' yol dönüşümü tuzağı
-    return subprocess.run([exe, *args], capture_output=True, text=True, encoding="utf-8", timeout=timeout,
+    return surec.calistir([exe, *args], text=True, encoding="utf-8", timeout=timeout,
                           stdin=subprocess.DEVNULL, env=ortam).stdout
 
 
@@ -518,6 +550,8 @@ def _agy_pencere(ad):
         return "5s"
     if "day" in a or "gun" in a or "24h" in a:
         return "gun"
+    if "month" in a or "ay" == a or "30d" in a:
+        return "ay"
     return a
 
 
@@ -550,6 +584,7 @@ def agy_kovalari(_calistir=None, okuma=1, aralik=2.0, _uyu=None):
                 if x is None or k < x["kalan"]:
                     out[bid] = {"pencere": _agy_pencere(b.get("window")), "kalan": k,
                                 "sifirlama": str(b.get("reset_time") or "") or None, "grup": g.get("name"),
+                                "aciklama": str(g.get("description") or "")[:300] or None,
                                 "okuma": (x or {}).get("okuma", 0) + 1}
                 else:
                     x["okuma"] += 1
@@ -623,8 +658,30 @@ def _ilk(d, *yollar):
     return None
 
 
+def kredi_modu(api):
+    """Kredili havuz (platform `ucret: kredi` ya da `kota.birim: kredi`): bakiye kredi (CR) olarak okunur."""
+    return (api or {}).get("kota_birimi") == "kredi"
+
+
+def kredi_orani(kalan_cr, tutulan_cr, api):
+    """Kullanılabilir kredi (kalan - tutulan) -> 0..1 oran. `kredi_tam_cr` bakiyenin "tam" sayıldığı değerdir
+    (yoksa kapı: taban üstü 1, değilse 0; sayı uydurulmaz); `kredi_taban_cr` ve altı 0 (havuz kapanır: iş ortasında
+    bakiye bitmesin). Dönüş (oran, kullanilabilir_cr) ya da (None, None)."""
+    try:
+        kul = max(float(kalan_cr) - float(tutulan_cr or 0), 0.0)
+    except (TypeError, ValueError):
+        return None, None
+    taban = float(api.get("kredi_taban_cr") or 0)
+    if kul <= taban:
+        return 0.0, kul
+    tam = float(api.get("kredi_tam_cr") or 0)
+    return (min(kul / tam, 1.0) if tam > 0 else 1.0), kul
+
+
 def bedava_kota_coz(govde, basliklar, simdi=None, api=None):
-    """/quota gövdesi (+ kalan başlığı) -> durum kaydı ya da None. v6 alan adları + platformlar.json'dan ek adlar."""
+    """/quota gövdesi (+ kalan başlığı) -> durum kaydı ya da None. v6 alan adları + platformlar.json'dan ek adlar.
+    Kredi modunda (`kredi_modu`) bakiye (`remaining_cr` - `held_cr`) zorunludur; yoksa None (bilinmiyor: havuz
+    seçilmez) ve günlük pencerenin kalanı min(günlük token kalanı, kredi oranı) olur."""
     simdi = simdi or simdi_utc()
     api = api or {}
     g = govde if isinstance(govde, dict) else {}
@@ -641,6 +698,24 @@ def bedava_kota_coz(govde, basliklar, simdi=None, api=None):
             kalan = None
     if g.get("exempt") is True and tavan:
         kalan = tavan
+    kredi = None
+    if kredi_modu(api):
+        cr = _ilk(g, "remaining_cr", "credits.remaining_cr", "credit.remaining_cr")
+        if cr is None:
+            return None
+        tut = _ilk(g, "held_cr", "credits.held_cr", "credit.held_cr")
+        oran, kul = kredi_orani(cr, tut, api)
+        if oran is None:
+            return None
+        kredi = {"kalan_cr": float(cr), "tutulan_cr": float(tut or 0), "kullanilabilir_cr": round(kul, 4),
+                 "oran": round(oran, 4)}
+        try:
+            tk = (float(kalan) / float(tavan)) if (kalan is not None and tavan) else None
+        except (TypeError, ValueError):
+            tk = None
+        oran_gun = oran if tk is None else min(oran, max(tk, 0.0))
+        tavan = float(tavan or 1.0)
+        kalan = tavan * oran_gun
     if kalan is None or not tavan:
         return None
     try:
@@ -650,13 +725,14 @@ def bedava_kota_coz(govde, basliklar, simdi=None, api=None):
     reset = zaman_coz(_ilk(g, "daily_reset_at", "resets_at", "daily.reset_at")) or sonraki_gun_reset(simdi)
     cap, kul = g.get("cap"), g.get("used_tokens")
     return {"zaman": simdi.timestamp(), "kalan": max(kalan, 0.0), "tavan": tavan, "reset": reset.isoformat(),
-            "pencere_tavan": cap, "pencere_kalan": (cap - (kul or 0)) if isinstance(cap, (int, float)) else None,
+            "kredi": kredi, "pencere_tavan": cap, "pencere_kalan": (cap - (kul or 0)) if isinstance(cap, (int, float)) else None,
             "pencere_dk": g.get("window_minutes"), "concurrent": g.get("concurrent_requests"),
             "concurrency_limit": g.get("concurrency_limit"), "model_concurrency_limit": g.get("model_concurrency_limit"),
             "fair_share": g.get("fair_share_active"), "level": g.get("level"),
             "sinirlar": {"concurrent": g.get("concurrent_requests"), "concurrency_limit": g.get("concurrency_limit"),
                          "fair_share": g.get("fair_share_active"), "level": g.get("level"),
-                         "istek_5dk_kalan": _sayi(basliklar.get("x-ratelimit-remaining-requests"))}}
+                         "istek_5dk_kalan": _sayi(basliklar.get("x-ratelimit-remaining-requests")),
+                         "kredi": kredi}}
 
 
 def _sayi(x):
@@ -666,10 +742,34 @@ def _sayi(x):
         return None
 
 
+ANAHTAR_GECERSIZ = "ANAHTAR GEÇERSİZ"
+SART_ONAYI_EKSIK = "ŞART ONAYI EKSİK"
+
+
+def anahtar_hatasi(kod, govde, api):
+    """401/403 -> (durum etiketi, kullanıcıya tek satır yönlendirme). Anahtar değeri hiçbir yerde yazılmaz."""
+    env = (api or {}).get("anahtar_env") or "API anahtarı ortam değişkeni"
+    metin = json.dumps(govde, ensure_ascii=False).lower() if govde else ""
+    if kod == 403 and "terms_not_accepted" in metin:
+        return SART_ONAYI_EKSIK, (f"{SART_ONAYI_EKSIK} (HTTP 403): sağlayıcı sayfasında kullanım şartlarını onayla, "
+                                  f"sonra `ork kota --taze`")
+    ek = "" if kod == 401 else " (yetki ya da şart sorunu olabilir)"
+    return ANAHTAR_GECERSIZ, (f"{ANAHTAR_GECERSIZ} (HTTP {kod}){ek}: sağlayıcı panelinde yeni anahtar üret, {env} "
+                              f"kullanıcı ortam değişkenini güncelle, terminali yeniden aç, sonra `ork kota --taze`")
+
+
+def kapali_neden_mi(neden):
+    """Okunamama nedeni havuzu kapatır mı (çağrı kesin başarısız olur): anahtar yok ya da sağlayıcı anahtarı/şartı reddetti."""
+    n = str(neden or "")
+    return "anahtar yok" in n or ANAHTAR_GECERSIZ in n or SART_ONAYI_EKSIK in n
+
+
 def bedava_limits(hid, api, simdi=None, ag=True, _get=None, _anahtar=None):
     """(pencereler | None, neden). Sıra: anahtar yoksa None; tukendi/günlük soğuma -> %0; durum ≤10 dk -> o;
-    GET /quota; olmazsa eski durum (son sıfırlamadan sonraysa o, önceyse %100); o da yoksa None."""
+    GET /quota; olmazsa eski durum (son sıfırlamadan sonraysa o, önceyse %100); o da yoksa None.
+    Kredi modunda (`kredi_modu`) bakiye okunamazsa pencere yok (None): tahmin ya da eski durumdan %100 varsayılmaz."""
     simdi = simdi or simdi_utc()
+    kredi = kredi_modu(api)
     anahtar = _anahtar() if _anahtar else anahtar_oku(api.get("anahtar_env"))
     if not anahtar:
         return None, "OKUNAMADI (anahtar yok)"
@@ -695,22 +795,25 @@ def bedava_limits(hid, api, simdi=None, ag=True, _get=None, _anahtar=None):
 
     def yaz(x):
         durum_guncelle(lambda dd: dd.setdefault("bedava", {}).__setitem__(hid, x))
-    if d.get("kalan") is not None and d.get("tavan") and simdi.timestamp() - float(d.get("zaman", 0)) < DURUM_TAZE:
+    taze_durum = d.get("kalan") is not None and d.get("tavan") and (not kredi or d.get("kredi"))
+    if taze_durum and simdi.timestamp() - float(d.get("zaman", 0)) < DURUM_TAZE:
         return pen(d), None
     neden = None
     if ag:
         try:
             kod, bas, govde = (_get or api_get)(api, api.get("kota_yolu") or "/quota", anahtar)
             if kod in (401, 403):
-                return None, f"OKUNAMADI (anahtar/şart, HTTP {kod})"
+                return None, anahtar_hatasi(kod, govde, api)[1]
             if kod == 200:
                 x = bedava_kota_coz(govde, bas, simdi, api)
                 if x:
                     yaz(x)
                     return pen(x), None
-            neden = f"OKUNAMADI (HTTP {kod})"
+            neden = f"OKUNAMADI (HTTP {kod})" if not (kod == 200 and kredi) else "OKUNAMADI (kredi bakiyesi yok)"
         except Exception as e:
             neden = f"OKUNAMADI ({type(e).__name__})"
+    if kredi:
+        return None, neden or "OKUNAMADI (kredi bakiyesi)"
     if d.get("kalan") is not None and d.get("tavan"):
         son_reset = sonraki_gun_reset(simdi) - timedelta(days=1)
         if float(d.get("zaman", 0)) >= son_reset.timestamp():
@@ -731,13 +834,54 @@ def bedava_modeller(api, _get=None, _anahtar=None):
 
 
 # ================================================================== Claude (get_usage girdisi)
+SON_ALT_SAYACLAR = []      # son claude_coz çağrısının modele özgü alt sayaçları (ad, kalan, sifirlama, pencere)
+SON_PLAN_PENCERELERI = []  # son claude_coz çağrısında planın bildirdiği genel pencereler (değeri okunamasa da)
+_CLAUDE_ANAHTAR = {"five_hour": "5s", "seven_day": "hafta"}
+
+
+def _etiket_pencere(lab):
+    """get_usage pencere etiketi -> pencere adı (sabit etiket listesi yok; anlamdan): haftalık -> hafta, aylık -> ay,
+    günlük -> gun, oturum/saatlik -> 5s. Tanınmazsa None (çağıran not düşer)."""
+    lab = str(lab or "").lower()
+    if "week" in lab or "hafta" in lab or "7" in lab:
+        return "hafta"
+    if "24" in lab:
+        return "gun"
+    # oturum/saat günden önce: "resets Sunday" gibi ek metindeki "day" oturum penceresini güne çevirmesin
+    if "session" in lab or "hour" in lab or "oturum" in lab or "saat" in lab:
+        return "5s"
+    if "month" in lab or "aylık" in lab or "aylik" in lab:
+        return "ay"
+    if "daily" in lab or "day" in lab or "gün" in lab or "gunluk" in lab:
+        return "gun"
+    if "5" in lab:
+        return "5s"
+    return None
+
+
+def _plan_ekle(ad):
+    if ad and ad not in SON_PLAN_PENCERELERI:
+        SON_PLAN_PENCERELERI.append(ad)
+
+
+def _alt_sayac_ekle(ad, kalan, sifirlama, pencere):
+    ad = str(ad).strip().lower().replace(" ", "_")
+    if ad and not any(x["ad"] == ad for x in SON_ALT_SAYACLAR):
+        SON_ALT_SAYACLAR.append({"ad": ad, "kalan": round(max(0.0, min(1.0, kalan)), 4), "sifirlama": sifirlama,
+                                 "pencere": pencere})
+
+
 def claude_coz(girdi, simdi=None, alt_sayaclar=()):
     """'5s=32,hafta=91[,5s_sifirlama=ISO,hafta_sifirlama=ISO]' (KALAN yüzde) ya da sözlük/JSON dosyası.
     Sözlük biçimleri: {"5s": 32, "hafta": 91} ya da {"windows": [{"label": "...", "used_percent"|"utilization"|
     "remaining_percent": x, "resets_at": ISO}]}; bu alanların hepsi YÜZDE (0..100; utilization 0.25 -> %0.25).
     Modele özgü alt sayaçlar ("... only", havuzun alt_sayaclar adları) havuzun genel penceresi sayılmaz.
+    Planın bildirdiği genel pencereler (değeri okunamasa da) SON_PLAN_PENCERELERI'ne yazılır: Ultra'da 5 saatlik
+    pencere hiç bildirilmez (yok), Max'te bildirilir (var); seçici plana bağlı pencereyi buna göre açar.
     Dönüş: pencereler sözlüğü ya da None."""
     ozel = ("only",) + tuple(str(x).lower() for x in alt_sayaclar)
+    del SON_ALT_SAYACLAR[:]
+    del SON_PLAN_PENCERELERI[:]
     if girdi is None:
         return None
     if isinstance(girdi, str):
@@ -752,6 +896,25 @@ def claude_coz(girdi, simdi=None, alt_sayaclar=()):
                     d[k.strip()] = v.strip()
             girdi = d
     out = {}
+    if isinstance(girdi, dict) and any(str(k).startswith(tuple(_CLAUDE_ANAHTAR)) for k in girdi):
+        # OAuth kullanım biçimi: {"five_hour": {"utilization": 81, "resets_at": ..}, "seven_day": {..},
+        # "seven_day_<model>": {..}}: temel pencereler ve okunan her alt sayaç (sabit liste yok)
+        for k, w in girdi.items():
+            if not isinstance(w, dict):
+                continue
+            if k in _CLAUDE_ANAHTAR:
+                _plan_ekle(_CLAUDE_ANAHTAR[k])          # plan bu pencereyi bildiriyor (null değer: pencere yok)
+            kul = w.get("utilization", w.get("used_percent", w.get("percent_used")))
+            if kul is None:
+                continue
+            kalan = 1 - float(kul) / 100
+            for bas, pen in _CLAUDE_ANAHTAR.items():
+                if k == bas:
+                    out[pen] = {"kalan": round(max(0.0, min(1.0, kalan)), 4),
+                                "sifirlama": w.get("resets_at") or w.get("resetsAt"), "kaynak": "get_usage"}
+                elif str(k).startswith(bas + "_"):
+                    _alt_sayac_ekle(str(k)[len(bas) + 1:], kalan, w.get("resets_at") or w.get("resetsAt"), pen)
+        return out or None
     if isinstance(girdi, dict) and isinstance(girdi.get("plan"), dict):
         plan = girdi["plan"]                      # gerçek get_usage: {"plan": {"status", "windows": [...]}}
         if plan.get("status") not in (None, "ok"):
@@ -761,15 +924,31 @@ def claude_coz(girdi, simdi=None, alt_sayaclar=()):
     if isinstance(girdi, dict) and isinstance(girdi.get("windows"), list):
         for w in girdi["windows"]:
             lab = str(w.get("label") or w.get("name") or w.get("title") or "").lower()
+            alt_ad = None
             if "·" in lab or "•" in lab:                          # "Weekly · Fable": modele özgü alt sayaç
                 bas, _, kuy = lab.replace("•", "·").partition("·")
                 if "all" not in kuy:
-                    continue
-                lab = bas + " all models"
-            haftalik = "week" in lab or "hafta" in lab or "7" in lab
-            ad = "hafta" if haftalik else ("5s" if ("5" in lab or "session" in lab or "hour" in lab) else None)
-            if not ad or any(x in lab for x in ozel):
+                    alt_ad = kuy.strip()                          # atılmaz: alt sayaç olarak kaydedilir
+                lab = bas + " all models" if alt_ad is None else bas
+            ad = _etiket_pencere(lab)
+            if alt_ad is None and any(x in lab for x in ozel):
+                alt_ad = next((x for x in ozel if x != "only" and x in lab), None) or                     lab.replace("only", "").replace("weekly", "").strip() or lab
+            if alt_ad is not None:
+                if w.get("remaining_percent") is not None:
+                    k_ = float(w["remaining_percent"]) / 100
+                else:
+                    u_ = w.get("used_percent", w.get("utilization", w.get("percent_used", w.get("percentUsed"))))
+                    k_ = None if u_ is None else 1 - float(u_) / 100
+                if k_ is not None:
+                    _alt_sayac_ekle(alt_ad, k_, w.get("resets_at") or w.get("resetsAt"), ad or "hafta")
                 continue
+            if not ad:
+                if lab.strip():
+                    n_ = f"get_usage: tanınmayan pencere etiketi yok sayıldı ({lab.strip()[:40]})"
+                    if n_ not in NOTLAR:
+                        NOTLAR.append(n_)
+                continue
+            _plan_ekle(ad)
             if w.get("remaining_percent") is not None:
                 kalan = float(w["remaining_percent"]) / 100
             else:
@@ -789,6 +968,7 @@ def claude_coz(girdi, simdi=None, alt_sayaclar=()):
             v = float(girdi[ad]) / 100.0
         else:
             continue
+        _plan_ekle(ad)                   # kısa biçimde (lider get_usage'da gördüğünü yazar) verilen = planda olan
         out[ad] = {"kalan": round(max(0.0, min(1.0, v)), 4),
                    "sifirlama": girdi.get(f"{ad}_sifirlama"), "kaynak": "get_usage"}
     return out or None
@@ -847,13 +1027,19 @@ CETVEL_DOSYALARI = ("orkestra-uyum.json", "anlik.json")             # keşif sı
 
 
 def cetvel_dizini(env=None):
-    """Cetvel servisinin keşif dizini: CETVEL_DIZINI (varsa) ya da %LOCALAPPDATA%/Cetvel. Kurulu değilse None."""
+    """Kota servisinin (Kadran; eski adı Cetvel) keşif dizini. Sıra: KADRAN_DIZINI > CETVEL_DIZINI >
+    %LOCALAPPDATA%/Kadran (varsa) > %LOCALAPPDATA%/Cetvel (eski kurulum ya da Kadran'ın bıraktığı bağlantı).
+    LOCALAPPDATA da yoksa None."""
     env = os.environ if env is None else env
-    d = (env.get("CETVEL_DIZINI") or "").strip()
-    if d:
-        return Path(d)
+    for ad in ("KADRAN_DIZINI", "CETVEL_DIZINI"):
+        d = (env.get(ad) or "").strip()
+        if d:
+            return Path(d)
     la = (env.get("LOCALAPPDATA") or "").strip()
-    return Path(la) / "Cetvel" if la else None
+    if not la:
+        return None
+    yeni = Path(la) / "Kadran"
+    return yeni if yeni.is_dir() else Path(la) / "Cetvel"
 
 
 def servis_kaynagi_coz(acik=None, env=None):
@@ -901,15 +1087,8 @@ def agy_kayit_yolu():
 
 
 def _agy_kayitlari():
-    out = []
     yol = agy_kayit_yolu()
-    if yol.is_file():
-        for satir in yol.read_text(encoding="utf-8").splitlines():
-            try:
-                out.append(json.loads(satir))
-            except ValueError:
-                continue
-    return out
+    return disk.jsonl_oku(yol) if yol.is_file() else []        # yalnız kuyruk penceresi belleğe alınır
 
 
 def agy_okuma_izni(veri, simdi=None, durum=None):
@@ -942,11 +1121,8 @@ def _agy_okuma_kaydi(simdi, durum_, n):
     if yazim_kapali():
         return
     try:
-        agy_kayit_yolu().parent.mkdir(parents=True, exist_ok=True)
-        with open(agy_kayit_yolu(), "a", encoding="utf-8", newline="\n") as f:
-            for _ in range(max(int(n), 1)):
-                f.write(json.dumps({"zaman": simdi.isoformat(timespec="seconds"), "tur": "okuma", "komut": "/usage",
-                                    "durum": durum_}, ensure_ascii=False) + "\n")
+        kayit = {"zaman": simdi.isoformat(timespec="seconds"), "tur": "okuma", "komut": "/usage", "durum": durum_}
+        disk.jsonl_ekle_cok(agy_kayit_yolu(), [kayit] * max(int(n), 1), ad="agy-cagri.jsonl")
     except OSError:
         pass
     durum_guncelle(lambda d: d.__setitem__("agy_okuma_son", simdi.isoformat(timespec="seconds")))
@@ -957,10 +1133,8 @@ def _agy_kayit_satiri(komut):
     if yazim_kapali():
         return
     try:
-        agy_kayit_yolu().parent.mkdir(parents=True, exist_ok=True)
-        with open(agy_kayit_yolu(), "a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps({"zaman": simdi_utc().isoformat(timespec="seconds"), "tur": "okuma",
-                                "komut": str(komut)[:40], "durum": "kesif"}, ensure_ascii=False) + "\n")
+        disk.jsonl_ekle(agy_kayit_yolu(), {"zaman": simdi_utc().isoformat(timespec="seconds"), "tur": "okuma",
+                                           "komut": str(komut)[:40], "durum": "kesif"}, ad="agy-cagri.jsonl")
     except OSError:
         pass
 
@@ -982,6 +1156,13 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
     alt = [a for h in veri.havuzlar.values() if h.get("okuyucu") == "claude_get_usage"
            for a in (h.get("alt_sayaclar") or {})]
     cl = claude_coz(claude, simdi, alt) if claude is not None else None
+    if cl is None and claude is None:
+        g = gozlem_sec(simdi)                   # lider değer vermediyse: durum satırı gözlemi (token'sız, Avenox)
+        cl = claude_coz(g, simdi, alt) if g else None
+        if cl:
+            for p_ in cl.values():
+                p_["kaynak"] = "statusline"
+            notlar.append("KOTA: Claude değeri durum satırı gözleminden (statusLine rate_limits, ≤45 dk)")
     servis_yolu, servis_kaynak = servis_kaynagi_coz(servis_yolu) if _yalniz is None else (None, None)
     if servis_yolu:
         a, n = servis_anligi(servis_yolu, simdi)
@@ -997,8 +1178,11 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
             # serviste olmayan ya da serviste okunamamış havuzlar (durum ok değil: bilinmiyor/hata/kapali/baglanmadi;
             # ya da yerel olmayan havuzda pencereler boş) bilinmiyor kalmasın: yalnız onlar kendi okuyucuyla denenir
             sh = a.get("havuzlar") or {}
+            for hid in veri.yasak_havuzlar():
+                sh.pop(hid, None)               # yasak modele ayrılmış havuz (agy_argon) anlığa girmez
             eksik = {hid for hid, h in veri.havuzlar.items()
-                     if h.get("okuyucu") != "claude_get_usage" and _servisten_yeniden_dene(veri, h, sh.get(hid))}
+                     if h.get("okuyucu") != "claude_get_usage" and _servisten_yeniden_dene(veri, h, sh.get(hid))
+                     and hid not in veri.yasak_havuzlar()}
             if eksik:
                 # taze dıştakini izler (--taze yoksa agy tek okuma); yaz=True: okuma kaydı ve durum yazılır (saatlik tavan
                 # işlesin), --kuru ise dıştaki yazmadan() zaten yazımı kapatmıştır. onbellek=False: anlık dosyası yazılmaz.
@@ -1022,8 +1206,17 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
                 a["notlar"].extend(x for x in b.get("notlar") or [] if x not in a["notlar"])
                 a["notlar"].append("KOTA KAYNAĞI: serviste olmayan ya da okunamayan havuzlar kendi okuyucuyla: "
                                    + ", ".join(sorted(eksik)))
+            _claude_api_tazele(a, veri, simdi)
             _claude_ekle(a, veri, cl, simdi)
             _bitis_uygula(a, veri, simdi)
+            _tahminleri_temizle(a)              # Cetvel tahmini (isteğe bağlı): doğrulanır, yükte olmayan pencere düşer
+            if onbellek and _yalniz is None and not yazim_kapali():
+                # servis (Cetvel) kaynağında da gerçek okumalar geçmişe yazılır: harcama hızı (SOR T1 tahmini
+                # bitiş) ve kalibrasyon kota-gecmis.jsonl'den beslenir (2026-11-16'dan beri yazılmıyordu)
+                try:
+                    gecmis_ekle(a, simdi)
+                except OSError:
+                    pass
             return a
     if onbellek and not taze and _yalniz is None:
         try:
@@ -1031,6 +1224,9 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
             if isinstance(on, dict) and on.get("yazan") == "ork.kota" and zaman_coz(on.get("zaman")) \
                     and 0 <= (simdi - zaman_coz(on["zaman"])).total_seconds() < ANLIK_TAZE_SN:
                 on["onbellek"] = True
+                for hid in veri.yasak_havuzlar():
+                    (on.get("havuzlar") or {}).pop(hid, None)
+                _claude_api_tazele(on, veri, simdi)
                 _claude_ekle(on, veri, cl, simdi)
                 _bitis_uygula(on, veri, simdi)
                 return on
@@ -1040,8 +1236,9 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
              "notlar": notlar, "yeni_modeller": [], "kalkan_modeller": []}
     codex_sonuc = agy_sonuc = None
     codex_okundu = agy_okundu = False
+    yasak_h = veri.yasak_havuzlar()
     for hid, h in sorted(veri.havuzlar.items()):
-        if _yalniz is not None and hid not in _yalniz:
+        if (_yalniz is not None and hid not in _yalniz) or hid in yasak_h:
             continue
         ok = h.get("okuyucu")
         try:
@@ -1059,7 +1256,11 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
                     kay = _havuz_kaydi("ok", pen_c)
                     if ek_c:
                         kay["ek"] = ek_c
+                        if ek_c.get("plan_pencereleri"):
+                            kay["plan_pencereleri"] = list(ek_c["plan_pencereleri"])
                         kay["notlar"].extend(ek_c.get("notlar") or [])
+                        for x in ek_c.get("aday_kovalar") or []:
+                            anlik.setdefault("aday_kovalar", []).append(dict(x, platform=h.get("platform") or "codex"))
                         if not ek_c.get("ordinary", True):
                             kay["notlar"].append("ordinaryUsageAllowed=false: havuz kota soğumasında")
                             soguma_kaydet(hid, "kota", bitis=zaman_coz(ek_c.get("dolu_bitis")), simdi=simdi)
@@ -1092,6 +1293,17 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
                             _agy_okuma_kaydi(simdi, "hata", 1)
                 pen = {}
                 kovalar = h.get("agy_kovalar") or {}
+                if isinstance(agy_sonuc, dict) and not anlik.get("_agy_aday_bakildi"):
+                    anlik["_agy_aday_bakildi"] = True
+                    bilinen = set()
+                    for h2 in veri.havuzlar.values():
+                        bilinen |= set((h2.get("agy_kovalar") or {}).values()) | set(h2.get("bilinen_kovalar") or [])
+                    for bid, x in sorted(agy_sonuc.items()):
+                        if bid not in bilinen:
+                            anlik.setdefault("aday_kovalar", []).append(
+                                {"platform": h.get("platform"), "id": bid, "grup": x.get("grup"),
+                                 "aciklama": x.get("aciklama"), "pencere": x.get("pencere"), "kalan": x.get("kalan"),
+                                 "sifirlama": x.get("sifirlama")})
                 if isinstance(agy_sonuc, dict):
                     for w, bid in kovalar.items():
                         x = agy_sonuc.get(bid)
@@ -1112,15 +1324,23 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
                 fn = adaptor.get("bedava")
                 pen, neden = fn(hid, api, simdi) if fn else bedava_limits(hid, api, simdi)
                 # anahtar yoksa çağrı kesin başarısız olur: havuz kapalı (bilinmiyor değil; seçici aday saymaz)
-                kapali = not pen and "anahtar yok" in str(neden or "")
+                kapali = not pen and kapali_neden_mi(neden)
                 anlik["havuzlar"][hid] = _havuz_kaydi("ok", pen, [neden] if neden else []) if pen else \
                     _havuz_kaydi("kapali" if kapali else "bilinmiyor", notlar=[neden] if neden else [])
                 sn = (((durum_oku().get("bedava") or {}).get(hid)) or {}).get("sinirlar")
                 if pen and sn:
                     anlik["havuzlar"][hid]["sinirlar"] = sn
+                pd_ = (veri.platformlar.get(h.get("platform")) or {}).get("durum", "aktif")
+                if pen and pd_ != "aktif":
+                    anlik["havuzlar"][hid]["notlar"].append(
+                        f"anahtar ve bakiye okundu ama platform durumu '{pd_}': seçilmesi için platformlar.json "
+                        f"'{h.get('platform')}' durum=aktif yap (bakiyeyi önce gözle doğrula)")
             elif ok == "claude_get_usage":
-                anlik["havuzlar"][hid] = _havuz_kaydi("bilinmiyor", notlar=[
-                    "get_usage ile oku ve ver: ork kota --claude 5s=<kalan%>,hafta=<kalan%>"])
+                anlik["havuzlar"][hid] = _havuz_kaydi("bilinmiyor", notlar=[CLAUDE_OKU_NOTU])
+            elif ok == "claude_api_defter":
+                # aboneliğe dahil API kredisi: kalan = aylık kredi - defter harcaması (TAHMİN; ağ ve model yok)
+                from . import claude_api
+                anlik["havuzlar"][hid] = claude_api.kota_kaydi(veri, simdi)
             elif _yerel_havuz(veri, h):
                 anlik["havuzlar"][hid] = _havuz_kaydi("ok", {})
             else:
@@ -1129,14 +1349,65 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
             anlik["havuzlar"][hid] = _havuz_kaydi("hata", notlar=[f"OKUNAMADI ({type(e).__name__})"])
     _claude_ekle(anlik, veri, cl, simdi)
     _bitis_uygula(anlik, veri, simdi)
+    anlik.pop("_agy_aday_bakildi", None)
     anlik["notlar"].extend(n for n in NOTLAR if n not in anlik["notlar"])
+    aday_kova_notlari(anlik)
     if onbellek and not yazim_kapali():
         try:
             atomik_yaz(anlik_yolu(), anlik)
             gecmis_ekle(anlik, simdi)
+            aday_kova_kaydet(anlik, simdi)
         except OSError:
             pass
     return anlik
+
+
+ADAY_KOVA_EN_COK = 200            # data/temizlik.json bellek.aday_kova_en_cok yoksa
+
+
+def aday_kova_yolu():
+    return durum_dizini() / "aday-kovalar.json"
+
+
+def aday_kova_notlari(anlik):
+    """Okunan ama hiçbir havuza bağlanmamış kova/alt sayaç: tek satır not; kapasiteye katılmaz, adı bir modelin hattını
+    içeriyorsa seçici onu o modelin zincirine 'bilinmiyor = iç içe' güvenliğiyle ekler (secici._ek_kisitlar)."""
+    for x in anlik.get("aday_kovalar") or []:
+        n = (f"yeni kova: {x.get('platform')}/{x.get('id')} (aday; kalan %{float(x.get('kalan') or 0) * 100:.1f}): "
+             f"sınıflanana kadar havuz kapasitesine katılmaz, adı eşleşen model iç içe sayılır (orkestra güncelle)")
+        if n not in anlik.setdefault("notlar", []):
+            anlik["notlar"].append(n)
+
+
+def aday_kova_kaydet(anlik, simdi=None):
+    """~/.orkestra/aday-kovalar.json: {platform/id: {ilk_gorulme, son_gorulme, bulgu_sayisi, son_kalan, grup,
+    aciklama, pencere}}. Yalnız sayı/ad (hesap/anahtar yok). Kuru kipte yazılmaz."""
+    L = anlik.get("aday_kovalar") or []
+    if not L or yazim_kapali():
+        return {}
+    simdi = simdi or simdi_utc()
+    try:
+        d = json_oku(aday_kova_yolu()) if aday_kova_yolu().exists() else {}
+    except VeriHatasi:
+        d = {}
+    d = d if isinstance(d, dict) else {}
+    t = simdi.isoformat(timespec="seconds")
+    for x in L:
+        k = f"{x.get('platform')}/{x.get('id')}"
+        e = d.get(k) or {"ilk_gorulme": t, "bulgu_sayisi": 0}
+        e.update(son_gorulme=t, bulgu_sayisi=int(e.get("bulgu_sayisi") or 0) + 1, son_kalan=x.get("kalan"),
+                 grup=x.get("grup"), aciklama=x.get("aciklama"), pencere=x.get("pencere"),
+                 sifirlama=x.get("sifirlama"))
+        d[k] = e
+    en_cok = int((disk.politika().get("bellek") or {}).get("aday_kova_en_cok") or ADAY_KOVA_EN_COK)
+    if len(d) > en_cok:                                          # en eski görülenler atılır: dosya sınırsız büyümesin
+        for k in sorted(d, key=lambda a: str((d[a] or {}).get("son_gorulme") or ""))[:len(d) - en_cok]:
+            d.pop(k, None)
+    try:
+        atomik_yaz(aday_kova_yolu(), d)
+    except OSError:
+        pass
+    return d
 
 
 # ================================================================== kota geçmişi ve kalibrasyon (tasarım 8.3, 8.6)
@@ -1145,15 +1416,9 @@ def gecmis_yolu():
 
 
 def gecmis_oku(yol=None):
+    """Kota geçmişi (eskiden yeniye); yalnız dosyanın kuyruk penceresi belleğe alınır (disk.okuma_ayari)."""
     yol = Path(yol or gecmis_yolu())
-    out = []
-    if yol.is_file():
-        for satir in yol.read_text(encoding="utf-8").splitlines():
-            try:
-                out.append(json.loads(satir))
-            except ValueError:
-                continue
-    return out
+    return disk.jsonl_oku(yol) if yol.is_file() else []
 
 
 GECMIS_SAKLA_GUN = 14
@@ -1162,8 +1427,8 @@ GECMIS_DISI_KAYNAK = {"tahmin", "soguma", "get_usage_bayat", "senaryo"}
 
 def gecmis_ekle(anlik, simdi=None, yol=None):
     """Taze GERÇEK okumayı (yalnız değişen havuz/pencere) kota-gecmis.jsonl'a ekler; tahmin, soğuma ve bayat önbellek
-    kaynaklı değerler yazılmaz (kalibrasyonu kirletmez). 14 günden eski satırlar budanır. İçerik yok: zaman, havuz,
-    pencere, kalan, sıfırlama."""
+    kaynaklı değerler yazılmaz (kalibrasyonu kirletmez). 14 günden eski satırlar ve bayt tavanını aşan eski satırlar
+    atomik olarak budanır (disk.jsonl_buda). İçerik yok: zaman, havuz, pencere, kalan, sıfırlama."""
     simdi = simdi or simdi_utc()
     yol = Path(yol or gecmis_yolu())
     if yazim_kapali() or (anlik or {}).get("onbellek"):
@@ -1173,7 +1438,8 @@ def gecmis_ekle(anlik, simdi=None, yol=None):
     tut = [k for k in eski if (zaman_coz(k.get("zaman")) or simdi) >= sinir]
     if len(tut) < len(eski):
         try:
-            yol.write_text("".join(json.dumps(k, ensure_ascii=False) + "\n" for k in tut), encoding="utf-8")
+            t = disk.tavan("kota-gecmis.jsonl") or {"azami_bayt": 1024 * 1024, "hedef_oran": 0.5}
+            disk.jsonl_buda(yol, t["azami_bayt"], GECMIS_SAKLA_GUN, t["hedef_oran"], simdi=simdi)
         except OSError:
             pass
     son = {}
@@ -1192,10 +1458,7 @@ def gecmis_ekle(anlik, simdi=None, yol=None):
             if not o or o.get("kalan") != k["kalan"] or o.get("sifirlama") != k["sifirlama"]:
                 yeni.append(k)
     if yeni:
-        yol.parent.mkdir(parents=True, exist_ok=True)
-        with open(yol, "a", encoding="utf-8", newline="\n") as f:
-            for k in yeni:
-                f.write(json.dumps(k, ensure_ascii=False) + "\n")
+        disk.jsonl_ekle_cok(yol, yeni, ad="kota-gecmis.jsonl")     # tavanı aşınca eski satırlar atılır
     return yeni
 
 
@@ -1259,15 +1522,95 @@ def claude_yolu():
     return durum_dizini() / "claude-kota.json"
 
 
+def claude_gozlem_yolu():
+    return durum_dizini() / "claude-gozlem.json"
+
+
+def statusline_gozlemi(simdi=None):
+    """Claude Code durum satırının (statusLine) stdin'deki `rate_limits` alanından yazdığı gözlem dosyası
+    (`~/.claude/scripts/durum_satiri.py`; Avenox avenoxstatusline/limit deseni, OAuth token'a dokunmaz).
+    Biçim: {"zaman": ISO, "seven_day": {"utilization": kullanılan%, "resets_at": ISO}, "five_hour": {...}}.
+    45 dk'dan eski ya da bozuk gözlem yok sayılır; sıfırlama zamanı geçmiş pencere bayattır, atılır.
+    Dönüş: `claude_coz`un okuduğu OAuth biçimi ya da None."""
+    simdi = simdi or simdi_utc()
+    p = claude_gozlem_yolu()
+    try:
+        g = json_oku(p) if p.exists() else None
+    except VeriHatasi:
+        return None
+    if not isinstance(g, dict):
+        return None
+    z = zaman_coz(g.get("zaman"))
+    if not z or not 0 <= (simdi - z).total_seconds() < CLAUDE_TAZE_SN:
+        return None
+    out = {}
+    for k in _CLAUDE_ANAHTAR:
+        w = g.get(k)
+        if not isinstance(w, dict):
+            continue
+        u = w.get("utilization")
+        if isinstance(u, bool) or not isinstance(u, (int, float)) or not 0 <= u <= 100:
+            continue
+        s = zaman_coz(w.get("resets_at")) if w.get("resets_at") else None
+        if s and s <= simdi:
+            continue
+        out[k] = {"utilization": float(u), "resets_at": w.get("resets_at")}
+    if out:
+        out["_zaman"] = z
+    return out or None
+
+
+def gozlem_sec(simdi=None):
+    """Gözlem yalnız liderin son get_usage kaydından (claude-kota.json) daha yeniyse kullanılır."""
+    simdi = simdi or simdi_utc()
+    g = statusline_gozlemi(simdi)
+    if not g:
+        return None
+    z = g.pop("_zaman")
+    try:
+        on = json_oku(claude_yolu()) if claude_yolu().exists() else None
+    except VeriHatasi:
+        on = None
+    oz = zaman_coz((on or {}).get("zaman")) if isinstance(on, dict) else None
+    return None if oz and oz >= z else g
+
+
+CLAUDE_OKU_NOTU = "get_usage ile oku ve ver: ork kota --claude hafta=<kalan%>[,5s=<kalan%>] (yalnız görünen pencereler)"
+
+
+def _alt_kaydi_gecerli(x):
+    return isinstance(x, dict) and isinstance(x.get("ad"), str) and x["ad"] and \
+        isinstance(x.get("kalan"), (int, float)) and not isinstance(x.get("kalan"), bool)
+
+
+def _claude_api_tazele(anlik, veri, simdi=None):
+    """Aboneliğe dahil API kredisi (claude_api) kaydı yerel deftere dayanır (ağ ve model yok, ucuz): önbellekten ya da
+    servis anlığından gelen bayat kayıt yerine her okumada yeniden hesaplanır (kilit/dönem değişimi kaçmaz)."""
+    try:
+        for hid, h in veri.havuzlar.items():
+            if h.get("okuyucu") == "claude_api_defter":
+                from . import claude_api
+                anlik.setdefault("havuzlar", {})[hid] = claude_api.kota_kaydi(veri, simdi)
+    except Exception:                        # defter okunamazsa mevcut kayıt kalır; kota okuması düşmez
+        pass
+
+
 def _claude_ekle(anlik, veri, cl, simdi=None):
     """get_usage değeri verildiyse yazılır ve kendi önbelleğine kaydedilir; verilmediyse 45 dk içindeki son değer
-    'bayat' notuyla kullanılır (genel anlık yenilense de Claude sessizce 'bilinmiyor'a düşmez)."""
+    'bayat' notuyla kullanılır (genel anlık yenilense de Claude sessizce 'bilinmiyor'a düşmez).
+    Kayda `plan_pencereleri` (planın bildirdiği pencereler) yazılır: bayat önbellekte 15 dk'yı aşan 5s değeri
+    düşer ama plan onu bildirdiyse seçici "bilinmiyor" sayar; plan hiç bildirmediyse (Ultra) pencere yoktur.
+    Servis (Cetvel) kaydındaki tahmin, yalnız son kayıtta var olan pencereler için korunur."""
     simdi = simdi or simdi_utc()
     notu = None
+    plan, alt, taze = None, [], bool(cl)
     if cl:
+        plan = sorted(set(SON_PLAN_PENCERELERI) | set(cl))
+        alt = [dict(x) for x in SON_ALT_SAYACLAR]
         if not yazim_kapali():
             try:
-                atomik_yaz(claude_yolu(), {"zaman": simdi.isoformat(timespec="seconds"), "pencereler": cl})
+                atomik_yaz(claude_yolu(), {"zaman": simdi.isoformat(timespec="seconds"), "pencereler": cl,
+                                           "plan_pencereleri": plan, "alt_sayaclar": alt})
             except OSError:
                 pass
     else:
@@ -1275,25 +1618,58 @@ def _claude_ekle(anlik, veri, cl, simdi=None):
             on = json_oku(claude_yolu()) if claude_yolu().exists() else None
         except VeriHatasi:
             on = None
+        on = on if isinstance(on, dict) else None
         z = zaman_coz((on or {}).get("zaman"))
-        if z and 0 <= (simdi - z).total_seconds() < CLAUDE_TAZE_SN and (on or {}).get("pencereler"):
+        if z and 0 <= (simdi - z).total_seconds() < CLAUDE_TAZE_SN and isinstance(on.get("pencereler"), dict) \
+                and on["pencereler"]:
             yas = (simdi - z).total_seconds()
+            # eski önbellekte plan alanı yok: o anda okunan pencereler planın bildirdikleridir
+            pp = on.get("plan_pencereleri")
+            plan = sorted({str(w) for w in (pp if isinstance(pp, list) else on["pencereler"]) if isinstance(w, str)})
             cl = {w: dict(p, kaynak="get_usage_bayat") for w, p in on["pencereler"].items()
                   if isinstance(p, dict) and not (w == "5s" and yas >= CLAUDE_5S_TAZE_SN)}
+            alt = [dict(x) for x in on.get("alt_sayaclar") or [] if _alt_kaydi_gecerli(x)]
             notu = f"Claude kotası {int(yas // 60)} dk önceki get_usage okuması (bayat olabilir)" + \
-                (" · 5s penceresi 15 dk'dan eski: bilinmiyor (get_usage yeniden oku)" if yas >= CLAUDE_5S_TAZE_SN
-                 else "")
+                (" · 5s penceresi 15 dk'dan eski: bilinmiyor (get_usage yeniden oku)"
+                 if yas >= CLAUDE_5S_TAZE_SN and "5s" in on["pencereler"] else "")
     if not cl:
         # önbellekteki genel anlık eski bir Claude değeri taşıyorsa (45 dk'yı aşmış) sessizce kullanılmaz
         for hid, h in veri.havuzlar.items():
             if h.get("okuyucu") == "claude_get_usage" and ((anlik.get("havuzlar") or {}).get(hid) or {}).get(
                     "durum") == "ok":
-                anlik["havuzlar"][hid] = _havuz_kaydi("bilinmiyor", notlar=[
-                    "get_usage ile oku ve ver: ork kota --claude 5s=<kalan%>,hafta=<kalan%>"])
+                anlik["havuzlar"][hid] = _havuz_kaydi("bilinmiyor", notlar=[CLAUDE_OKU_NOTU])
         return
     for hid, h in veri.havuzlar.items():
         if h.get("okuyucu") == "claude_get_usage":
-            anlik.setdefault("havuzlar", {})[hid] = _havuz_kaydi("ok", cl, [notu] if notu else [])
+            eski = (anlik.get("havuzlar") or {}).get(hid)
+            kay = _havuz_kaydi("ok", cl, [notu] if notu else [])
+            if plan:
+                kay["plan_pencereleri"] = list(plan)
+            if alt:
+                bilinen = set(veri.alt_sayac_tanimlari(hid))
+                kay["alt_sayaclar"] = {x["ad"]: dict(x, durum="bilinen" if x["ad"] in bilinen else "aday")
+                                       for x in alt}
+                if taze:                  # aday kova kaydı (bulgu sayısı) yalnız taze okumadan
+                    for x in alt:
+                        if x["ad"] not in bilinen:
+                            anlik.setdefault("aday_kovalar", []).append(dict(x, platform=h.get("platform"),
+                                                                             id=f"{hid}:{x['ad']}", grup=hid))
+            th = tahmin_suz(tahmin_coz((eski or {}).get("tahmin")), kay) if isinstance(eski, dict) else {}
+            if th:
+                kay["tahmin"] = th
+            anlik.setdefault("havuzlar", {})[hid] = kay
+
+
+# ================================================================== Cetvel tahmini (orkestra-uyum sözleşme 2)
+def _tahminleri_temizle(anlik):
+    """Servis anlığındaki her havuzun `tahmin` alanını doğrular ve kayda göre süzer; boş kalırsa alan silinir."""
+    for kay in ((anlik or {}).get("havuzlar") or {}).values():
+        if isinstance(kay, dict) and "tahmin" in kay:
+            th = tahmin_suz(tahmin_coz(kay.get("tahmin")), kay)
+            if th:
+                kay["tahmin"] = th
+            else:
+                kay.pop("tahmin", None)
 
 
 def _bitis_uygula(anlik, veri, simdi):
@@ -1304,6 +1680,43 @@ def _bitis_uygula(anlik, veri, simdi):
 
 
 # ================================================================== metin çıktısı
+def _sure_metni(sn):
+    """Kısa süre: ≈2 g 4 sa · ≈3 sa 10 dk · ≈25 dk."""
+    dk = max(int(round(sn / 60.0)), 1)
+    g, kalan = divmod(dk, 1440)
+    sa, d = divmod(kalan, 60)
+    if g:
+        return f"≈{g} g {sa} sa" if sa else f"≈{g} g"
+    if sa:
+        return f"≈{sa} sa {d} dk" if d else f"≈{sa} sa"
+    return f"≈{d} dk"
+
+
+def _saat_kisa(t, ref):
+    """Aralık ucu: bitişle aynı UTC günündeyse yalnız saat, değilse ay-gün + saat."""
+    return f"{t:%H:%M}Z" if t.date() == ref.date() else f"{t:%m-%d %H:%M}Z"
+
+
+def tahmin_metni(w, t, simdi):
+    """Tek satır tahmin özeti ya da None (geçmişte kalmış/eksik tahmin gösterilmez)."""
+    b = zaman_coz(t.get("bitis"))
+    ek = []
+    if t.get("guven") is not None:
+        ek.append(f"güven %{float(t['guven']) * 100:.0f}")
+    if t.get("durum") and t["durum"] != "hazir":
+        ek.append(str(t["durum"]))
+    kuyruk = (" · " + " · ".join(ek)) if ek else ""
+    if b is None or b <= simdi:
+        if t.get("sifirlanmadan_biter") is False:
+            return f"TAHMİN {w}: sıfırlanmaya yetiyor (bu tempoda bitmez){kuyruk}"
+        return None
+    e, g = zaman_coz(t.get("erken")), zaman_coz(t.get("gec"))
+    aralik = f"; aralık {_saat_kisa(e, b)}–{_saat_kisa(g, b)}" if (e and g) else ""
+    sonuc = {True: " · sıfırlanmadan önce biter", False: " · sıfırlanmaya yetiyor"}.get(t.get("sifirlanmadan_biter"), "")
+    return (f"TAHMİN {w}: bitiş ~{b:%Y-%m-%d %H:%M}Z ({_sure_metni((b - simdi).total_seconds())} sonra{aralik})"
+            f"{sonuc}{kuyruk}")
+
+
 def metin(anlik, simdi=None, yalniz=None):
     simdi = simdi or simdi_utc()
     s = ["== KALAN KOTA (model çağrısı yapılmadı) ==" + (" [önbellek]" if anlik.get("onbellek") else "")]
@@ -1314,13 +1727,33 @@ def metin(anlik, simdi=None, yalniz=None):
             s.append(f"{hid:16s} {x.get('durum', '?').upper()}" + (f" ({'; '.join(x.get('notlar') or [])})"
                                                                      if x.get("notlar") else ""))
             continue
+        th = tahmin_suz(tahmin_coz(x.get("tahmin")), x)
         for w, p in sorted(x["pencereler"].items()):
             r = zaman_coz(p.get("sifirlama"))
             s.append(f"{hid:16s} {w:6s} %{p['kalan'] * 100:5.1f}" + (f"  sıfırlama {r:%Y-%m-%d %H:%M}Z" if r else ""))
+            tm = tahmin_metni(w, th[w], simdi) if w in th else None
+            if tm:
+                s.append(f"{'':16s} {tm}")
+        alts = x.get("alt_sayaclar")
+        for ad, a in sorted(alts.items() if isinstance(alts, dict) else []):
+            if not isinstance(a, dict) or not isinstance(a.get("kalan"), (int, float)) or isinstance(a["kalan"], bool):
+                continue
+            r = zaman_coz(a.get("sifirlama"))
+            s.append(f"{'':16s} ALT {ad} %{float(a['kalan']) * 100:5.1f}"
+                     + (f"  sıfırlama {r:%Y-%m-%d %H:%M}Z" if r else "")
+                     + (" (yeni: sınıflanmamış, iç içe sayılır)" if a.get("durum") == "aday" else ""))
+            k = next((k for k in th if k.startswith("alt:") and k[4:].strip().lower().replace(" ", "_") == ad), None)
+            tm = tahmin_metni(k, th[k], simdi) if k else None
+            if tm:
+                s.append(f"{'':16s} {tm}")
         for n in x.get("notlar") or []:
             s.append(f"{'':16s} NOT {n}")
         if x.get("sinirlar"):
-            s.append(f"{'':16s} sınırlar " + ", ".join(f"{k}={v}" for k, v in x["sinirlar"].items() if v is not None))
+            sn_ = {k: v for k, v in x["sinirlar"].items() if v is not None and k != "kredi"}
+            kr_ = x["sinirlar"].get("kredi")
+            if isinstance(kr_, dict):
+                sn_["kredi"] = f"{kr_.get('kullanilabilir_cr')} CR (kalan {kr_.get('kalan_cr')}, tutulan {kr_.get('tutulan_cr')})"
+            s.append(f"{'':16s} sınırlar " + ", ".join(f"{k}={v}" for k, v in sn_.items()))
     sg = soguma_oku(simdi)
     if sg:
         s.append(f"SOĞUMA: {soguma_metni(sg)}")
@@ -1334,7 +1767,7 @@ def main(argv=None):
     ap.add_argument("--taze", action="store_true", help="10 dk önbelleği atla")
     ap.add_argument("--json", action="store_true", help="kota-anlik sözleşmesinde JSON yaz")
     ap.add_argument("--havuz", help="yalnız bu havuz")
-    ap.add_argument("--claude", help="get_usage kalan yüzdeleri: 5s=32,hafta=91 ya da JSON dosyası")
+    ap.add_argument("--claude", help="get_usage kalan yüzdeleri (yalnız görünen pencereler): hafta=91[,5s=32] ya da JSON dosyası")
     ap.add_argument("--agy", action="store_true", default=None,
                     help="agy kotasını da oku (agy_otomatik açıksa zaten okunur; 0 token)")
     ap.add_argument("--servis", help="Rust servis anlığı yolu (varsayılan: ORKESTRA_KOTA_KAYNAGI, yoksa Cetvel keşfi; "
@@ -1351,4 +1784,7 @@ def main(argv=None):
                          ensure_ascii=False, indent=2))
     else:
         print(metin(anlik, yalniz=a.havuz))
+        from . import claude_api
+        if claude_api.ayar_var_mi(veri):                 # kullanıcı kuralı varsa tek satır: kredi, dönem sonu, anahtar
+            print(claude_api.durum_satiri(veri))
     return 0

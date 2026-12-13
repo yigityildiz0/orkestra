@@ -149,7 +149,7 @@ class OnceSor(unittest.TestCase):
     """`once_sor` hattı: yasak değil, otomatik seçilmez; açık önde ve sığıyorsa SOR T7; --zorla ile seçilir."""
 
     def setUp(self):
-        self.v = O.gercek_veri()
+        self.v = O.gercek_veri_once_sor()               # mekanizma testi: yapay önce-sor kuralı (Astra artık otomatik)
         self.hat = ((self.v.kurallar.get("once_sor") or {}).get("saglayici_hat") or [None])[0]
         if not self.hat:
             self.skipTest("kişisel kuralda önce-sor hattı yok")
@@ -184,9 +184,15 @@ class OnceSor(unittest.TestCase):
         if r.get("secim"):
             self.assertNotEqual(r["secim"]["rol"], self.rol)
 
-    def test_basit_iste_sorulmaz(self):
-        r = self._sec(sinif="normal")
-        self.assertNotEqual(r.get("tetik"), "T7")
+    def test_listede_olmayan_sinifta_sorulmaz(self):
+        siniflar = ((self.v.kurallar.get("once_sor") or {}).get("kosul") or {}).get("siniflar")
+        if not siniflar:
+            self.skipTest("sınıf listesi yok: her sınıfta sorulabilir")
+        disi = next((s for s in ("mekanik", "basit", "arastirma", "normal") if s not in siniflar), None)
+        if not disi:
+            self.skipTest("liste dışı sınıf yok")
+        self.assertNotEqual(self._sec(sinif=disi).get("tetik"), "T7")
+        self.assertNotEqual(self._sec(kip="hafif").get("tetik"), "T7")      # hafif kipte hiç sorulmaz
 
 
 if __name__ == "__main__":

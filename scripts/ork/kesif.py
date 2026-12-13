@@ -19,6 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import surec
 from .veri import Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc
 
 ORTAM_DESENLERI = (re.compile(r".+_API_KEY$"), re.compile(r".+_BASE_URL$"), re.compile(r"^(OPENAI|ANTHROPIC|GEMINI|GOOGLE_AI)_"))
@@ -54,14 +55,14 @@ def surum_ayikla(metin):
 
 def _surum_komutla(exe, zaman_asimi=5):
     try:
-        r = subprocess.run([exe, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace",
+        r = surec.calistir([exe, "--version"], text=True, encoding="utf-8", errors="replace",
                            timeout=zaman_asimi, stdin=subprocess.DEVNULL)
         return (r.stdout or r.stderr or "").strip()[:200]
     except (OSError, subprocess.SubprocessError):
         return None
 
 
-def ikili_bul(desenler, surum_al=None, which=shutil.which):
+def ikili_bul(desenler, surum_al=None, which=shutil.which, komut_oncelikli=False):
     """Desenlerden (glob ya da 'PATH:ad') en yeni ikili. Sıra: yoldaki sürüm > --version (surum_al verilirse) > mtime.
     Dönüş: {"yol", "surum", "aday_sayisi"} ya da None."""
     adaylar = []
@@ -77,18 +78,17 @@ def ikili_bul(desenler, surum_al=None, which=shutil.which):
         return None
     bilgi = []
     for y in adaylar:
-        sv = surum_ayikla(y.replace("\\", "/"))
-        metin = None
-        if sv is None and surum_al:
-            metin = surum_al(y)
-            sv = surum_ayikla(metin)
+        yoldaki_surum = surum_ayikla(y.replace("\\", "/"))
+        sv = yoldaki_surum
+        if surum_al and (komut_oncelikli or sv is None):
+            sv = surum_ayikla(surum_al(y)) or (None if komut_oncelikli else yoldaki_surum)
         try:
             mt = os.path.getmtime(y)
         except OSError:
             mt = 0
-        bilgi.append((sv or (-1,), mt, y, metin))
+        bilgi.append((sv or (-1,), mt, y))
     bilgi.sort(key=lambda x: (x[0], x[1]))
-    sv, _, y, metin = bilgi[-1]
+    sv, _, y = bilgi[-1]
     return {"yol": y, "surum": ".".join(str(x) for x in sv[:3]) if sv and sv[0] >= 0 else None,
             "aday_sayisi": len(adaylar)}
 
@@ -392,7 +392,7 @@ def giris_denetle(imza, exe, zaman_asimi=15, _run=None):
         arg = g if isinstance(g, list) else str(g).split()
         arg = [exe, *arg[1:]]
     try:
-        r = (_run or subprocess.run)(arg, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        r = (_run or surec.calistir)(arg, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                      timeout=zaman_asimi, stdin=subprocess.DEVNULL,
                                      env=dict(os.environ, MSYS_NO_PATHCONV="1"))
     except (OSError, subprocess.SubprocessError):
@@ -445,7 +445,7 @@ def _appx_kok(onek, _winreg=None, _ps=None):
     if not out and (_ps or os.name == "nt"):
         try:
             ad = onek.rstrip("_")
-            r = (_ps or subprocess.run)(["powershell", "-NoProfile", "-Command",
+            r = (_ps or surec.calistir)(["powershell", "-NoProfile", "-Command",
                                          f"(Get-AppxPackage {ad}).InstallLocation"], capture_output=True, text=True,
                                         encoding="utf-8", errors="replace", timeout=20, stdin=subprocess.DEVNULL)
             out += [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
@@ -461,6 +461,9 @@ def ikili_coz(imza, surum_al=None, which=shutil.which, _appx=None):
     for onek in ([imza["appx"]] if isinstance(imza.get("appx"), str) else list(imza.get("appx") or [])):
         for kok in (_appx or _appx_kok)(onek):
             desen.append(os.path.join(kok, imza.get("appx_yol") or ""))
+    # WindowsApps klasöründeki sürüm pakete aittir; CLI sürümüyle karşılaştırılmaz.
+    if imza.get("appx"):
+        return ikili_bul(desen, surum_al=surum_al or _surum_komutla, which=which, komut_oncelikli=True)
     return ikili_bul(desen, surum_al=surum_al, which=which)
 
 
@@ -523,7 +526,7 @@ def agy_dogrula(exe, tabanlar, _run=None, kayit=None):
     def calistir(*arg):
         if kayit:
             kayit(" ".join(str(x) for x in arg[:2]))
-        r = (_run or subprocess.run)([exe, *arg], capture_output=True, text=True, encoding="utf-8", errors="replace",
+        r = (_run or surec.calistir)([exe, *arg], capture_output=True, text=True, encoding="utf-8", errors="replace",
                                      timeout=60, stdin=subprocess.DEVNULL, env=ortam)
         return r.stdout or ""
 
@@ -549,11 +552,84 @@ def agy_dogrula(exe, tabanlar, _run=None, kayit=None):
     return out
 
 
+def agy_imza_gecerli(durum, konu):
+    """Authenticode sonucu (ork agy-sabitle): durum 'Valid' ve imzalayan Google LLC ise True."""
+    return str(durum).strip() == "Valid" and "CN=Google LLC" in str(konu)
+
+
 def efor_farki(kayit_eforlari, kesif_eforlari):
     """Kayıtlı efor listesi ile CLI'ın sunduğu liste farkı: {"fazla": kayıtta olup sunulmayan, "eksik": sunulup
     kayıtta olmayan} (ör. Terra 'none')."""
     a, b = set(kayit_eforlari or []), set(kesif_eforlari or [])
     return {"fazla": sorted(a - b), "eksik": sorted(b - a)}
+
+
+# ------------------------------------------------------------------ model güncelliği (aile başına en yeni sürüm)
+_SLUG_DESENLERI = (
+    ("openai", re.compile(r"^gpt-(?P<n>\d+(?:\.\d+)*)-(?P<hat>[a-z]+)$")),
+    ("google", re.compile(r"^gemini-(?P<n>\d+(?:\.\d+)*)-(?P<hat>[a-z]+)$")),
+    ("anthropic", re.compile(r"^claude-(?P<hat>[a-z]+)-(?P<n>\d+(?:-\d+)*)$")),
+)
+_YOK_SAYILAN_HAT = {"reserve", "live", "tts", "image", "oss"}
+
+
+def slug_ayir(slug):
+    """Slug -> (saglayici, hat, nesil_anahtari, nesil_metni) ya da None (tanınmayan biçim)."""
+    for sag, d in _SLUG_DESENLERI:
+        m = d.match(str(slug))
+        if m and m.group("hat") not in _YOK_SAYILAN_HAT:
+            n = m.group("n").replace("-", ".")
+            return sag, m.group("hat"), tuple(int(x) for x in n.split(".")), n
+    return None
+
+
+def erisilebilir_slug_kumesi(sonuc, takma=None):
+    """Canlı kaynaklardan erişilebilir temel slug'lar: Codex (gizli olmayan), agy (efor eki atılmış), Claude takma
+    adlarının çözümü. Fable asla (yasak hat) kümeye girmez."""
+    ks = set()
+    for m in (sonuc.get("modeller") or {}).get("codex", []):
+        if m.get("gorunurluk") not in ("hide", "hidden"):
+            ks.add(m["slug"])
+    for m in (sonuc.get("modeller") or {}).get("agy", []):
+        ks.add(m.get("model") or m["slug"])
+    for kim in (takma if takma is not None else sonuc.get("claude_takma") or {}).values():
+        ks.add(kim)
+    return {x for x in ks if "fable" not in x}
+
+
+def model_guncelligi(veri, sonuc, takma=None):
+    """Canlı katalogla yerel kayıt karşılaştırması. Dönüş {"yeni", "kayip", "en_yeni"}:
+    - yeni: katalogda olup kayıtta olmayan ve ailesinin kayıtlı en yenisinden daha yeni slug (kayıt eklenmeli)
+    - kayip: kayıtta aktif ama kataloglarda artık görünmeyen model (Codex ve agy listesi okunabildiyse)
+    - en_yeni: her aile için katalogda erişilebilir kayıtlı en yeni kimlik."""
+    ks = erisilebilir_slug_kumesi(sonuc, takma)
+    kayitli = veri.model_kayitlari
+    aile_en = {}
+    kayit_en = {}
+    for kim, m in kayitli.items():
+        a = slug_ayir(kim)
+        if not a or not m.get("hat"):
+            continue
+        k = (m.get("saglayici"), m["hat"])
+        kayit_en[k] = max(kayit_en.get(k, ()), a[2])
+        if m.get("durum", "aktif") == "aktif" and kim in ks and (k not in aile_en or a[2] > aile_en[k][0]):
+            aile_en[k] = (a[2], kim)
+    yeni = []
+    for slug in sorted(ks):
+        a = slug_ayir(slug)
+        if not a or slug in kayitli:
+            continue
+        k = (a[0], a[1])
+        if k in kayit_en and a[2] > kayit_en[k]:
+            yeni.append({"slug": slug, "aile": a[1], "kayitli_en_yeni": ".".join(map(str, kayit_en[k]))})
+    okundu = {p for p, v in (sonuc.get("modeller") or {}).items() if v}
+    kayip = []
+    if {"codex", "agy"} <= okundu:
+        for kim, m in kayitli.items():
+            if m.get("durum", "aktif") == "aktif" and slug_ayir(kim) and kim not in ks \
+                    and m.get("saglayici") in ("openai", "google"):
+                kayip.append(kim)
+    return {"yeni": yeni, "kayip": sorted(kayip), "en_yeni": {k[1]: v[1] for k, v in aile_en.items()}}
 
 
 # ------------------------------------------------------------------ ana keşif
@@ -631,15 +707,32 @@ def kesif_yap(veri, onceki=None, port=False, agy=False, giris=False, surum=False
             if (veri.platformlar.get(i.get("id")) or {}).get("host") and (pl.get(i.get("id")) or {}).get("ikili"):
                 takma = claude_takma_adlari(pl[i["id"]]["ikili"])
                 break
-    return {"zaman": an["zaman"], "platformlar": pl, "modeller": modeller, "sinyaller": sinyal,
-            "aday_platformlar": aday_pl, "anlik": an, "notlar": notlar, "agy_dogrulama": agy_d,
-            "giris_uclari": giris_uclari, "claude_takma": takma}
+    sonuc = {"zaman": an["zaman"], "platformlar": pl, "modeller": modeller, "sinyaller": sinyal,
+             "aday_platformlar": aday_pl, "anlik": an, "notlar": notlar, "agy_dogrulama": agy_d,
+             "giris_uclari": giris_uclari, "claude_takma": takma}
+    sonuc["model_guncelligi"] = model_guncelligi(veri, sonuc)
+    return sonuc
 
 
-def rapor_satirlari(sonuc):
+def yoksay_listesi(veri=None):
+    """Yanlış pozitif kararları (platform-karar.json yoksay + kişisel kural platform_yoksay): kesif çıktısında da
+    sinyal/yeni platform satırı basılmaz (guncelle yolu zaten süzüyordu)."""
+    y = durum_dizini() / "platform-karar.json"
+    try:
+        d = json_oku(y) if y.exists() else {}
+    except (OSError, ValueError, VeriHatasi):
+        d = {}
+    out = set((d or {}).get("yoksay") or [])
+    if veri is not None:
+        out |= set(veri.kurallar.get("platform_yoksay") or [])
+    return out
+
+
+def rapor_satirlari(sonuc, yoksay=None):
     s = []
+    yoksay = yoksay_listesi() if yoksay is None else set(yoksay)
     for pid, p in sorted(sonuc["platformlar"].items()):
-        if p["durum"] == "yok":
+        if p["durum"] == "yok" or (pid in yoksay and not p.get("kayitli")):
             continue
         n = len(sonuc["modeller"].get(pid, []))
         s.append(f"{pid:10s} {p['durum']:15s} ücret {p.get('ucret') or '?':10s} sürüm {p.get('surum') or '-':10s}"
@@ -650,8 +743,17 @@ def rapor_satirlari(sonuc):
         if p["durum"] == "kayip":
             s.append(f"  KAYIP {pid}: ikili/dizin bulunamadı, havuz devre dışı")
     for x in sonuc["sinyaller"]:
+        if x["ad"] in yoksay:
+            continue
         s.append(f"SİNYAL {x['tur']}: {x['ad']} ({x['guven']}) {x['not']} · öneri: ork guncelle platform-ekle "
                  f"{x['ad']} (yanlış pozitif: ork platform yoksay {x['ad']})")
+    mg = sonuc.get("model_guncelligi") or {}
+    for y in mg.get("yeni", []):
+        s.append(f"MODEL YENİ {y['slug']} ({y['aile']} ailesinde kayıtlı en yeni {y['kayitli_en_yeni']}) -> "
+                 f"kayıt ekle: ork guncelle; eklenene kadar rol çözümü kayıtlı en yeniyi kullanır")
+    for k in mg.get("kayip", []):
+        s.append(f"MODEL ERİŞİLEMİYOR {k}: platform listelerinde yok -> erişim kaydını kaldır/güncelle (ork guncelle); "
+                 f"aile başka sürümle çalışır")
     for n in sonuc["notlar"]:
         s.append(f"NOT {n}")
     return s
@@ -676,5 +778,6 @@ def main(argv=None):
         atomik_yaz(anlik_yolu(), anlik_ozeti(r["anlik"]))
     if a.json:
         r = dict(r, anlik=anlik_ozeti(r["anlik"]))       # tüm PATH/uygulama envanteri basılmaz
-    print(json.dumps(r, ensure_ascii=False, indent=2, default=str) if a.json else "\n".join(rapor_satirlari(r)))
+    print(json.dumps(r, ensure_ascii=False, indent=2, default=str) if a.json
+          else "\n".join(rapor_satirlari(r, yoksay_listesi(veri))))
     return 0

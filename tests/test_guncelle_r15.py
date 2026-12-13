@@ -56,7 +56,9 @@ class Arastirma(unittest.TestCase):
         self.assertEqual([x["id"] for x in ar["platformlar"]], aktif)
         for x in ar["platformlar"]:
             self.assertEqual(x["konular"], ["yeni_model", "model_guncelleme", "yeni_efor", "emeklilik", "limit_kota",
-                                            "fiyat", "haber"])
+                                            "fiyat", "haber", "havuz_yapisi", "gorev_maliyeti", "istem_dili", "ozellik_matrisi",
+                          "abonelik_tuketimi", "topluluk_gorusu", "medya_hatlari", "kucuk_model_hata",
+                          "brif_kalibrasyon", "altin_set", "kural_sapmasi", "temizlik"])
             self.assertIn("yerel CLI kataloğu (canlı)", x["kaynak_turleri"])
             self.assertTrue(x["sorgular"])
         plan = json_oku(ar["parcalar_dosyasi"])

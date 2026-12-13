@@ -75,6 +75,16 @@
         ]
       }
     },
+    "havuz_alan_kisiti": {
+      "type": "object",
+      "description": "havuz kimliği -> yalnız bu alanlarda aday olur (ör. agy_gemini: video_analiz, ses); --zorla geçer",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
     "rezervler": {
       "type": "object",
       "additionalProperties": {
@@ -322,6 +332,150 @@
       "properties": {
         "karar_suresi_saat": {
           "type": "number"
+        }
+      }
+    },
+    "once_sor": {
+      "type": "object",
+      "properties": {
+        "saglayici_hat": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kosul": {
+          "type": "object",
+          "properties": {
+            "siniflar": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ustunluk_delta": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ucuz_esdeger": {
+              "type": "boolean"
+            }
+          }
+        },
+        "gerekce": {
+          "type": "string"
+        },
+        "tarih": {
+          "type": "string"
+        }
+      }
+    },
+    "sef_tavani": {
+      "type": "object",
+      "description": "R16 şef tavanı; acik=false kuralı kapatır (kişisel katman son söz).",
+      "properties": {
+        "acik": {
+          "type": "boolean"
+        },
+        "karar": {
+          "type": "object"
+        }
+      }
+    },
+    "kararlar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tarih",
+          "karar"
+        ],
+        "properties": {
+          "tarih": {
+            "type": "string"
+          },
+          "karar": {
+            "type": "string"
+          },
+          "gerekce": {
+            "type": "string"
+          },
+          "durum": {
+            "type": "string"
+          },
+          "yerini_alan": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "claude_api": {
+      "type": "object",
+      "description": "Aboneliğe dahil Claude API kredisi havuzu (claude_api). acik yalnız kesin true ile açılır; anahtar değeri hiçbir dosyaya yazılmaz (yalnız ORKESTRA_CLAUDE_API_KEY ortam değişkeni).",
+      "properties": {
+        "acik": {
+          "type": "boolean"
+        },
+        "aylik_kredi_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dongu_baslangic_gunu": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "anahtar_bitis_tarihi": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "anahtar_uyari_gun": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dusuk_kalan_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "paralel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "butce_carpani": {
+          "type": "number",
+          "minimum": 1
+        },
+        "butce_taban_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "zaman_asimi_sn": {
+          "type": "integer",
+          "minimum": 10
+        },
+        "kilit_saat": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_tur": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "ikili_yolu": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "yeniden_dene": {
+          "type": "object"
         }
       }
     }

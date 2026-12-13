@@ -16,6 +16,12 @@ def sec(istek, kota=None, durum=None, veri=None, simdi=S):
     return secici.sec(dict(istek), veri or O.veri71(), kota if kota is not None else O.kota71(), durum or {}, simdi)
 
 
+def _max_sil(d):
+    """Test verisinden max efor varyantlarını çıkarır (max kuralından bağımsız tercih testleri için)."""
+    for m in d["modeller"]["modeller"].values():
+        (m.get("varyantlar") or {}).pop("max", None)
+
+
 def etiket(r):
     a = r.get("secim") or {}
     return f"{a.get('rol')}@{a.get('efor')} ({a.get('havuz')})" if a else None
@@ -66,10 +72,20 @@ class Tercih(unittest.TestCase):
         self.assertTrue(r["secim"]["rezerv_acik"])
 
     def test_T07_terminal_birlesik_kanit_aile_ici_agy_once(self):
-        r = sec({"alan": "kod", "alt_alan": "terminal", "sinif": "kod", "veri": "genel"})
+        # max efor bu testin konusu değil (ayrı: test_T07b); ölçülü max kazancı olmayan veride aile içi agy önce
+        r = secici.sec({"alan": "kod", "alt_alan": "terminal", "sinif": "kod", "veri": "genel"},
+                       O.veri71(_max_sil), O.kota71(), {}, O.SIMDI)
         self.assertEqual(etiket(r), "opus@high (agy_claude_gpt)")
         self.assertEqual(r["ust"], "anthropic")
         self.assertTrue(any("birleşik z=1.34" in v for v in r["elenen"].values()))
+
+    def test_T07b_max_olculmus_kazancla_aday(self):
+        # karar f (2026-11-20): max yasak değil; aynı modelin alt eforuna ve max olmayan en iyi adaya göre efor başına
+        # DOĞRUDAN ölçülmüş kazanç δ'yı aşınca kalır (Sonnet tb4 max 63.6 / xhigh 57.1 / opus xhigh 59.6, δ 3)
+        r = sec({"alan": "kod", "alt_alan": "terminal", "sinif": "kod", "veri": "genel"})
+        self.assertEqual(etiket(r), "sonnet@max (claude_max)")
+        # Terra max (55.6) kendi xhigh'ını geçiyor ama max olmayan en iyi adayın (Sonnet xhigh 57.1) δ'sı içinde: elenir
+        self.assertIn("max efor: ölçülmüş kazanç", r["elenen"].get("terra@max|codex", ""))
 
     def test_T08_sre_sol_ustun(self):
         r = sec({"alan": "kod", "alt_alan": "sre", "sinif": "kod", "veri": "genel"}, O.kota71(codex=(0.9, 0.45)))
@@ -137,8 +153,10 @@ class TabanVeSor(unittest.TestCase):
         self.assertEqual(r["durum"], "sor")
         self.assertEqual(r["tetik"], "T1")
         kodlar = [x["kod"] for x in r["secenekler"]]
-        self.assertEqual(kodlar, ["bekle", "lider_tamponu", "taban_istisna", "dis_alt", "kismi"])
-        lt = r["secenekler"][1]
+        self.assertEqual(kodlar, ["bu_is", "sifirlanana_kadar", "lider_tamponu", "baska_havuz", "efor_dusur", "bekle",
+                                  "kismi"])
+        self.assertEqual(r["varsayilan"], "bekle")
+        lt = r["secenekler"][2]
         self.assertAlmostEqual(lt["sonra_kalan"], 0.156, places=3)
         da = r["secenekler"][3]
         self.assertIn("opus@high (agy-oto)", da["aday"])
@@ -172,9 +190,10 @@ class TabanVeSor(unittest.TestCase):
         self.assertEqual(etiket(r), "sonnet@xhigh (claude_max)")
         self.assertTrue(r["secim"]["rezerv_acik"])
 
-    def test_T33_tetik_yok_bekle(self):
+    def test_T33_tabanda_sor_t1(self):
+        # karar c (2026-11-20): yalnız taban yüzünden sığmayan iş sessizce beklemez, T1 sorulur (varsayılan bekle)
         r = sec({"sinif": "normal"}, O.kota71(claude=(0.9, 0.30), codex=(0.9, 0.20)), veri=O.veri71(agy(acik=False)))
-        self.assertEqual(r["durum"], "bekle")
+        self.assertEqual((r["durum"], r["tetik"], r["varsayilan"]), ("sor", "T1", "bekle"))
         self.assertEqual(r["istek"]["Q"], 41)
         self.assertIn("Q düşürülmez", r["gerekce"])
 

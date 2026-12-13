@@ -49,10 +49,13 @@
       "saglayici": "openai",
       "tur": "cli",
       "ikili": [
+        "%LOCALAPPDATA%/OpenAI/Codex/bin/codex.exe",
         "%LOCALAPPDATA%/OpenAI/Codex/bin/*/codex.exe",
         "%PROGRAMFILES%/WindowsApps/OpenAI.Codex_*/app/resources/codex.exe",
         "PATH:codex"
       ],
+      "appx": "OpenAI.Codex_",
+      "appx_yol": "app/resources/codex.exe",
       "ikili_secim": "surume_gore_en_yeni",
       "surum_karsilastir": "~/.codex/models_cache.json#client_version",
       "yapilandirma": [

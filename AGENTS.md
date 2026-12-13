@@ -6,7 +6,7 @@ Bu depo bir Claude Code skill'idir (`SKILL.md`); başka ajanlar (Codex, Gemini) 
 
 - `SKILL.md`: liderin okuduğu giriş; ayrıntı `references/` altında, ihtiyaç anında okunur.
 - `scripts/ork.py`: tek giriş noktası, yalnız Python standart kitaplığı (3.10+). Model çağırmaz.
-- `scripts/ork/`: `secici` (seçim), `kota` (kota okuma), `kesif` (platform keşfi), `guncelle` (kayıt güncelleme), `veri` (yükleme, şema, yerel katman), `araclar` (brief, ölçüm, tarama, dışa aktarma, kurulum).
+- `scripts/ork/`: `secici` (seçim), `kota` (kota okuma), `kesif` (platform keşfi), `claude_api` (aboneliğe dahil API kredisi: defter, çalıştırıcı, hata sınıfı), `guncelle` (kayıt güncelleme), `veri` (yükleme, şema, yerel katman), `araclar` (brief, ölçüm, tarama, dışa aktarma, kurulum).
 - `data/`: genel veri (`modeller.json`, `siniflar.json`, `imzalar.json`, şemalar) ve kişisel dosya örnekleri (`*.ornek.json`). Kişisel dosyalar `~/.orkestra/` altındadır, depoya girmez.
 
 ## Kurallar

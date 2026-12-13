@@ -17,7 +17,7 @@ Amaç: veri dosyaları her model ve platform için şu soruların güncel ve kay
 
 Oturum başında ucuz fark (G2-G3, önbellek `siniflar.json` `guncelle.onbellek_dk`) otomatik çalışabilir; değişiklik görülürse "güncelle tam önerilir" satırı yazılır. `tam` önerisi: son tam güncellemeden `guncelle.tam_oneri_gun` gün geçtiyse ya da bir değişiklik günlüğünde yeni model satırı görüldüyse.
 
-Komut: `python -I scripts/ork.py guncelle <kip> [--kuru] [--sef rol:efor]`. Betik model çağırmayan adımları yapar; her kipte (platform hariç) web doğrulama (G5) ve sentez lider tarafından araştırma alt ajanlarıyla yürütülür ve sonuç betiğe veri olarak verilir (R15: argümansız `/orkestra güncelle` de araştırır). `--sef` doğrulanır (geçersizse hata) ve oturuma kaydedilir.
+Komut: `python -I scripts/ork.py guncelle <kip> [--kuru] [--sef rol:efor]`. Betik model çağırmayan adımları yapar; her kipte (platform hariç) web doğrulama (G5) ve sentez lider tarafından araştırma alt ajanlarıyla yürütülür ve sonuç betiğe veri olarak verilir (R15: argümansız `/orkestra güncelle` de araştırır). `--sef` doğrulanır (geçersizse hata) ve şef tavanı açıksa oturuma kaydedilir.
 
 ## 2. Adımlar
 
@@ -119,12 +119,23 @@ Halef sınaması için bilinen örnek türleri: aynı hatta nesil artışı = ot
 GÜNCELLEME <kip> · <tarih saat>
 PLATFORM  <platform durum (sürüm)> ... · yeni: <aday-platform | yok>
 MODEL     + <eklenen> (<soy>, <durum>, Z <l/m/h/x>, kaynak)  ~ <değişen>  - <kalkan> (<neden>)
+YEREL YAMA: <kimlik> yalnız modeller.yerel.json'da; genel kayıtta <başka kimlik> aktif → öneri: genel kayda taşı   (yalnız fark varsa; otomatik yazma yok)
 ROL       <rol> yuvası: <eski> -> <yeni> (otomatik halef) | <yeni hat> onay bekliyor
 LİDER     <alan/alt_alan>: <değişim | aday lider (ikinci okuma bekleniyor)>
 DENETİM   ajan dosyaları: <ihlal sayısı ve düzeltme>
 TEST      <geçen/toplam> ; kuru seçim farkı: <sınıf başına değişiklik>
 ÖNERİ     <onay gerektiren maddeler> ; ölçülecekler: <olc eksikleri>
+DEFTER    <x>/<y> karşılanıyor; eksikler: <Gnn (durum)> ...      (kişisel defter yoksa satır yok)
+HAVUZ     KOVA YOK | YENİ KOVA | YENİ ALT SAYAÇ ...                  (0 token havuz yapısı denetimi)
+ÖLÇÜM     öneri: <model> kova zinciri tahmin (...)                    (otomatik ölçüm yok)
 ```
+
+**Her kipte otomatik denetimler (2026-11-20; model çağırmaz):**
+
+1. **Defter:** kişisel `kullanici-kurallari.defter.yol` (kişisel dizine göre) bir markdown gereksinim defterini gösteriyorsa `| Gnn | ... | <denetim> |` satırları kontrol listesi olarak okunur: son sütunu `KARŞILANIYOR` olan geçerli satırlar sayılır, diğerleri "eksikler" olarak listelenir; kapsam dışı (ayrı proje) satırlar sayılmaz. `KARŞILANIYOR` satırın gösterdiği skill dosyası yoksa "kanıt dosyası bulunamadı". Defter yoksa sessizce atlanır (başka kurulum bozulmaz). Aynı satır `ork kontrol` sonunda da basılır. Kullanıcı yeni/değişen istek söylediğinde lider defteri tarihli satırla günceller (`SKILL.md` adım 10).
+2. **Havuz yapısı:** son kota anlığı (`kota-anlik.json`), `aday-kovalar.json` ve kişisel erişim kayıtlarından: tanımlı kova son okumada yoksa `KOVA YOK`, hiçbir havuza bağlı olmayan kova `YENİ KOVA`, sınıflanmamış Claude alt sayacı `YENİ ALT SAYAÇ` (sınıflamak kısıtı kaldırmaz), planın bildirmediği kesin pencere `PENCERE YOK` (plan değişmiş olabilir: plana bağlıysa `istege_bagli: true`), okunan ama tanımsız pencere `YENİ PENCERE` (tanımlanana kadar yalnız tükenince kapı). Kota okuyucu kova adlarını, Claude alt sayaçlarını (`seven_day_<ad>`, "Weekly · <ad>") ve Codex `rateLimitsByLimitId` kimliklerini sabit listeden değil okumadan keşfeder (`algoritma.md` 2.10).
+3. **Ölçüm önerisi:** `kova_zinciri_durum` `tahmin`/`olculecek` olan erişim kaydı için tek satır öneri. Ölçüm yalnız kullanıcı izniyle, başka agy işlemi yokken yapılır: 0-token kova okuması → tek küçük çağrı → 0-token kova okuması; yalnız o modelin çağrısının olduğu aralık atfedilir (`agy-cagri.jsonl`). Sonuç `ek_havuzlar` ilişkisini `kanitli` yapar.
+4. **Araştırma planı** konularına sabit olarak `havuz_yapisi` (alt sayaç, iç içe/paylaşımlı kova, model → kova, kota ağırlığı) ve `gorev_maliyeti` (görev başı maliyet, yeni model/efor, fiyat/limit etkisi) eklenir. İşçi `kova` listesiyle döner (`{platform, kova, iliski: ayri|ic_ice|paylasimli|bilinmiyor, modeller?, agirlik?, kanit, kaynak}`); `uygula --web` bunu yapıya kendiliğinden yazmaz, `BİLDİR KOVA` satırıyla onaya sunar (yanlış "ayrı" kararı kotayı iki kez saydırır).
 
 ## 7. Ölçülecekler (rapordaki "ölçülecekler" satırının kaynağı)
 
@@ -164,7 +175,7 @@ Gerçek kota harcayan doğrulamalar (tek kısa çağrı) yalnız kullanıcıya b
 
 ## 9. Tam güncelleme sistemi (R15)
 
-Betik deterministik kısmı yapar (keşif, katalog farkı, kayıt, yedek, test, geri alma, özet); web araştırması liderde, araştırma işçilerini seçici seçer (eşit kalitede Claude havuzu en son, şef tavanı geçerli) ve sonuç veriye `uygula --web` ile döner.
+Betik deterministik kısmı yapar (keşif, katalog farkı, kayıt, yedek, test, geri alma, özet); web araştırması liderde, araştırma işçilerini seçici seçer (eşit kalitede Claude havuzu en son, maliyet önce; şef tavanı açıksa geçerli) ve sonuç veriye `uygula --web` ile döner.
 
 ```
 hizli | tam | model <ad>  G0-G4 + G9  ->  rapor.arastirma: sahip olunan (aktif) her platform için konular, kaynak türleri,
@@ -198,3 +209,26 @@ uygula --web       --kuru (fark) -> yedek + yaz + test (başarısızsa geri al) 
 **Kendiliğinden keşif:** `hizli`/`tam` raporunda imzalı aday platform, PATH'te yeni ikili ya da yeni anahtar adı (`<AD>_API_KEY` -> `<ad>`) görülürse `ÖNERİ ork guncelle platform-ekle <ad>` satırı (yanlış pozitif: `ork platform yoksay <ad>`). Klasör, port ve MCP sinyalleri yalnız `SİNYAL` satırıdır, öneri üretmez (MCP ayar klasörleri, araç önbellekleri yanlış pozitifti).
 
 **Değişiklik özeti:** her yazan tur `ÖZET` (eklenen/emekli model, rol ve liderlik değişimi, platform, fiyat, limit, haber) ve `KAYNAK` satırları basar; aynı özet `guncelle/degisiklik-gunlugu.jsonl`'a eklenir. `uygula --platform oneriler.json` kişisel platform önerilerini aynı yedek/test/geri alma akışıyla yazar; aktif olmayan platform bu yoldan aktifleşmez.
+
+## 10. Her güncellemede otomatik: profil, özellik, abonelik tüketimi, topluluk (2026-12-13)
+
+Kullanıcı "orkestra güncelle" dediğinde ek bir şey söylemesine gerek kalmaz; lider şunları KENDİLİĞİNDEN yapar (araştırma konuları `ARASTIRMA_KONULARI` içinde, parça brief'lerine girer):
+
+| Konu | Ne araştırılır | Sonuç nereye yazılır |
+|---|---|---|
+| `yeni_model` + `model_guncelleme` | yeni model, anlık görüntü, sürüm artışı (5 dakika ya da 1 hafta önce çıkmış olması fark etmez: katalog farkı G3 + resmî değişiklik günlüğü + haber taraması). Benchmark değeri üçlüyle: **sayı + açılan sayfa + efor**; ikincil kaynağın değeri birincil URL altına yazılmaz, çelişen iki kaynak ayrı kayıt + çelişki notu | `ork guncelle` otomatik halef (`HÜCRE` satırı: halefin kalibrasyon hücreleri sıfırdan, eski ölçüm devralınmaz), `uygula --web` Z ölçümü |
+| `istem_dili` | her AKTİF modelin ideal brief biçimi, yaratıcılık/harfiyen uyum eğilimi, alt ajan ipuçları (resmî rehber + bağımsız ölçüm + topluluk; söylenti yalnız teyitle yazılır) | `references/model-profilleri.md` (tarihle) + `data/aile-cumleleri.json` (kanıt düzeyiyle) |
+| `ozellik_matrisi` | girdi kipleri (görüntü/ses/video), efor adları ve modları, bağlam, hangi yüzeyden (CLI/uygulama/API) kullanılabildiği; yeni yetenek (ör. video/ses analizi, görsel üretim) | `uygula --web` `model`/`efor` listeleri; yüzey bilgisi `platform-notlari.md` |
+| `abonelik_tuketimi` | abonelik havuzlarında (Claude Ultra, ChatGPT Plus, Google AI Pro) model/efor başına GERÇEK kota tüketimi: resmî mesaj tahmini, kredi oranı, topluluk ölçümü; yerel ölçüm `ork olc kalibre` (raporda ölçülen s_p ile varsayılan farkı, ölçülemeyen "ÖLÇÜLMEDİ"). Karar API fiyatına göre değil abonelik kullanımına göre | `uygula --web` `limit` (`K_p`, kota ağırlığı `s_p`); `platformlar.json` havuz notu |
+| `topluluk_gorusu` | Reddit/X/HN, reklamsız yorumlar: modelin/eforun övülen-yerilen yanları, "kullanma/kullan" tavsiyeleri | `model-profilleri.md`; kural değişikliği gerektiren bulgu aşağıdaki SOR kuralına |
+| `kucuk_model_hata` | Haiku, Luna, Terra hata modları: erken durma, araç atlama, `reasoning_extraction` reddi, `budget_tokens` 400 hatası ve yenileri | `brief-rehberi.md` §6 B3 alanları, `aile-cumleleri.json` (kanıt düzeyiyle) |
+| `brif_kalibrasyon` | `ork olc ozet --brif`: terfi eden, indirilen, verisi eksik hücreler ("N örnek daha gerekli") | rapora; Z/q değişikliği yalnız yerel ölçümle (terfi kuralı `algoritma.md` §7) |
+| `altin_set` | yeni halef ya da yeni ucuz model: iş türü başına 20-30 örnek kapı + modelle yeniden koşu | koşulmadan kapı eşikleri ve hücre terfisi devralınmaz |
+| `kural_sapmasi` + `temizlik` | kullanıcı kuralına dokunan bulgu; eski kayıt ve yasak hattın yeni sürümü | aşağıdaki SOR kuralı ve Temizlik |
+| `medya_hatlari` | yeni/güncellenen modelin ses ve video girdisi (hangi yüzeyden, CLI'dan betikle alıyor mu), duygu/telaffuz/yutulan kelime ölçümü, abonelik tüketimi; Astra ile Neon kıyası güncel mi | `references/medya.md` tablosu ve model sırası; sabit kural `video_analiz` (kişisel kural) değişecekse SOR kuralına |
+
+**SOR kuralı (kullanıcı kuralına dokunan bulgu):** topluluk ya da ölçüm; yasak, önce-sor, `havuz_alan_kisiti`, `alan_aile`, taban ya da öneri listesinden birini değiştirmeyi gerektirecek bir şey gösterirse (ör. "yasak Carbon aslında Neon'dan daha iyi/ucuz", "şu model limiti hızlı bitiriyor, kullanma") lider kuralı KENDİ DEĞİŞTİRMEZ: kullanıcıya ❓❓❓ ile tek soru olarak sorar (bulgu, kaynak, önerilen değişiklik, tüketim etkisi). Kullanıcı onaylarsa kişisel kural dosyasına tarihli `kararlar` satırıyla yazar.
+
+**Temizlik:** rapordaki `eski_nesil`/`emekli` kayıtlar ve kalkan erişimler "yeni son modeller kalsın" için arşive taşıma ÖNERİSİ olarak listelenir, silinmez (yedek `guncelle/<zaman>/`); kullanıcı kurallarında ya da sabit kurallarda adı geçen kimlik dokunulmaz. **Eski model arşivi (2026-12-13):** kullanılmayan ve yeni halefi olan `eski_nesil` kayıtlar KULLANICI isteğiyle `data/arsiv/modeller-eski.json`'a taşınır (kayıt aynen, `gecmis` sonuna `arşive taşındı` + `halef`; geri almak için kaydı `modeller.json`'a kopyala). Arşiv canlı kural değildir: `Veri` yüklemez, seçici görmez; yalnız `guncelle` kimlikleri okur (`arsiv_kimlikleri`) ve katalogda hâlâ görünen arşiv kimliğini yeni model sayıp yeniden eklemez (`siniflandir` -> `arsiv`). Taşıma ölçütü: halefi canlıda aktif, adı hiçbir canlı kuralda (roller, liderler, rotalar, sınıflar, kişisel platform/kural dosyaları) geçmiyor. Yasak hatlar (Fable, Carbon, Argon) hat düzeyinde yasaktır: arşive giden eski Fable kaydı ya da hayali yeni bir kimlik kayıtsız da `yasak_mi` ile seçilemez. Yasak hattın arşive taşınmamış kayıtları `modeller.json`'da "seçilemez" olarak kalır; yeni kimlikleri `yasak` olarak gözlem kaydı açılır.
+
+**Sıra (lider için kontrol listesi):** (1) `ork guncelle hizli` (ya da `tam`) → fark, otomatik halef, araştırma planı; (2) kendi işçi zinciri (raporda `ZİNCİR`): T ucuz kademe B3 + `arastirma_toplama` modülü (Codex ÖNDE ise Terra/Luna, değilse Haiku high; seçici seçer) → `ork kapi --tur arastirma` → S Sonnet medium (çelişki tablosu) → D Sol medium (farklı aile, kaynağı kendisi açar) → L Opus high kural kararı; (3) kapıdan kalan iddia merdivenle (`algoritma.md` §7) yeniden denenir, kural sapması tek soru; (4) `sonuc.json` → `uygula --web --kuru` → uygula; (5) `model-profilleri.md` ve `aile-cumleleri.json` güncelle; (6) agy güncellendiyse `ork agy-sabitle`; (7) `ork kontrol`; (8) Beyin `Orkestra Geçmişi` notuna tek satır + makbuz; (9) kısa Türkçe rapor, açık soruların başına ❓❓❓.

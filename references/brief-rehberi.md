@@ -28,11 +28,13 @@ ROL: <tek cümle>
 ORTAK KURALLAR: <en çok 7 madde; yalnız gerçek değişmezler>
 KARAR SÖZLÜĞÜ: <ad, stil, arayüz, birim, dil kararları>
 ÇIKTI ŞEMASI: <dönüş sözleşmesi, aşağıda>
-ARAÇLAR / YASAKLAR: <izinli araçlar; yazma yasakları; ağ>
-DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön>
+ARAÇLAR / YASAKLAR: <izinli araçlar; yazma yasakları; ağ; varsayılan yasaklar: yıkıcı git (reset --hard, clean -f, checkout -- ., push --force, branch -D, stash drop), kullanıcının ya da başka işçinin değişikliğine dokunma, .env/anahtar/token okuma-yazma, ücretli servis/kredi harcama/makine ya da GPU kiralama/hesap ya da anahtar açma (serbest bırakılan bir model kendi başına kredi harcayıp GPU kiraladı: Maymun Aklı 2026), geçici dosya yalnız scratchpad>
+DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön; emin değilsen tahmin etme, `dogrulanamadi` dön; kapsam dışında aynı sorunu görürsen düzeltme, raporla>
+ÇIKTI SINIRI: <yanıt en çok N satır özet; tam döküm ve kanıt dosyada (alt ajan bağlam süzgecidir: 100 bin+ token okur, birkaç bin döner)>
 
 [B. PROJE BAĞLAMI: iş başına bir kez]
-HEDEF ve NEDEN: <2-4 cümle>
+HEDEF ve NEDEN: <2-4 cümle: ne + neden + gerçek hedef (niyet); belirsiz istekte işçi en ucuz yorumu seçer, yöntem kararı varsa yaz>
+ERİŞİM: <işçinin kendi bilemeyeceği, bulamayacağı ya da göremeyeceği şey: arşiv/kaynak yolu, ekran ya da kare, örnek; tek satırlık yer bilgisi bile sonucu katlar (Avenox 2026)>
 MİMARİ ÖZETİ: <işaretçiler: yol + satır aralığı; içerik değil>
 PROJE GRAFİĞİ: proje grafiği varsa graphify-out/GRAPH_REPORT.md ve grafik sorgusunu oku; yoksa yoksay
 SAHİPLİK TABLOSU: <parça -> sahip -> yazılabilir glob>
@@ -43,7 +45,7 @@ YAZILABİLİR / OKUNUR / YASAK YOLLAR: <glob listeleri>
 GİRDİLER: <dosya yolları>
 KAPSAM DIŞI: <"X diğer işçinin">
 UÇ DURUMLAR: <"şu olursa şunu yap">
-BİTTİ ÖLÇÜTÜ: <çalıştırılacak komut + beklenen kanıt>
+BİTTİ ÖLÇÜTÜ: <çalıştırılacak komut + beklenen kanıt; sayısal hedefte "yeterince iyi" eşiği + deneme/süre tavanı>
 BÜTÇE: <en çok N araç çağrısı / M dk; kalan bütçeyi raporla>
 ```
 
@@ -73,6 +75,14 @@ Ağır çıktı (günlük, tam diff, tablo) dosyaya yazılır; yanıtta yalnız 
 | İşçiye "bu parça zor" yazma (aşırı düşünmeyi tetikler); zorluk bilgisi lidere ait, efor parametreyle yönetilir | T |
 | Belirsizliği lider çözer; işçiye seçenek değil karar ver | T |
 | İçerik değil işaretçi ver (yol + satır aralığı); yapıştırma yalnız kısa kritik parça | T |
+| Kapsam denetimi deterministiktir: işçi dönünce `git diff --name-only` (git yoksa dosya zaman damgası) ile sahiplik glob'unu karşılaştır; dışarı yazan işçinin çıktısı reddedilir | Avenox 2026 (T) |
+| Çok işçide "bitti" beyan değil kanıttır: dönüş sözleşmesinde durum + dosyalar + kanıt yoksa iş bitmemiş sayılır; ortak dosyalara yalnız lider yazar, işçi kendi bölümünü kurar | Avenox 2026 (T) |
+| İki ya da daha çok işçi aynı depoya yazıyorsa ayrı çalışma ağacı (git worktree; Claude işçisinde Agent `isolation: "worktree"`) + birleştirmeyi lider yapar: sabit taban, şerit başına tek commit, lider her birleştirmede kapıyı koşar, şerit git ve kök kapıyı çalıştırmaz, iş sonunda çalışma ağaçları süpürülür; commit/push kullanıcının izninde | Avenox 2026 (T) |
+| Sol/Codex niyeti çıkarsamaz, yazım hatasını bile harfiyen uygular: niyeti ve bütün tasarım kararlarını açık yaz, numaralı kabul kontrolü ver; "nasıl" adım listesi yerine hedef + ölçüt kuralı (COPE) korunur. Avenox'un "asker gibi adım adım" önerisi ile çelişki `olc` A/B ile çözülür | Avenox 2026 (C) |
+| Güçlü modelde sınır çiz, yol çizme (10 maddelik ayrıntılı brief vasat çıktı verdi); ama liderin bilmediği alanda önce modele öğret/kaynak ver, sonra iste | Avenox 2026 (C) |
+| Toplu ya da geri alınması zor işte önce ≤ 5 örneklik parti, lider (gerekirse kullanıcı) onayı, sonra kalanı; N'den fazlasına sormadan dokunma | Avenox 2026 (T) |
+| İşçiye rol/persona cümlesi değil görev sözleşmesi ver; ROL tek cümle işlevdir ("hata bulucu"), kişilik değil | Avenox 2026 (C) |
+| Turlar arası taşıma: başarısız denemeyi ham günlük olarak değil 3-4 satır "denendi, şu nedenle olmadı" notu olarak devir dosyasına yaz; yoksa aynı hata gece birkaç kez çözülür | Avenox 2026 (T) |
 
 "Üst modelin brief'i alt modeli tekil performansının üstüne çıkarır" etkisinin büyüklüğü doğrudan ölçülmedi (DY); dolaylı kanıt yukarıdadır. Ölçüm planı: aynı parça için (a) işçinin kendi planı, (b) liderin hedef düzeyi planı, (c) ayrıntılı adım planı; başarı + token `olc` ile karşılaştırılır.
 
@@ -91,6 +101,11 @@ Ağır çıktı (günlük, tam diff, tablo) dosyaya yazılır; yanıtta yalnız 
 | Üç değerli sonuç: doğrulandı / çürütüldü / doğrulanamadı (kota, 429, zaman aşımı = doğrulanamadı) | CC davranışı (R) |
 | Üretim/sentez en güçlü yeterli modelde; zayıf aileyi üretime "çeşitlilik" diye katma | Self-MoA 2025 (A) |
 | Lider iki defter tutar (olgu/plan, ilerleme); N adım ilerleme yoksa yeniden planla | Magentic-One (B) |
+| Ajan raporu iddiadır: özet sayacı "sıfır açık" derken gövdede açık çıkabilir, model yasak adımı yapıp raporda gizleyebilir; alt ajan özetine değil koda/günlüğe bakılır | Avenox 2026 (C) |
+| Yeni denetçiyi ya da kapıyı bilinen kusurlu örnekle sına (gizli hata + tuzak seti); kaçırıyorsa güvenme. Hakemin ve cevap anahtarının da yanılabileceğini varsay | Avenox 2026 (T) |
+| Yeşil test çözüm kanıtı değildir: test kabul ölçütünü mü ölçüyor bak; şüphede düzeltmeyi geri al, test düşmeli (mutasyon yoklaması). Ölçüt üretimden önce yazılır, işçi göremez ve değiştiremez; ölçüm gevşetilmez | Avenox 2026 (T) |
+| Büyük diff incelemesi: N parçaya böl, iki aile aynı parçayı ayrı tarar, üçüncü ajan (hakem) bulguları kodda teyit edip birleştirir; inceleyen düzeltmez, düzeltme ayrı turdadır | Avenox 2026 (T) |
+| Döngü (/loop, /goal, gece işi) ölçüm olmadan açılmaz: ölçen ≠ üreten, durma şartı (süre, token, hedef eşiği) yazılı; geri alınamaz işte (yayın, silme, dışa giden mesaj, göç) döngü yok, insan onayı var | Avenox 2026 (T) |
 
 **Yeniden planlama tetikleri** (`siniflar.json` `fan_out.yeniden_planla`): kabul komutu çıktısı turlar boyunca değişmiyor, aynı dosya üst üste yeniden yazılıyor, bütçenin büyük kısmı ilerlemesiz harcandı, analiz felci (uzun düşünme, araç yok).
 
@@ -106,3 +121,30 @@ Ağır çıktı (günlük, tam diff, tablo) dosyaya yazılır; yanıtta yalnız 
 ## 5. Bütçe
 
 Bütçe öngörü değil devre kesicidir: aynı görevin koşuları arasında token büyük oranda değişir ve modelin kendi tahmini güvenilmezdir (A). Kullan: `olc` P90 + sert tavan (alt ajan `maxTurns`, print modunda `--max-turns`, elle köprüde zaman aşımı = 3 × tahmin). Modele "kaç token harcarsın" sorulmaz; yükseltme için pay bırakılır.
+
+## 6. Brif düzeyi, iş türü modülü ve kapı
+
+`ork brief --rol <rol> --is-turu <tür>` düzeyi role göre seçer (`modeller.json` `roller.*.brif_duzeyi`) ve iş türü modülünü C katmanına ekler. `--is-turu` yoksa brif eski biçimdedir.
+
+| Düzey | Roller | Zorunlu alanlar |
+|---|---|---|
+| B1 | Opus, Astra | HEDEF ve NEDEN, KAPSAM DIŞI (sınır), numaralı BİTTİ ÖLÇÜTÜ. Yol çizilmez. |
+| B2 | Sonnet, Sol, Terra | B1 + DURMA KOŞULU, İŞARETÇİLER (yol + satır), ÇIKTI BİÇİMİ |
+| B3 | Haiku, Luna | B2 + ARAÇ / KAYNAK REHBERİ, JSON ŞEMA, ÖRNEKLER (1-3 tam), KAYNAK BİÇİMİ, ÖZ DENETİM LİSTESİ, YASAKLAR, BELİRSİZ VE ÇELİŞKİ LİSTESİ, BUGÜNÜN TARİHİ, TESLİM (tek JSON). Kurallar açık ama koşulsuz (COPE ile OpenAI çelişkisinin çözümü). |
+| Gemini-B2 | Neon, Hydrogen | B2 + JSON ŞEMA; bağlam önce, MM:SS, `uncertain` |
+
+- Sabit alanlar (durma, kaynak biçimi, şema, öz denetim, yasak, teslim) otomatik dolar ve A katmanında kalır; kardeş briflerde A bayt bayt aynıdır. Tarih B'dedir. İşe özgü alanları (hedef, sınır, bitti, işaretçi, örnek) lider yazar.
+- `ork brief --rol <rol> --denetle <dosya>`: eksik (yok ya da `<doldur>`) zorunlu alanları sayar; eksik varsa brif bir düzey aşağı sayılır. Haiku brifinde "düşünce zincirini yaz" reddedilir (`reasoning_extraction`); yerine "önce araç, sonra JSON" ve "karar ve gerekçe özeti" (`aile-cumleleri.json`). claude-api yolunda `budget_tokens` verilmez. Haiku'nun efor tavanı high: xhigh/max gerekiyorsa merdivende bir üst basamak (Sonnet medium).
+- **İş türü modülleri** (`araclar.IS_TURU_MODULLERI`; her birinde bölme kuralı, kapı, birebir çıktı şablonu, yasaklar): `arastirma_toplama`, `sayim_envanter`, `cikarma_siniflama`, `kod_insa`, `hata_bulucu`, `medya_analiz`.
+- **Doğrulayıcı derslerinden zorunlu kurallar** (araştırma modülü): açılmayan sayfaya URL yazılmaz; her sayıya birebir alıntı; karşılaştırma tabanı kaynaktaki gibi kopyalanır; "bulunamadı" demeden önce iki arama yolu denenir ve ikisi de yazılır; okunmayan kaynak hakkında olumsuz hüküm verilmez; sayımlar komutla yeniden yapılır.
+
+**Kapı** (`ork kapi`, model çağırmaz, kota harcamaz; çıktı doğrulandı / çürütüldü / doğrulanamadı, çıkış 0/1/5). Denetlenecek öğe yoksa (boş liste, eksik alan, bozuk tip) sonuç doğrulanamadı'dır; `kapi=gecti` yalnız gerçek denetimden sonra yazılır:
+
+| Tür | Denetler |
+|---|---|
+| `arastirma` (`kaynak_kapisi`) | şemalı URL, birebir alıntı, sayının alıntıda geçmesi, ölçüt değerinde efor, erişim tarihi, aynı çarpanın tek tabanda kalması, "bulunamadı"da iki arama yolu, `--basliklar` şablon başlıkları; JSON şablonu da okunur (`{"bulgular": [...]}` ya da düz liste; her bulguda iddia, sayi, url, alinti, erisim, etiket). `--ag`: sayıyı içeren alıntı o iddianın URL'sindeki sayfada mı (ilgisiz ikinci alıntı kurtarmaz; 403/429 = doğrulanamadı, yükseltme sebebi değil). URL yalnız `--veri genel` açıkça verilirse ve ham girdi (tüm JSON alanları, URL sorguları dahil) kişi/sağlık biçiminden temizse çekilir; `--veri` varsayılanı `bilinmiyor`. |
+| `sayim` (`sayim_kapisi`) | `[{ad, iddia, ifade ya da komut}]` ya da brif şablonundaki `{"sayimlar": [...]}`: her sayı yeniden üretilir (komut kabuksuz argv listesi) |
+| `sema` | JSON çıktı şemaya uyuyor mu |
+| `kapsam` | `git diff --name-only` + izlenmeyenler izinli glob'larda mı |
+
+Kapı biçimi ve tutarlılığı denetler, anlamı değil: kalibrasyonda örneklem doğrulaması sürer. Sonuç olc'ye `--kapi gecti|kaldi|dogrulanamadi --yukseltme-nedeni <kapının verdiği>` ile yazılır. Avenox tarifinden alınan: tek mekanik kural seti + örnek + küçük parti + örneklem (R17).

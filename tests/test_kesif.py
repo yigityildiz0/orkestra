@@ -11,6 +11,25 @@ from ork import kesif
 FX = O.FIKSTUR
 
 
+class CodexMasaustu(unittest.TestCase):
+    def test_paket_cli_kesfi_ve_surum_onceligi(self):
+        from ork.veri import Veri
+        imza = next(i for i in kesif.imza_listesi(Veri.yukle().imzalar) if i["id"] == "codex")
+        with tempfile.TemporaryDirectory() as d:
+            kok = Path(d, "WindowsApps", "OpenAI.Codex_99.2.0.0_x64__ornek")
+            exe = kok / "app/resources/codex.exe"
+            exe.parent.mkdir(parents=True)
+            exe.touch()
+            rakip = Path(d, "codex.exe")
+            rakip.touch()
+            imza["ikili"] = ["PATH:codex"]
+            surum = lambda yol: "codex-cli 0.167.0" if Path(yol) == exe else "codex-cli 0.168.0"
+            r = kesif.ikili_coz(imza, which=lambda _: None, _appx=lambda _: [str(kok)], surum_al=surum)
+            self.assertEqual(Path(r["yol"]), exe)
+            r = kesif.ikili_coz(imza, which=lambda _: str(rakip), _appx=lambda _: [str(kok)], surum_al=surum)
+            self.assertEqual(Path(r["yol"]), rakip)
+
+
 class ModelListeleri(unittest.TestCase):
     def test_codex_models_cache(self):
         m = kesif.codex_modelleri(FX / "codex_models_cache.json")
