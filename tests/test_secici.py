@@ -338,3 +338,41 @@ class SabitKuralRotaProje(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SesAnalizRotalari(unittest.TestCase):
+    """Ses analizi tercih sırası (references/medya.md): gerçek genel veri, kişisel katman olmadan."""
+
+    ALTLAR = ("analiz_kusur", "analiz_ton", "analiz_olay")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = json.loads((O.KOK / "data" / "modeller.json").read_text(encoding="utf-8"))
+        cls.s = json.loads((O.KOK / "data" / "siniflar.json").read_text(encoding="utf-8"))
+
+    def test_alt_alanlar_kayitli_ve_rota_kapsamli(self):
+        for alt in self.ALTLAR:
+            self.assertIn(alt, self.s["alanlar"]["ses"])
+            self.assertEqual(self.s["alan_olcutleri"][alt]["kapsam"], "rota")
+            self.assertIn(f"ses.{alt}", self.m["rotalar"])
+
+    def test_siralama_on_gecit_neon_astra_hydrogen(self):
+        """Ön geçit önce, Neon otomatik çağrılır, Astra yalnız elle ve ikinci görüş, Hydrogen yedek."""
+        for alt in self.ALTLAR:
+            R = self.m["rotalar"][f"ses.{alt}"]
+            self.assertIn(R[0]["yol"], ("yerel", "otomatik"), alt)
+            adlar = [x.get("rol") or x.get("arac") for x in R]
+            self.assertLess(adlar.index("neon"), adlar.index("chatgpt-uygulamasi"), alt)
+            self.assertLess(adlar.index("chatgpt-uygulamasi"), adlar.index("hydrogen"), alt)
+            astra = next(x for x in R if x.get("arac") == "chatgpt-uygulamasi")
+            self.assertEqual(astra["yol"], "gui-elle")
+            self.assertEqual(astra["gizlilik"], "dis")
+            self.assertTrue(astra.get("kosul"), alt)               # ikinci görüş: koşulsuz önde olmaz
+            neon = next(x for x in R if x.get("rol") == "neon")
+            self.assertIn(neon["efor"], ("medium", "high"), alt)   # low uydurmayı artırır
+
+    def test_yasak_hat_ve_kisisel_veri_yok(self):
+        for alt in self.ALTLAR:
+            metin = json.dumps(self.m["rotalar"][f"ses.{alt}"], ensure_ascii=False).lower()
+            for yasak in ("carbon", "argon", "fable"):
+                self.assertNotIn(yasak, metin, alt)

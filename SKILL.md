@@ -88,7 +88,7 @@ Lider planlar ve doğrular; ağır okuma/yazma dış işçide: böl, parça baş
 ## Özel alanlar
 
 - **Sabit alan kuralı** (`sabit_kurallar`, ör. görsel üretim) seçicinin önündedir; havuzu kapalıysa düşüş elle yollara gider, daha zayıf modele değil. Görselde metni modele çizdirme: metinsiz üret, yazıyı lider ekler; her görseli açıp bak.
-- **Video/ses:** bu kipleri alan aile ya da ön işleme hattı (kare + yerel döküm + metin modeli); yol yoksa "yapılamaz" de. Hat seçimi: `references/medya.md`.
+- **Video/ses:** bu kipleri alan aile ya da ön işleme hattı (kare, yerel döküm, metin modeli); yol yoksa yapılamaz de. Hat, ses analizi sırası (`ses.analiz_*`): `references/medya.md`.
 - **Alan öncelikleri:** `references/alanlar.md`.
 
 ## Kurulum ve güncelleme

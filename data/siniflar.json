@@ -137,7 +137,10 @@
     "ses": [
       "dokum",
       "tts",
-      "muzik"
+      "muzik",
+      "analiz_kusur",
+      "analiz_ton",
+      "analiz_olay"
     ],
     "yazim": [
       "rapor",
@@ -348,6 +351,18 @@
       "kapsam": "rota"
     },
     "muzik": {
+      "birincil": null,
+      "kapsam": "rota"
+    },
+    "analiz_kusur": {
+      "birincil": null,
+      "kapsam": "rota"
+    },
+    "analiz_ton": {
+      "birincil": null,
+      "kapsam": "rota"
+    },
+    "analiz_olay": {
       "birincil": null,
       "kapsam": "rota"
     },

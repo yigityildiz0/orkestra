@@ -111,6 +111,24 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 1. yerel: ace-step (müzik)
 2. uygulama, elle: flow-music (müzik)
 
+**`analiz_kusur` rotası** (sırayla):
+1. yerel: faster-whisper-large-v3 (1. basamak, model çağrısı yok: dökümü senaryo metniyle karşılaştır (yutulan, tekrar, yanlış kelime); yanlış okumayı düzeltip yazabilir, telaffuz için tek başına yetmez; senaryo metni varsa)
+2. agy, elle: neon high (2. basamak, otomatik çağrılır (agy -p): telaffuz, vurgu, düzlük; bulgu aday sayılır, işaretlenen saniyeyi dinleyerek doğrula; ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
+3. uygulama, elle: chatgpt-uygulamasi (3. basamak, ikinci görüş: Astra 6.3; ses dosyasını ChatGPT/Codex uygulamasına elle yükle (codex exec ses almaz); karar kritikse (yeniden üret ya da yayına ver) ya da Neon ile Whisper çelişirse; ≤20 dk, ≤64 MiB; kanıt: yalnız Astra ölçülmüş (EARS-bench TTS hatası 0,902, İngilizce, ölçen PolyAI), Neon ölçümü yok)
+4. agy, elle: Hydrogen high (4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz); Neon sonucu yetersizse)
+
+**`analiz_ton` rotası** (sırayla):
+1. otomatik: ffmpeg (ön işleme: 16 kHz mono 32-48 kbps, parça ≤5 dk; aynı cümlenin farklı tonlu kopyalarını ayrı dosya olarak ver (model çoğu zaman tonu değil sözcüğü okur))
+2. agy, elle: neon high (2. basamak, otomatik (agy -p): duygu, ton, düzlük; beklenen duyguyu söyleme, etiketsiz sor; kanıt zayıf: bağımsız ölçüm yok; ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
+3. uygulama, elle: chatgpt-uygulamasi (3. basamak, ikinci görüş: Astra 6.3 sesten ton okur (EARS-bench ses duygusu 0,743, vurgu 0,912; transkript okuyan kaskad 0,417); karar kritikse ya da Neon düz çıkardıysa; ≤20 dk, ≤64 MiB; kanıt PolyAI'nin ölçümü, İngilizce, Neon yok)
+4. agy, elle: Hydrogen high (4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz); Neon sonucu yetersizse)
+
+**`analiz_olay` rotası** (sırayla):
+1. otomatik: ffmpeg (ön işleme: parça ≤5 dk; zaman damgası gerekiyorsa sesi zamanlı videoya sar (300 sn'de 0,2 sn hata, topluluk ölçümü))
+2. agy, elle: neon high (2. basamak, otomatik (agy -p): ses efekti, müzik, çevre sesi; kısa efektte güvenme (3/24, topluluk); ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
+3. uygulama, elle: chatgpt-uygulamasi (3. basamak, ikinci görüş: Astra 6.3 (EARS-bench ses zamanlaması 0,840, sayma 0,685, müzik 0,618); kısa efekt ya da sayma gerekiyorsa; ≤20 dk, ≤64 MiB; kanıt PolyAI'nin ölçümü, Neon yok)
+4. agy, elle: Hydrogen high (4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz); Neon sonucu yetersizse)
+
 ## Yazım
 
 | Alt alan | Lider | Sıra | Bant içi eşitlik / not | Kaynak |
