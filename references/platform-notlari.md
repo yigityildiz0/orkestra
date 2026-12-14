@@ -31,6 +31,7 @@
 - **Efor her çağrıda yazılır;** katalog varsayılanı düşük olabilir.
 - **`-s` (sandbox) asla atlanmaz.** Salt okuma işte `read-only`; yazdıran işte `workspace-write -C <klasör>` (klasör dışı için `--add-dir`).
 - **Windows'ta yazdıran iş:** `--ignore-user-config` kullanıcının `[windows] sandbox` ayarını da düşürür; varsayılan kum havuzu dosya yazmayı ve komut çalıştırmayı reddeder ("ortam politikası engelledi"). Yazdıran işte `-c 'windows.sandbox="elevated"'` ekle (kullanıcı bu kipi bir kez kurmuş olmalı; değilse `"unelevated"` dene). İlk çağrıda tek satırlık yazma + komut denemesiyle doğrula.
+- **Ses girdisi (2026-12-14):** `codex exec` ses almaz (yalnız `-i` görsel). Codex uygulamasıyla gelen yeni CLI'ın `app-server`'ı (stdio, satır satır JSON-RPC, `jsonrpc` alanı yok) kullanıcı girdisinde `{"type": "localAudio", "path": ...}` kabul eder: `initialize` (clientInfo zorunlu) → `initialized` bildirimi → `thread/start` (`sandbox: read-only`, `approvalPolicy: never`, `ephemeral`) → `turn/start` → `item/completed` (agentMessage) → `turn/completed`; sunucunun onay/araç istekleri hata yanıtıyla reddedilir. Şema: `codex app-server generate-json-schema --out <klasör>` (0.177.4: `thread/start` `config`, `turn/start` `outputSchema`, `model/rerouted` bildirimi var). ChatGPT hesabıyla Codex'te model `model/list`'te olmalıdır: listede olmayan kimlik "modelNotFound" ya da "not supported when using Codex with a ChatGPT account" verir. **Sürüm şartı (2026-12-14):** 6.3 Astra ChatGPT girişiyle codex-cli ≥ 0.177.1 ister; uygulamanın gömülü 0.167'si reddetti, `npm i -g @openai/codex` 0.177.4'te 6.3 varsayılan ve `inputModalities` `text, image, audio`. Keşif en yeni ikiliyi seçer (`imzalar.json`'a npm yolu eklendi). Açılım kademeli olduğu için sesin gerçekten duyulduğu bilinen metinli klipte doğrulanmadan rapor kullanılmaz; turda `model/rerouted` ya da araç öğesi görülürse rapor atılır. Limit dolu iken tur `usageLimitExceeded` döner (sıfırlama saatiyle).
 - **Görsel girdisi** `-i <dosya>` verilirken brief yine stdin'den gelir; stdin boş bırakılırsa (`< /dev/null`) brief'i argüman olarak ver, yoksa süreç asılı kalır.
 - **Yapılandırılmış çıktı:** `--output-schema f.json -o sonuc.json` yalnız son iletiyi yazar. `--json` olay akışında `turn.completed.usage` (girdi, önbellekli, çıktı, akıl yürütme) bedava ölçümdür: `olc` kaydı buradan beslenir.
 - **Kısa model adı** (yalnız rol adı) istemcide sessiz kabul edilip sunucuda yanıltıcı hata verebilir: daima tam kimlik.
@@ -40,6 +41,8 @@
 - **Güvenlik kesmesi:** Codex otomatik onayı, istek modele gitmeden "siber güvenlik riski" diye kesebilir (kendi kodunun beyaz listesi bile tetikleyebilir; Avenox 2026). Bağlamı açık yaz (kendi projen, savunma amaçlı) ve bir kez yeniden dene; yine kesilirse işi başka aileye ver, kuralı aşmaya çalışma.
 - **Hedef takıntısı:** sayısal eşik verince ("1 dk altı") Codex saatlerce optimize edebilir (Avenox: 11 sa 50 sn). Brief'te "yeterince iyi" eşiği + deneme/süre tavanı birlikte yazılır.
 - **Hızlı kip** kotayı katlar; varsayılan değil.
+- **Hızlı katman nasıl istenir (ölçüldü 14.12.2026, codex-cli 0.177.4):** `gpt-6.3-astra` kataloğunda `priority` ("Fast: 2x speed, increased usage") ilan edilir, varsayılan katman yoktur. Tek çağrıda `-c service_tier="priority"` kabul edildi (400 yok; yapılandırma dosyasına yazılmaz). 40 satırlık kısa işte ortalama 23,5 sn → 20,2 sn (≈%14): süreyi kurulum baskılar, 2x yalnız uzun üretimde beklenir (ölçülmedi). Kullanım kredisi artar; Codex haftalık kotası sıkıysa kullanma. Orkestra bunu varsayılan vermez.
+- **Claude'da hızlı kip yalnız oturum düzeyindedir** (`/fast`, `fastMode`): Opus 5.5, Opus 5 ve Fable 5.2 destekler (Sonnet'te `/fast` Opus'a geçirir); abonelikte yalnız kullanım kredisiyle, abonelik limitine dahil değil; Agent aracında ve alt ajan tanımında hız alanı yoktur, alt ajanın oturumdan devralıp devralmadığı belgelerde yazmaz. Ayrı işçi için tek yol `claude -p --settings '{"fastMode": true}' --model <opus>` (v2.1.205+).
 - **Uzun oturumu bölmek** efor düşürmekten çok kota kurtarır (maliyeti bağlam uzunluğu × çağrı sayısı belirler).
 - **Efor (Sol ailesi):** en son Sol sürümünde `low` uçurumdur (Z ve alt testler sert düşer), `medium` sonrası kazanç küçüktür; taban `medium`, olağan iş `medium`/`high`. `max` yalnız açık istekte. Katalogdaki `ultra` bir mod, efor değil: Z'si yoktur, seçilmez.
 - **Bağlam:** modelin API bağlamı CLI varsayılanından büyük olabilir (Codex varsayılanı kısa pencere; uzun pencere `model_context_window` ister ve uzun bağlam eşiğinin üstünde girdi ücreti artar). Seçici CLI kataloğundaki değeri kullanır.
@@ -57,6 +60,7 @@
 - **Kişisel bağlam:** her `-p` çağrısı kullanıcının MCP sunucularını, oturum kancasını ve GEMINI.md'yi yükler (~26-40K sabit token + kişisel bağlam): yalın profil doğrulanmadan otomatik yol kapalı (fail-closed).
 - **Ek ücret:** `/config` `useG1Credits:true` ise havuz kapalı sayılır.
 - **Konuşma DB'si** çağrı başına birikir: `ork suru temizle --agy` (Geri Dönüşüm Kutusu, kullanıcı çalıştırır).
+- **Geçici tavan yükseltme (2026-12-14, kullanıcı onayıyla):** gece ses analizi için `kullanici-kurallari.json` agy tavanı 15/24 sa → 45/24 sa, eşzamanlı 1 → 2 yapıldı; 6 saatte 31 çağrı (Neon, ses partileri 60-80 klip) askı ya da 403 almadan geçti. Önce dosyayı yedekle (`kullanici-kurallari.yedek-<tarih>.json`), iş bitince yedekten geri yükle; kalıcı yükseltme değildir.
 
 - **Elle köprü:** platformun şartları üçüncü taraf ajandan otomatik çağrıyı desteklemiyorsa (`imzalar.json` `otomatik_cagri_izni: false`, `kullanici-kurallari.json` `agy_otomatik: false`) orkestra brief + hazır komut satırı üretir, kullanıcı kendi terminalinde çalıştırır, çıktı dosyasını orkestraya okutur. Kullanıcı yoksa seçimin otomatik alternatifi yürür, elle öneri rapora yazılır.
 - **Kip ve izin (headless):** başsız modda onay isteyen araç sessizce reddedilir (çıkış 0); `--mode auto` bu hesapta yok. Headless modda izin için `--settings` ile `permissions.allow` (ör. `read_file(<klasör>/**)`, `run_command(cargo *)`) verilir; medya/dosya okuyan işte `--mode accept-edits` (ve yalnız okunacak dosyalar), salt düşünmede `--mode plan`.
@@ -71,7 +75,21 @@
 
 ## 4. Gemini ailesi (agy içinde ya da API)
 
-- Video ve ses girdisini doğrudan alan aile budur; diğer ailelerde ön işleme hattı gerekir.
+- Video girdisini doğrudan alan aile budur; ses Astra 6.3'te de var (Codex app-server `localAudio`, §2), diğer ailelerde ön işleme hattı gerekir.
+- **Gemini CLI** bireysel (ücretsiz/AI Pro) kullanıcılar için 18.06.2026'da kapandı (ikincil kaynak; resmî duyuru okunmadı); başsız yol `agy -p`. Gemini API ücretsiz katmanı görsel üretimi (Nano Banana 3) vermez; abonelikle görsel üretim yalnız uygulama içi (Flow, Gemini uygulaması, Slides/Docs) ve Antigravity'dir (agy `-p` ile görsel üretim doğrulanmadı).
+
+## 4b. Abonelik × CLI yetenek haritası (2026-12-14; kullanıcı aboneliği: Claude Ultra, ChatGPT Plus, Google AI Pro)
+
+| Yetenek | Claude Code | Codex CLI (ChatGPT) | agy (Google AI Pro) |
+|---|---|---|---|
+| Kod, araştırma, uzun iş | ✅ ana hat | ✅ `exec` (web: `-c web_search="live"`) | ⚠️ kod/araştırma için kullanılmaz (kişisel kural; başsız web yok) |
+| Görsel girdi | ✅ | ✅ `-i` | ✅ `view_file` |
+| Ses girdisi | ❌ | ✅ yalnız app-server `localAudio`, Astra 6.3, ≥ 0.177.1 | ✅ Neon, `view_file` (WAV/MP3) |
+| Video girdisi | ❌ (kare + döküm hattı) | ❌ | ✅ Neon |
+| Görsel üretim | ❌ | ✅ yerleşik `image_gen` (Images 2.x; genel limitten 3-5 kat hızlı düşer; başsız `exec` belgelenmemiş) | ⚠️ Nano Banana 3 uygulamada var, `-p` ile doğrulanmadı; elle yol: Flow (AI Pro günde 150×1K / 75×2K), Gemini uygulaması, Slides |
+| Kota okuma | `get_usage` | app-server `account/rateLimits/read` | `/usage` kovaları |
+
+Bu tablo erişim haritasıdır, kalite sıralaması değildir; kalite kararı `kullanici-kurallari.json` sabit kuralları ve `medya.md`'dedir.
 - Sabit düşünme bütçesi, en düşük düşünme düzeyi ve aralık dışı sıcaklık hata verir ya da yok sayılır; düşünme kapatılamaz.
 - Ham JSON araç çağrısı yerine yerel araç bildirimi.
 - Açık önbellek yok, örtük önbellek var; ajan döngüsünde her istek yeterli yeni token eklemezse son kısım yeniden ücretlenir.
@@ -190,3 +208,4 @@ Max (100 USD) ve Ultra (200 USD) planları ayda API kredisi verir. Kredi tek bir
 - **Codex "sessiz ölüm", Windows (13.12.2026):** Günlükte yalnız SessionStart kancaları, çıktı dosyası yok, çıkış 1: neden eski ikili. `AppData\Local\OpenAI\Codex\bin\codex.exe` (v0.130.0-alpha.5) `gpt-6.1-sol` için "model not supported when using Codex with a ChatGPT account" döner ve modeller önbelleğinde `max` değerini çözemez. Çözüm: güncel ikili `C:\Program Files\WindowsApps\OpenAI.Codex_<sürüm>\app\resources\codex.exe` (sürümü PowerShell `Get-ChildItem ... -Filter 'OpenAI.Codex_*'` ile bul). Ek: git deposu dışında `--skip-git-repo-check` şart (yoksa "Not inside a trusted directory" ile hemen çıkar); komutu `&`/`nohup` olmadan doğrudan arka plan görevi olarak ver.
 
 - **Codex `-s read-only` (Windows, 13.12.2026):** dosyaları okuyamadı ("listeye erişilemedi"; boşluklu/Türkçe yol, sandbox). Çözüm: içeriği briefe tam metin göm ve "dosya ve komut erişimin YOK" yaz; yazma gereken işte `-s workspace-write` + `windows.sandbox="elevated"` çalışıyor.
+- **Codex kota okuması bayat olabilir, Windows (14.12.2026):** `ork kota` codex_plus 5 saatlik pencereyi kalan %18 gösterirken sürü işleri "çıkış 1 (kota)" ile döndü; güncel ikiliyle küçük `codex exec ... "Sadece tamam yaz."` denemesi gerçek durumu verdi: "You've hit your usage limit ... try again at 9:37 AM". Çözüm: kota hatasında önce bu denemeyle kesin açılış saatini oku, sonra o saate kadar bekle ya da izinli başka havuza geç. Ayrıca gizlilik süzgeci derleme brief'indeki dergi örneği "Ad Soyad: Çalışma dizaynı" satırına takıldı; e-posta ve "Ad Soyad:" etiketi maskelenince (yerel `araclar.tara` temiz) geçti.
