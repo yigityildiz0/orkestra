@@ -3141,6 +3141,29 @@ def _kullanici_yok_sec(istek, i, veri, kota, durum, simdi):
     return r
 
 
+def _havuz_acilis_ozeti(E, simdi, haric=frozenset()):
+    """Kalite kümesindeki havuzların durumu (T5 menüsü için): [{havuz, durum, acilis, bekleme_sa}] + tek satır metin.
+    Dolu havuzlar açılış sırasıyla; kullanıcı 'şu da dolu ama daha erken açılır' farkını görsün (2026-12-14)."""
+    d = {}
+    for a in E:
+        if a["havuz"] in haric:        # kredi havuzu (claude_api): tarihi çözüm sayılmaz, listede de yok
+            continue
+        r = a.get("_ret") or {}
+        t = r.get("engel_saat")
+        k = d.setdefault(a["havuz"], {"havuz": a["havuz"], "durum": "uygun", "acilis": None, "bekleme_sa": None})
+        if r.get("engel_tur"):
+            k["durum"] = f"dolu ({r['engel_tur']})"
+            if t and (k["acilis"] is None or t < k["acilis"]):
+                k["acilis"] = t
+                k["bekleme_sa"] = round(max((t - simdi).total_seconds(), 0.0) / 3600.0, 2)
+    liste = sorted(d.values(), key=lambda x: (x["acilis"] is None, x["bekleme_sa"] if x["bekleme_sa"] is not None else 0.0))
+    metin = "; ".join(f"{x['havuz']}: {x['durum']}" + (f", {x['bekleme_sa']:.1f} sa sonra açılır" if x["bekleme_sa"] is not None else "")
+                      for x in liste)
+    for x in liste:
+        x["acilis"] = x["acilis"].isoformat(timespec="minutes") if x["acilis"] else None
+    return liste, metin
+
+
 def _sor_ya_da_bekle(i, veri, kota, durum, simdi, dout, uyarilar, elenen, engeller, ctx):
     """Otomatik aday kalmadığında (tasarım 5.3): tetik varsa SOR (tek soru + seçenekler), yoksa ya da en erken açılış
     bekle_esik_dk içindeyse BEKLE. Q hiçbir koşulda düşmez.
@@ -3223,14 +3246,31 @@ def _sor_ya_da_bekle(i, veri, kota, durum, simdi, dout, uyarilar, elenen, engell
         else None
     if alt:
         lider = E[0] if E else None
+        h_liste, h_metin = _havuz_acilis_ozeti(E, simdi)
         soru = (f"Kalite kümesindeki havuzlar dolu ({', '.join(sorted({a['havuz'] for a in E}))}); en erken açılış "
                 + (f"{bekleme / 60:.1f} sa sonra ({en[1]})" if en else "bilinmiyor")
-                + f"; beklensin mi, yoksa daha zayıf {aday_adi(alt)} ile mi ilerleyeyim?")
+                + f"; havuzlar: {h_metin}; beklensin mi, yoksa daha zayıf {aday_adi(alt)} ile mi ilerleyeyim?")
         secenekler = [{"kod": "bekle", "ne": "havuz açılınca yap", "ne_zaman": en[0].isoformat() if en else None,
                        "havuz": en[1] if en else None}, _dis_alt_secenek(alt, q_y, delta),
                       {"kod": "kismi", "ne": "kapsamı daralt, kısmi teslim"}]
         return _sor_sonuc(i, veri, dout, uyarilar, elenen, "T5", soru, secenekler, E=[a["id"] for a in E], ust=ust,
                           kalite_lideri=aday_etiket(lider) if lider else None)
+    # kredi havuzu (claude_api) tarihi çözüm sayılmaz (_bekle ile aynı süzgeç)
+    kredi = {hid for hid, h in veri.havuzlar.items() if h.get("okuyucu") == "claude_api_defter"}
+    en_g = min((x for x in (engeller or []) if x[1] not in kredi), key=lambda x: x[0], default=None)
+    bekleme_g = dk(en_g[0]) if en_g else None
+    if bekleme_g is not None and bekleme_g > esik_dk and E:
+        # 2026-12-14 (kullanıcı): bekle_esik_dk (120) üstü uzun beklemede sessiz BEKLE yok; kaliteyi düşüren yol (alt)
+        # olmasa da kullanıcıya havuz durumları ve açılış saatleriyle tek soru: bekle / kısmi (T5)
+        en, bekleme = en_g, bekleme_g
+        h_liste, h_metin = _havuz_acilis_ozeti(E, simdi, kredi)
+        soru = (f"Kalite kümesindeki havuzlar dolu; en erken açılış {bekleme / 60:.1f} sa sonra ({en[1]}); "
+                f"havuzlar: {h_metin}; beklensin mi?")
+        secenekler = [{"kod": "bekle", "ne": "havuz açılınca yap", "ne_zaman": en[0].isoformat() if en else None,
+                       "havuz": en[1] if en else None},
+                      {"kod": "kismi", "ne": "kapsamı daralt, kısmi teslim"}]
+        return _sor_sonuc(i, veri, dout, uyarilar, elenen, "T5", soru, secenekler, E=[a["id"] for a in E], ust=ust,
+                          havuzlar=h_liste)
     return _bekle(i, veri, dout, uyarilar, elenen, engeller, "kalite kümesindeki hiçbir havuzda yer yok")
 
 

@@ -76,9 +76,12 @@ class KrediBekle(unittest.TestCase):
                     agy_claude_gpt=(None, 0.0), agy_argon=0.0, bedava=0.0)
         k["havuzlar"]["claude_api"]["pencereler"]["ay"]["sifirlama"] = (S + timedelta(days=2)).isoformat()
         r = secici.sec({"sinif": "normal", "alan": "arastirma"}, veri_ca(), k, {}, S)
-        self.assertEqual(r["durum"], "bekle")
-        self.assertNotEqual(r.get("en_erken_havuz"), "claude_api")
-        self.assertNotIn("claude_api sıfırlanınca", r["gerekce"])
+        # 2026-12-14 (kullanıcı kararı): bekle_esik_dk üstü uzun beklemede sessiz BEKLE yok, SOR T5; kredi tarihi çözüm
+        # olarak sunulmaz ve havuz listesinde yer almaz
+        self.assertEqual((r["durum"], r.get("tetik")), ("sor", "T5"))
+        self.assertNotIn("claude_api", [x["havuz"] for x in r["havuzlar"]])
+        self.assertNotIn("claude_api", r["gerekce"])
+        self.assertNotEqual(next(x for x in r["secenekler"] if x["kod"] == "bekle")["havuz"], "claude_api")
 
 
 class DefterKimlik(unittest.TestCase):

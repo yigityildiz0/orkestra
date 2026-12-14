@@ -47,6 +47,7 @@ Argümanın ilk sözcüğüne göre:
 - **Tabanlar kalan yüzdedir** (`tabanlar`; 0 ise soru yok); sıfır üstü taban yalnız SOR T1 ile delinir (`algoritma.md` 8), kullanıcı yoksa delinmez.
 - **Claude limiti en değerlisi:** kalanı azaldıkça önce efor düşer (Q korunur), sonra iş dış havuza kayar; Claude-üstün işte Claude sürer.
 - **Dış platform erişim hatası:** sınıfla, iki çözüm dene, gerekirse havuz değiştir, bildir (`platform-notlari.md`).
+- **Uzun bekleme:** açılış > `bekle_esik_dk` (kişisel 120 dk) ise sessiz BEKLE yok, SOR T5 (`algoritma.md` §8).
 - **Dış işçi Claude alt ajanına sarılmaz.**
 - **Hız kipi kapalı:** Claude `/fast` ve Codex `service_tier=priority` hiçbir işçide kendiliğinden açılmaz (kota yakar). Kullanıcı "aç" dese bile gerekçeli teyit sor; açık "evet" yoksa açma (`platform-notlari.md` Hız kipi kapısı).
 - **Yasak** sağlayıcı/hat düzeyindedir, gelecek sürümler dahil; yeni hat (`onay_bekliyor`) seçilemez.
@@ -74,8 +75,8 @@ Alt ajanlı, paralel, uzun ya da görsel/video/ses işinde çağrılmasa da devr
 6. **Yürüt:** Claude işçisi = Agent (takma ad + `effort`, satır hazır); dış işçiler (Codex, bedava API, agy açıksa) tek Bash'te `ORK suru calistir`; agy kapalıysa hazır komut + elle köprü. Tuzaklar: `references/platform-notlari.md`.
 - **Kontrol noktaları:** ortada, sonda, alt ajan/parça öncesi kota+kalite+hata yokla; kalanda model/efor/platform değiştir (`references/suru.md`).
 7. **Doğrula:** dış kanıt (test, şema, tip, bağlantı/DOI sorgusu) > farklı aile + farklı kanıt > farklı aile LLM > aynı aile farklı model (zayıf doğrulama, çıktıda işaretli); öz-denetim sayılmaz. `DIŞ KANIT ZORUNLU` varsa dış kanıtsız teslim etme. Her işçi dönüşünde `ORK olc kaydet --taslak '<OLC_TASLAK>' --durum ok ...` (zorunlu; token ve süre ile).
-8. **Bildir (şef yorumu):** başta `orkestra: <sınıf> -> <rol@efor> (<platform>), N işçi`. Alt ajan açıldığı anda **kadro tablosu** ver (`ajan | model@efor | platform | ne yapıyor / ne yapacak`) ve tek cümle yorumla: "şu modelleri şu eforda açtım, şunu yapıyorlar, şunu yapacaklar". Kadro değişince (yeni ajan, model ya da efor değişimi, biten ya da düşen işçi) tabloyu ve yorumu güncelle; hiç sessiz ajan açma (`suru.md` Kadro bildirimi). Sonda zorunlu **işçi dökümü** (`suru.md`). İlerleme: `ORK devam --is <is_id>`.
-9. **Kesinti:** `ORK devam` yarım işleri gösterir; `ORK suru calistir --devam <is_id>` kalanları yürütür (otomatik başlatma yok; `suru.md`).
+8. **Bildir (şef yorumu):** başta `orkestra: <sınıf> -> <rol@efor> (<platform>), N işçi`. Alt ajan açıldığı anda **kadro tablosu** (`ajan | model@efor | platform | görev`) + tek cümle yorum; kadro değişince güncelle, sessiz ajan açma (`suru.md` Kadro bildirimi). Sonda zorunlu **işçi dökümü** (`suru.md`). İlerleme: `ORK devam --is <is_id>`.
+9. **Kesinti ve yoklama (işten önce de):** `ORK devam` yarım, engelli, bekleyen işleri gösterir; havuzu açılanı `ORK suru calistir --devam <is_id>` sürdürür (otomatik başlatma yok; `suru.md`).
 10. **Geri bildirim:** kullanıcı Orkestra hakkında yeni/değişen istek söylerse lider kişisel defteri (`defter.yol`, yoksa atla) tarihli satırla günceller.
 
 ## Çok ajanlı iş (ince lider)

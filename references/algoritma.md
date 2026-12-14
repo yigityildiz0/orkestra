@@ -255,7 +255,11 @@ yurut(is, Secim):
 | D5 | BEKLE (en erken açılış; karar gerektirmez, çıkış 5) | Açılış ≤ `bekle_esik_dk` ya da tetik ve alternatif yok |
 | ELLE | Yalnız elle yolu olan iş: hazır komut satırı + en iyi otomatik alternatif | Kullanıcı yoksa otomatik alternatif yürür, elle öneri rapora yazılır |
 
-Sabit kural havuzu (ör. video/ses Neon, görsel Sol) kısa pencerede (≤ 5 sa) doluysa: açılış ≤ `bekle_esik_dk` (kişisel 60) BEKLE, daha uzunsa SOR T5 (`bekle`, kuraldaki `yedek_yollar`, `elle`, `kismi`; varsayılan bekle); haftalık doluysa ELLE (kredi varsa T3). Başka modele sessizce düşülmez.
+Sabit kural havuzu (ör. video/ses Neon, görsel Sol) kısa pencerede (≤ 5 sa) doluysa: açılış ≤ `bekle_esik_dk` (kişisel 120) BEKLE, daha uzunsa SOR T5 (`bekle`, kuraldaki `yedek_yollar`, `elle`, `kismi`; varsayılan bekle); haftalık doluysa ELLE (kredi varsa T3). Başka modele sessizce düşülmez.
+
+### Uzun bekleme menüsü (T5; 2026-12-14, kullanıcı kararı)
+
+Kalite kümesi dolu ve en erken açılış `bekle_esik_dk` (kişisel 120 dk) üstündeyse sessiz BEKLE yoktur: `durum=sor`, `tetik=T5`, `havuzlar` listesi (havuz, durum, açılış, kaç saat sonra; erken açılan önde; kredi havuzu listeye girmez). Seçenekler: `bekle` (en erken açılan havuzda; `ne_zaman`, `havuz`), `baska_havuz`/dış alt (daha zayıf ama açık aday, farkı δ biriminde), `efor_dusur`, `kismi`. Önemsiz iş de sorar. Kullanıcı yoksa varsayılan `bekle` (Q düşmez). Taban (%20 gibi) ayrı tetiktir: altına inince T1, tahmini bitiş ve sıfırlanmayla sorar.
 
 ### Yedek zincirleri (durum → davranış; 2026-12-13 canlı denendi)
 
@@ -263,7 +267,7 @@ Sabit kural havuzu (ör. video/ses Neon, görsel Sol) kısa pencerede (≤ 5 sa)
 |---|---|
 | Kota bitti / taban (Claude, Codex, agy) | Kalite kümesindeki başka havuz (ör. Claude haftası 0 → Sol); yoksa D1 alt efor, D2 yakın model; o da yoksa T1 (taban) ya da T5 (uzun bekleme); açılış ≤ `bekle_esik_dk` ise BEKLE |
 | Kısıt yüzünden aday kalmadı (`alan_aile` kod → Claude, `havuz_alan_kisiti` agy → video/ses) | T8: "Codex/agy ile yaptırayım mı?"; ret ya da kullanıcı yoksa kurala uy (BEKLE/T1) |
-| Sabit kural havuzu dolu (Neon 5 sa) | ≤ 60 dk BEKLE; 1-5 sa T5 (bekle / ön işleme hattı / Astra elle / Gemini uygulaması); haftalık ELLE. Hydrogen yedek değildir (aynı Gemini havuzu) |
+| Sabit kural havuzu dolu (Neon 5 sa) | ≤ `bekle_esik_dk` BEKLE; üstü, 5 saate kadar T5 (bekle / ön işleme hattı / Astra elle / Gemini uygulaması); haftalık ELLE. Hydrogen yedek değildir (aynı Gemini havuzu) |
 | Platform erişilemiyor (oturum, ağ, ikili, gizlilik süzgeci) | `platform-notlari.md` erişim hatası tablosu: sınıfla, iki çözüm dene, sonra havuz değiştir ve bildir; okunamayan havuz öne geçmez (`bilinmiyor`) |
 | 503 / kapasite | Üstel geri çekilme + aynı Z bandında kardeş model (Q altına inilmez); 429 adil pay beklemesi (deneme sayılmaz) |
 | Boş yanıt, başarısız ya da çok yeniden deneme | Dalga arası (`suru.md` §7): aynı modelde üst efor, sonra `aa_z` kadar üst model; histerezisle |
