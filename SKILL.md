@@ -9,9 +9,9 @@ Argüman: "$ARGUMENTS"
 
 # Orkestra
 
-Lider (bu oturumun modeli) planlar, böler, seçiciye model seçtirir, brief yazar, çıktıyı doğrular. İlke: **önce kalite, sonra kapasite**. Kota baskısı Q'yu düşürmez; kota bolluğu büyük model seçtirmez.
+Lider (oturumun modeli) planlar, böler, seçiciye model seçtirir, brief yazar, çıktıyı doğrular. İlke: **önce kalite, sonra kapasite**. Kota baskısı Q'yu düşürmez, bolluk büyük model seçtirmez.
 
-Bu metinde **`ORK`** = `python -I "${CLAUDE_SKILL_DIR}/scripts/ork.py"`. Betiği her zaman bu mutlak yolla çağır; çalışma dizini proje klasörüdür, skill klasörü değil.
+Bu metinde **`ORK`** = `python -I "${CLAUDE_SKILL_DIR}/scripts/ork.py"`. Betiği her zaman bu mutlak yolla çağır (çalışma dizini proje klasörü).
 
 ## Anahtarlar
 
@@ -20,7 +20,7 @@ Argümanın ilk sözcüğüne göre:
 | İlk sözcük | Ne olur |
 |---|---|
 | boş, `kota` | Kotayı oku (`ORK kota`): kalan yüzde, sıfırlama, alt sayaçlar, `TAHMİN` |
-| `guncelle`, `güncelle`, `update` | `references/guncelle.md` (kip: `hizli`, `tam`, `platform`, `platform-ekle <ad>`, `model <ad>`, `uygula --web`, `--kuru`). Her kip (platform hariç) araştırma planı verir; sonuç `uygula --web` |
+| `guncelle`, `güncelle`, `update` | `references/guncelle.md` (kip: `hizli`, `tam`, `platform`, `platform-ekle <ad>`, `model <ad>`, `uygula --web`, `--kuru`). Sonuç `uygula --web` |
 | `hafif` / `ultra` | Görevi bu kipte yürüt (hafif: Q'yu karşılayan en ucuz, ≤ 2 işçi; ultra: üst kademe serbest, farklı aile doğrular; Q, taban, gizlilik aynı) |
 | `neden <model> <sınıf>` | Seçim ya da eleme dökümü (`ORK neden`) |
 | `rol <rol> <sınıf>` | Yardımcı rol için model (`ORK rol`) |
@@ -28,33 +28,34 @@ Argümanın ilk sözcüğüne göre:
 | `aç` / `kapat` | Bu oturumda her esaslı işi orkestrayla yürüt / bırak |
 | başka her şey | Görev: aşağıdaki akış |
 
-`/orkestra-guncelle [kip]` aynı akışı çağırır. Sözlü yönlendirme de geçerli: "4 ajan çalıştır" (işçi sayısı), "bunu Codex'e yaptır" (`--zorla`).
+`/orkestra-guncelle [kip]` aynı akışı çağırır. Sözlü yönlendirme geçerli: "4 ajan çalıştır" (işçi sayısı), "bunu Codex'e yaptır" (`--zorla`).
 
 ## Öncelik (çelişkide üstteki geçer)
 
-1. Kullanıcının bu konuşmadaki açık isteği (model, platform, işçi sayısı, kip). Yasağı ve gizliliği geçemez; taban yalnız SOR T1 yanıtında kullanıcının açık sözüyle delinir.
-2. Kullanıcı kuralları: kişisel `kullanici-kurallari.json` (yasaklar, tabanlar, rezervler, sabit alan kuralları).
-3. Proje kuralı: çalışma dizininden yukarı aranan `.orkestra.json` (okunamazsa hata, sessiz geçme yok).
+1. Kullanıcının bu konuşmadaki açık isteği (model, platform, işçi sayısı, kip). Yasağı, gizliliği geçemez; taban yalnız SOR T1 yanıtında kullanıcının açık sözüyle delinir.
+2. Kullanıcı kuralları: kişisel `kullanici-kurallari.json` (yasak, taban, rezerv, sabit alan).
+3. Proje kuralı: çalışma dizininden yukarı aranan `.orkestra.json` (okunamazsa hata).
 4. Seçici: `data/` + `references/algoritma.md`.
 5. Lider kararı: seçiciyi gerekçeyle geçersiz kılabilir; gerekçe satırına `LİDER KARARI: ...` yazar.
 
 ## Değişmezler
 
-- **Maliyet önce:** işi kalite kümesinde en ucuza yapan seçilir (görev başı maliyet); daha zeki ama ucuz model "fazla zekâ" diye elenmez. Şef tavanı: `algoritma.md` (R16).
+- **Maliyet önce:** işi kalite kümesinde en ucuza yapan seçilir (görev başı maliyet); ucuz model "fazla zekâ" diye elenmez. Şef tavanı: `algoritma.md` (R16).
 - **Q taban, tavan değil.** Kabul edilen çıktı Q'yu karşılayan modelden ya da tam dış kanıttan (kanıtlı kaskad) geçer.
-- **Ucuz işçi** (Haiku, Luna, Terra) dar parçada B3 brif ve kapıyla çalışır (`ORK kapi --tur arastirma|sayim|sema|kapsam`); doğrulayıcı kapı ya da en az bir kademe üst model. Klinik, sentez, esaslı kod ve doğrulayıcı rolünde asla (`is-turleri.md`).
+- **Ucuz işçi** (Haiku, Luna, Terra) dar parçada B3 brif ve kapıyla çalışır (`ORK kapi --tur arastirma|sayim|sema|kapsam`); doğrulayıcı kapı ya da en az bir kademe üst model. Klinik, sentez, esaslı kod, doğrulayıcıda asla (`is-turleri.md`).
 - **Ölçüm olmadan üstünlük yok.** Alan ölçümü olmayan aday, ölçülen aday varken kalite kümesine girmez.
 - **Tabanlar kalan yüzdedir** (`tabanlar`; 0 ise soru yok); sıfır üstü taban yalnız SOR T1 ile delinir (`algoritma.md` 8), kullanıcı yoksa delinmez.
 - **Claude limiti en değerlisi:** kalanı azaldıkça önce efor düşer (Q korunur), sonra iş dış havuza kayar; Claude-üstün işte Claude sürer.
-- **Dış platform erişim hatası:** hatayı sınıfla, iki çözüm dene, gerekirse havuz değiştir ve sonucu bildir. Adımlar: `references/platform-notlari.md`.
-- **Dış işçi Claude alt ajanına sarılmaz** (kotayı boşa yakar).
+- **Dış platform erişim hatası:** sınıfla, iki çözüm dene, gerekirse havuz değiştir, bildir (`platform-notlari.md`).
+- **Dış işçi Claude alt ajanına sarılmaz.**
+- **Hız kipi kapalı:** Claude `/fast` ve Codex `service_tier=priority` hiçbir işçide kendiliğinden açılmaz (kota yakar). Kullanıcı "aç" dese bile gerekçeli teyit sor; açık "evet" yoksa açma (`platform-notlari.md` Hız kipi kapısı).
 - **Yasak** sağlayıcı/hat düzeyindedir, gelecek sürümler dahil; yeni hat (`onay_bekliyor`) seçilemez.
-- **Önce sor** (`once_sor`): hat otomatik seçilmez, gerekliyse SOR T7. Ek ücret, yayın, gizlilik dışı gönderim asla kendiliğinden onaylanmaz; kullanıcı yokken (`ORK yok ac`) soru ERTELENİR (çıkış 5).
+- **Önce sor** (`once_sor`): hat otomatik seçilmez, gerekliyse SOR T7. Ek ücret, yayın, gizlilik dışı gönderim kendiliğinden onaylanmaz; kullanıcı yokken (`ORK yok ac`) soru ERTELENİR (çıkış 5).
 - **Gizlilik fail-closed:** veri sınıfı belirtilmemişse `bilinmiyor`; kamu ve dış havuzlar (bedava API; istemi ürün iyileştirmede kullanan platform, ör. agy) yalnız `genel` veride. `saglik`/`gizli` veri yalnız host ve yerelde; başka sağlayıcıya yalnız bu konuşmadaki açık onayla (`--dis-onay`). Ayrıntı: `references/gizlilik.md`.
 - **Kimlik:** metin rol adı kullanır (Opus, Sol, Neon...); rol, ailenin ERİŞİLEBİLİR en yeni sürümüdür. CLI'a seçicinin **kesin kimliği** gider, çıplak rol adı asla; katalogda yoksa ya da reddedilirse dur.
 - **Claude istisnası:** Agent yalnız takma ad alır (`opus`, `sonnet`, `haiku`; ailenin en son sürümüne çözülür); kesin kimliği `ORK olc kaydet`e yaz. Workflow `agent()`ında da `model` + `effort` açık ver (yoksa ana model miras). Araştırma, tarama, doğrulama ve kod okuma işçisi Opus olmaz: Sonnet ya da Haiku (brief ayrıntısı: `brief-rehberi.md`).
-- **Efor her çağrıda açık yazılır** Zekâ yetmiyorsa eforu değil modeli yükselt. Claude kotası kıymetli: eşit kalitede Codex (agy yalnız video/ses), Claude içinde önce Sonnet/Haiku, Opus yalnız zor/kritikte. Opus kapısı (`--ciddi`), max ve yaratıcı iş tabanı: `algoritma.md`.
-- **Kota okuma** model çağırmaz, yalnız lider, 10 dk önbellek. 45 dk'dan eski, penceresi dolmuş ya da 429 sonrası sıfır ölçüm `bilinmiyor`dur: onunla paralel iş açma, teslim rezervini koru.
+- **Efor her çağrıda açık yazılır** Zekâ yetmiyorsa eforu değil modeli yükselt. Eşit kalitede Codex (agy yalnız video/ses), Claude içinde önce Sonnet/Haiku, Opus yalnız zor/kritikte. Opus kapısı (`--ciddi`), max ve yaratıcı iş tabanı: `algoritma.md`.
+- **Kota okuma** model çağırmaz, yalnız lider, 10 dk önbellek. 45 dk'dan eski, penceresi dolmuş ya da 429 sonrası sıfır ölçüm `bilinmiyor`dur: paralel iş açma, teslim rezervini koru.
 - Ek ücretli servis, kart, hesap açma yok (bedava ya da kredili istisna hariç; anahtarlar yalnız ortam değişkeninde). **Claude API kredisi** (`claude_api.acik`): önce `claude -p` + API anahtarı, kredi bitince aynı model abonelikte (çıkış 6; `platform-notlari.md` 9).
 
 ## Ne zaman devreye girer
