@@ -110,7 +110,6 @@ class SeciciUltra(unittest.TestCase):
     def test_ultra_u_ve_rho_haftalikten(self):
         k = O.kota(claude=(None, 0.8))
         v = _v()
-        self.assertIsNotNone(secici.claude_kalan_u(v, k, {}, S))
         rc = secici.rho_claude(v, k, {}, S)
         self.assertFalse(rc["belirsiz"])
         self.assertNotIn("rho_5s", rc)
@@ -137,7 +136,6 @@ class SeciciUltra(unittest.TestCase):
         k["havuzlar"]["claude_max"]["plan_pencereleri"] = ["5s", "hafta"]
         p = _pens(_v(), k)
         self.assertTrue(p["5s"]["belirsiz"])
-        self.assertIsNone(secici.claude_kalan_u(_v(), k, {}, S))
 
     def test_okunamayan_havuzda_plana_bagli_pencere_eklenmez(self):
         k = O.kota()

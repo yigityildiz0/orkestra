@@ -656,7 +656,8 @@ class KotaOkuma(Temel):
 
 
 class SecimSirasi(Temel):
-    ISTEK_YAZIM = {"sinif": "normal", "alan": "yazim", "alt_alan": "rapor", "veri": "genel", "boyut": "orta"}
+    ISTEK_YAZIM = {"sinif": "normal", "alan": "yazim", "alt_alan": "rapor", "veri": "genel", "boyut": "orta",
+                   "yalniz_havuz": ["claude_max", "claude_api"]}
     ISTEK_KOD = {"sinif": "kod", "alan": "kod", "alt_alan": "gunluk", "veri": "genel", "boyut": "orta"}
 
     def sec(self, v, istek, k=None, durum=None, **ek):

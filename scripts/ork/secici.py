@@ -26,7 +26,7 @@ BOYUT_IB = {"mikro": 0.05, "kucuk": 0.3, "orta": 1.0, "buyuk": 3.0, "cok_buyuk":
 HOST_YOLLARI = {
     "claude-code": {"claude-agent", "claude-api", "codex-exec", "agy-elle", "agy-oto", "bedava-api", "yerel", "elle"},
     "codex": {"codex-exec", "bedava-api", "agy-elle", "agy-oto", "yerel", "elle"},
-    "agy": {"agy-elle", "yerel", "elle"},
+    "agy": {"codex-exec", "bedava-api", "agy-elle", "agy-oto", "yerel", "elle"},
 }
 # seçim durumu -> `ork sec` çıkış kodu (SOR kullanıcı kararı ister, BEKLE deterministik bekleme)
 CIKIS_KODU = {"secildi": 0, "rota": 0, "elle": 0, "onay_gerekli": 4, "sor": 4, "bekle": 5, "ertelendi": 5,
@@ -38,13 +38,11 @@ OTOMATIK_ROTA = {"yerel", "otomatik", "bedava-api"}
 ELLE_ROTA = {"gui-elle", "agy-elle", "elle"}
 ALAN_TAKMA_VARSAYILAN = {"gorsel": "gorsel_uretim"}
 # siniflar.json "secici" bloğu yoksa kullanılan [T] tasarım parametreleri (olc ile ayarlanır)
-VARSAYILAN_AYAR = {"elle_ceza": 1.3, "histerezis": 0.85, "esitlik_bandi": 0.10, "ayni_model_efor_bandi": 0.10,
-                   "kova_adim": 0.05, "ema_alfa": 0.5, "ema_pencere_dk": 30, "bilinmiyor": {"k": 0.5,
-                   "maliyet_carpani": 2}, "f_sinir": [0.3, 1.0], "tempo_t_min": 0.05, "sure_cezasi_dk": 120,
+VARSAYILAN_AYAR = {"histerezis": 0.85, "esitlik_bandi": 0.10, "kova_adim": 0.05, "ema_alfa": 0.5, "ema_pencere_dk": 30,
+                   "bilinmiyor": {"k": 0.5, "maliyet_carpani": 2}, "f_sinir": [0.3, 1.0], "tempo_t_min": 0.05,
                    "tahmin_z_indirimi": 3, "tahmin_yasak_siniflar": ["zor", "kritik"], "halef_z_indirimi": 1,
-                   "esdeger_yaklasik_z_indirimi": 2, "kanit_birikimi_olcut": 2, "token_is_birimi": 60000,
-                   "kapanis_ceza_gun": 30, "kapanis_yasak_gun": 7, "xhigh_kosul_dk": 30, "hafif_isci": 2,
-                   "kanit_birikimi_z": 1.0, "lider_brief_cikis_tok": 1500, "lider_ozet_giris_tok": 3500}
+                   "esdeger_yaklasik_z_indirimi": 2, "token_is_birimi": 60000, "kapanis_yasak_gun": 7, "hafif_isci": 2,
+                   "lider_brief_cikis_tok": 1500, "lider_ozet_giris_tok": 3500}
 # Z kaynağı: ölçüm (aa, olcum, ...) | tahmin (indirimli, zor/kritikte yok) | halef_devralinan (resmî halef, önceki
 # neslin ölçümü bir kez ve az indirimle taşınır; en son sürüm ilkesi gereği zor/kritikte de aday)
 HALEF_Z = "halef_devralinan"
@@ -78,10 +76,8 @@ def aday_etiket(a):
 
 
 def kademe(Q, siniflar):
-    for k, (lo, hi) in (siniflar.get("kademeler") or {}).items():
-        if lo <= Q <= hi:
-            return k
-    return "?"
+    uygun = [(lo, k) for k, (lo, _) in (siniflar.get("kademeler") or {}).items() if lo <= Q]   # 25,5 gibi ara değer boşluğa düşmez
+    return max(uygun)[1] if uygun else "?"
 
 
 def _sinif_sirasi(siniflar):
@@ -585,6 +581,31 @@ def oturum_kararlari(durum, simdi=None):
     return out
 
 
+def kisit_izin(hak, i):
+    """`havuz_alan_kisiti` girdisi bu işe izin veriyor mu: (izin, veri_ret). Giriş biçimleri: `alan` (her veri sınıfı;
+    eski biçim), `alan@genel` (yalnız veri=genel), `sinif:basit` (alan ne olursa olsun bu Q sınıfı), `sinif:basit@genel`.
+    Bu yalnız UYGUNLUKTUR (eligibility): aday olan havuzun seçilmesi alan Z eşiği, maliyet ve tempo sırasıyla yine
+    seçicide verilir. veri_ret: alan/sınıf eşleşti ama veri sınıfı koşulu tutmadı (neden metni için)."""
+    veri_s = i.get("veri") or "genel"
+    ret = None
+    for t in hak:
+        ad, _, v = str(t).partition("@")
+        esles = (i.get("sinif") == ad[6:]) if ad.startswith("sinif:") else (i.get("alan") == ad)
+        if not esles:
+            continue
+        if v and veri_s != v:
+            ret = v
+            continue
+        return True, None
+    return False, ret
+
+
+def kisit_genel_sirada(hak):
+    """Kısıt genel sıraya (tempo ÖNDE/GERİDE) giren girdi içeriyor mu: `sinif:` ya da `@veri` koşullu giriş varsa evet;
+    yalnız düz alan adları (video_analiz, ses) = dar kısıt (plan: KISITLI)."""
+    return any(str(t).startswith("sinif:") or "@" in str(t) for t in hak or [])
+
+
 def agy_kapisi(veri, durum, simdi=None):
     """agy otomatik çağrı kapısı (tasarım 6.2): (açık mı, neden). Açılma: kişisel karar açık + 403 kapanışı yok +
     yalın işçi profili doğrulandı ya da kullanıcı kişisel bağlamı açıkça kabul etti (kişisel kayıt ya da bu oturumdaki
@@ -663,47 +684,6 @@ def _nesil_anahtari(nesil):
     return tuple(int(x) for x in re.findall(r"\d+", str(nesil or ""))) or (-1,)
 
 
-def claude_opus_tasarrufu(E, A_Kq, i, kapi, elenen, q_y=None, delta=None, ek=None, olcut=None):
-    """Claude kotası kıymetli: kalite kümesinin tamamı Claude Opus ise, zor/kritik olmayan işte Opus yerine:
-    (1) bant içindeki (q >= q* - 2δ, D2/sığan çıpa toleransı) Claude dışı aday (ör. Codex Sol; tırmanma penceresi
-    üstündeki `ek` adaylar dahil); (2) yoksa Q'yu karşılayan Sonnet, o da yoksa Haiku. Alan ölçümü varsa (olcut z
-    değil) Sonnet/Haiku da bant içinde olmalı: Claude tasarrufu ölçülmüş kaliteyi delmez (plan 2026-12-13 H1-H3);
-    yalnız Z ölçütünde kullanıcı kuralı (normal işte Sonnet) korunur. Bantta aday yoksa Opus kalır. Opus kapısında,
-    zor/kritik işte ve ultra kipte dokunulmaz."""
-    if not E or i.get("kip") == "ultra" or kapi or i.get("kritik") or i.get("sinif") in ("zor", "kritik"):
-        return E
-    if not all(a.get("aile") == "anthropic" and a.get("rol") == "opus" for a in E):
-        return E
-    q_y = max(a["q"] for a in E) if q_y is None else float(q_y)
-    alt_sinir = q_y - 2 * float(delta or 0)
-    e_id = {a["id"] for a in E}
-    gorulen, havuz = set(e_id), []
-    for a in list(A_Kq) + list(ek or []):
-        if a["id"] not in gorulen and not a.get("elle") and a["z_etkin"] >= i["Q"]:
-            gorulen.add(a["id"])
-            havuz.append(a)
-    bantta = [a for a in havuz if a["q"] >= alt_sinir - 1e-9]
-    dis = [a for a in bantta if a.get("aile") != "anthropic"]
-    if dis:
-        yeni, neden = dis, f"bant içinde (q >= q* - 2δ = {alt_sinir:.1f}) Claude dışı aday var"
-    else:
-        olculu = olcut not in (None, "z")
-        # bilinçli: Z ölçütünde bant tabanı yok, kullanıcı kuralı "normal işte Sonnet" (ClaudeIciOpusTasarrufu; Codex #4)
-        alt =[a for a in (bantta if olculu else havuz) if a.get("aile") == "anthropic"
-               and a.get("rol") in ("sonnet", "haiku") and a.get("efor") != "xhigh"]
-        if not alt:
-            return E
-        sonnet = [a for a in alt if a["rol"] == "sonnet"]       # Sonnet önce (Haiku yalnız Sonnet yoksa)
-        yeni = [max(sonnet or alt, key=lambda a: (a["q"], -a.get("c", 0.0)))]
-        neden = (f"bant içinde (q >= {alt_sinir:.1f}) " if olculu else "Q'yu karşılayan ") + yeni[0]["rol"].capitalize() \
-            + " var"
-    for a in yeni:
-        elenen.pop(a["id"], None)
-    for a in E:
-        elenen.setdefault(a["id"], f"Claude kotası kıymetli: {neden}; Opus yalnız zor/kritik işte")
-    return yeni
-
-
 def en_yeni_surum_suz(adaylar, veri, ele=None):
     """Aynı ailede (sağlayıcı+hat: sol, astra, terra, luna, neon, opus, sonnet, haiku...) erişilebilir en yeni nesil
     varken eski nesil aday olmaz (örn. gpt-6.1-sol, gpt-6.2-sol varken). Eski sürüm yalnız en yenisinin hiçbir
@@ -729,6 +709,12 @@ def en_yeni_surum_suz(adaylar, veri, ele=None):
     return out
 
 
+def _fiyat_katmani(m, i):
+    """Uzun istemde birim fiyatı artan model (Haiku 5.5: 100 bin token üstünde 5 kat)."""
+    k = (m.get("fiyat") or {}).get("katman") or {}
+    return float(k["carpan"]) if k and float(i.get("baglam_gerek") or 0) > float(k["istem_ustu"]) else 1.0
+
+
 def adaylari_uret(i, veri, durum, simdi, proje=None, gevsek=False, filtre=None, yedek_izinli=False):
     """(adaylar, elenen). gevsek=True: kullanıcı/proje zorunluluğu için yumuşak elemeler (Q, efor kuralı, max,
     sınıf dışı) uygulanmaz; sert elemeler (yasak, gizlilik, kip, katalog, soğuma, bitiş) her zaman uygulanır."""
@@ -737,6 +723,10 @@ def adaylari_uret(i, veri, durum, simdi, proje=None, gevsek=False, filtre=None, 
     hostlar = HOST_YOLLARI.get(i["host"], HOST_YOLLARI["claude-code"])
     siki = i["veri"] in SIKI_VERI and not i.get("dis_onay")
     host_aile = host_aileleri(veri, i["host"]) if siki else set()
+    # Kişisel kural gizlilik.saglik_serbest_platformlar: kullanıcının açıkça serbest bıraktığı platforma sağlık verisi gider
+    # (suru.py _gizlilik ile aynı liste; kamu/dış havuz ve sert sır süzgeçleri bundan etkilenmez).
+    saglik_serbest = (set((k.get("gizlilik") or {}).get("saglik_serbest_platformlar") or [])
+                      if i["veri"] == "saglik" else set())
     proje = proje or {}
     pyasak = {str(x).lower() for x in proje.get("yasak", [])}
     pyasak_havuz = set(proje.get("yasak_havuz", []))
@@ -793,10 +783,13 @@ def adaylari_uret(i, veri, durum, simdi, proje=None, gevsek=False, filtre=None, 
                 ele(ad0, "yalnız sürü içinde (tekil_secim=false)")
                 continue
             hak = (k.get("havuz_alan_kisiti") or {}).get(e.get("havuz"))
-            if hak and not gevsek and not i.get("kisit_izni") and i.get("alan") not in hak:
+            if hak and not gevsek and not i.get("kisit_izni"):
                 # kullanıcı kuralı (2026-12-13): örn. agy havuzları yalnız video_analiz+ses; --zorla ve proje zorunluluğu (gevsek) geçer
-                ele(ad0, f"kullanıcı kuralı: {e.get('havuz')} yalnız {','.join(hak)} işinde")
-                continue
+                izin, veri_ret = kisit_izin(hak, i)
+                if not izin:
+                    ele(ad0, f"kullanıcı kuralı: {e.get('havuz')} bu işte yalnız veri={veri_ret} ile aday (veri={i.get('veri')})"
+                        if veri_ret else f"kullanıcı kuralı: {e.get('havuz')} yalnız {','.join(hak)} işinde")
+                    continue
             ys = e.get("yalniz_siniflar")
             if ys and i.get("sinif") not in ys:
                 ele(ad0, f"erişim kuralı: yalnız {','.join(ys)} sınıflarında ({i.get('sinif')} değil)")
@@ -877,7 +870,8 @@ def adaylari_uret(i, veri, durum, simdi, proje=None, gevsek=False, filtre=None, 
                 ele(ad0, f"gizlilik: {hid} dış havuz, veri={i['veri']}")
                 continue
             p_host = veri.platform_host(p, pid)          # host platform ya da aynı sağlayıcıdaki eşi (claude_api)
-            if siki and not _yerel_mi(h, p) and not (p_host == i["host"] and m.get("saglayici") in host_aile):
+            if (siki and pid not in saglik_serbest and not _yerel_mi(h, p)
+                    and not (p_host == i["host"] and m.get("saglayici") in host_aile)):
                 ele(ad0, f"gizlilik: veri={i['veri']} host dışı sağlayıcıya ({m.get('saglayici')}) yalnız "
                          f"kullanıcı onayıyla (--dis-onay)")
                 continue
@@ -962,7 +956,7 @@ def adaylari_uret(i, veri, durum, simdi, proje=None, gevsek=False, filtre=None, 
                 a = {"kimlik": kimlik, "rol": rol, "efor": ef, "yol": yol, "platform": pid, "havuz": hid,
                      "efor_bayragi": bool(e.get("efor_bayragi")), "fiyat": m.get("fiyat") or {},
                      "aile": m.get("saglayici"), "hat": m.get("hat"), "z": z, "z_etkin": z_et,
-                     "z_kaynak": v.get("z_kaynak"), "g": _gorev_usd(m, ef), "g_oran": _efor_oran(m, ef),
+                     "z_kaynak": v.get("z_kaynak"), "g": _gorev_usd(m, ef) * _fiyat_katmani(m, i), "g_oran": _efor_oran(m, ef),
                      "dk": float(v.get("dk") or 0.0), "elle": bool(elle), "kapanis_gun": kg,
                      "sablon": e.get("kimlik_sablon"), "takma": e.get("takma"), "id": ad, "yedek": dur == "yedek"}
                 if e.get("ek_havuzlar"):
@@ -1154,7 +1148,7 @@ def kalite_hesapla(adaylar, alt, veri):
     q* belirleyemez, Opus kapısında sayılmaz; köprü bulunamazsa eski kural (ölçülen varken E'ye girmez). Z köprü değildir."""
     s = veri.siniflar
     for a in adaylar:              # ikinci hesapta önceki turun bayrakları ve referans tabanı taşınmaz
-        for k in ("kopru", "kopru_ref", "olcumsuz", "kanit_z", "q_ham"):
+        for k in ("kopru", "kopru_ref", "olcumsuz", "devralinan"):
             a.pop(k, None)
     carpan = float((s.get("delta") or {}).get("alan_olcumu_yok_carpani", 1.5))
     t = olcut_tanimi(alt, s)
@@ -1173,6 +1167,7 @@ def kalite_hesapla(adaylar, alt, veri):
         p, o = olcum_bul(veri.model(a["kimlik"]) or {}, a["efor"], alt, olcut, anahtar, kaydir, s)
         if p is not None:
             var[a["id"]] = p
+            a["devralinan"] = bool((o or {}).get("devralinan"))
             ornek = ornek or o
     if not var:
         for a in adaylar:
@@ -1221,66 +1216,6 @@ def kalite_hesapla(adaylar, alt, veri):
     for a in eksik:
         a["q"], a["q_kaynak"], a["olcumsuz"] = q_min - d, "alan_olcumu_yok", True
     return olcut, d, bool(eksik)
-
-
-def doygunluk(adaylar, i, veri):
-    """Mekanik/basit sınıfta eşik üstü zekâ ölçülebilir kazanç sayılmaz (tasarım 3.2.2): q = min(q, Q + pay)."""
-    pay = (veri.siniflar.get("doygunluk") or {}).get(i.get("sinif"))
-    if pay is None:
-        return False
-    tavan = float(i["Q"]) + float(pay)
-    for a in adaylar:
-        a.setdefault("q_ham", a["q"])
-        a["q"] = min(a["q"], tavan)
-    return True
-
-
-def kanit_birikimi(E, alt, veri):
-    """Birleşik kanıt (tasarım 3.2.3): E içinde bir aile F, en az iki bağımsız ölçütte (hem F hem en iyi rakip ölçülü)
-    her birinde geride değilse (d_i >= 0) ve z_F = Σ(d_i/δ_i)/√n >= kanit_birikimi_z ise E F'ye daralır. Küçük farkların
-    birikmesi tek başına daraltmaz (0.4δ + 0.4δ -> z 0.57). Köprülü adayın birincil değeri q'sudur."""
-    ay = ayar(veri)
-    gerek = int(ay["kanit_birikimi_olcut"])
-    esik = float(ay.get("kanit_birikimi_z", 1.0))
-    s = veri.siniflar
-    en, delta = {}, {}
-    kaydir = olcut_tanimi(alt, s).get("delta") != "doymus_yayilim"
-    for a in E:
-        m = veri.model(a["kimlik"]) or {}
-        for n_, (olcut, anahtar) in enumerate(olcutler(alt, s, m)):
-            p, o = olcum_bul(m, a["efor"], alt, olcut, anahtar, kaydir if n_ == 0 else True, s)
-            if p is None and n_ == 0 and a.get("kopru"):
-                p = a["q"] + (a["z"] - a["z_etkin"])
-            if p is None:
-                continue
-            test = olcut.split(":", 1)[-1]          # aynı test farklı değerlendiriciden = tek kanıt
-            d = en.setdefault(test, {})
-            d[a["aile"]] = max(d.get(a["aile"], -1e18), p)
-            # birincil ölçütte alt alanın δ'sı, ikincilde ölçütün kendi değerlendiricisinin δ'sı
-            delta.setdefault(test, delta_hesapla(alt if n_ == 0 else None, olcut, s, o) or 1.0)
-    aileler = {a["aile"] for a in E}
-    en_iyi, en_z = None, 0.0
-    for F in sorted(aileler):
-        oranlar, geride = [], False
-        for test, d in en.items():
-            if F not in d or len(d) < 2:
-                continue
-            rakip = max(v for f, v in d.items() if f != F)
-            fark = d[F] - rakip
-            if fark < 0:
-                geride = True
-                break
-            oranlar.append(fark / delta[test])
-        if geride or len(oranlar) < gerek:
-            continue
-        z = sum(oranlar) / math.sqrt(len(oranlar))
-        if z >= esik and z > en_z:
-            en_iyi, en_z = F, z
-    if en_iyi:
-        E_ = [a for a in E if a["aile"] == en_iyi]
-        for a in E_:
-            a["kanit_z"] = round(en_z, 3)
-    return en_iyi
 
 
 # ================================================================== kapasite (bölüm 3.3 F, 3.5, 3.6)
@@ -1462,6 +1397,29 @@ def _sabit_yuk(h, a, i):
     return float(y) * float(fiyat) / 1e6 * n / max(pay, 1.0)
 
 
+def kampanya_carpani(h, simdi):
+    """Havuzun süreli kullanım kampanyası (ör. tatilde kullanım limite yarı sayılır); aralık dışında 1."""
+    k = h.get("kampanya") or {}
+    b, s = zaman_coz(k.get("baslangic")), zaman_coz(k.get("bitis"))
+    return float(k.get("carpan") or 1.0) if b and s and b <= simdi < s else 1.0
+
+
+def _gorev_olcek(h):
+    """Havuzun `gorev_usd_olcek` çarpanı (varsayılan 1: havuz hesabı değişmez). Modelin `gorev_usd` değeri bir
+    benchmark görevinin (AA) maliyetidir; tek atımlık gerçek çağrı bundan küçük olabilir. Havuz kendi kota
+    ölçümünden (olc + kota-gecmis) bir çarpan tanımlarsa YALNIZ iş birimi yolundaki pay (brief/token tahmini
+    yoksa: ib × g) bununla ölçeklenir. Gösterilen/karşılaştırılan maliyet (`c`) ve havuzlar arası sıra değişmez;
+    token yolu (gerçek token × liste fiyatı) zaten gerçek dolardır, çarpan almaz. Geçersiz değer (<=0, >10) 1 sayılır."""
+    x = h.get("gorev_usd_olcek")
+    if isinstance(x, dict):
+        x = x.get("deger")
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return 1.0
+    return v if 0 < v <= 10 else 1.0
+
+
 def kapasite(a, i, veri, kota, durum, simdi, ust, dout, rho_C=None):
     """Adayın havuzunda işi değerlendirir. Dönüş: uygun, katman (seviye), S, pay, paylar, c, rho, neden, engel_saat.
     Seviye (v7.2): 0 bedava/yerel · 1 Claude dışı ÖNDE · 2 Claude dışı GERİDE · 3 ana havuz · 4 kotası okunamayan
@@ -1491,18 +1449,24 @@ def kapasite(a, i, veri, kota, durum, simdi, ust, dout, rho_C=None):
     if kredili and belirsiz:
         return {"uygun": False, "neden": "kredili havuz bakiyesi okunamadı (anahtar/ağ/bakiye); seçilmez"}
     carp = float(ay["bilinmiyor"]["maliyet_carpani"]) if belirsiz else 1.0
+    carp *= kampanya_carpani(h, simdi)
     gc = h.get("gorsel_tur_carpani") if i["alan"] == "gorsel_uretim" else None
     gc = (sum(gc) / len(gc) if isinstance(gc, list) and gc else float(gc or 1.0))
     c_sabit = _sabit_yuk(h, a, i)
     tok = i.get("tok_tahmin")
     if tok and i.get("tok_kaynak") == "brief":
         tok = (tok[0], tok[1] * float(a.get("g_oran") or 1.0))      # efor: düşünme token'ı (bkz. _efor_oran)
+    c_pay = None                       # kota payı için maliyet (yalnız iş birimi yolunda c_usd'den farklı olabilir)
     if tok and (a.get("fiyat") or {}).get("girdi") is not None:
         f_ = a["fiyat"]
         c_usd = (tok[0] * float(f_.get("girdi") or 0) + tok[1] * float(f_.get("cikti") or 0)) / 1e6 * _s_p(h, a) \
             * carp + c_sabit
     else:
         c_usd = i["ib"] * a["g"] * _s_p(h, a) * carp * gc + c_sabit
+        if _gorev_olcek(h) != 1.0:
+            c_pay = i["ib"] * a["g"] * _s_p(h, a) * carp * gc * _gorev_olcek(h) + c_sabit
+    if c_pay is None:
+        c_pay = c_usd
     c_tok = (float(tok[0] + tok[1]) if tok else i["ib"] * float(ay["token_is_birimi"])) * carp
     karar = [w for w in veri.karar_pencereleri(hid) if w in pens] or \
         [max([w for w in pens if not pens[w].get("kesif")] or list(pens), key=lambda w: pens[w]["T_dk"] or 0)]
@@ -1539,7 +1503,7 @@ def kapasite(a, i, veri, kota, durum, simdi, ust, dout, rho_C=None):
             oran = (x["T_dk"] / pens[ow]["T_dk"]) if (x["T_dk"] and pens[ow]["T_dk"]) else 1 / 6
             K, kk = Kk * max(oran, 1 / 6.0), "turetilmis"
         Kler[w] = kk
-        c = c_tok if birim == "token" else c_usd
+        c = c_tok if birim == "token" else c_pay
         pay = c / K
         sure = i.get("sure_dk")
         if sure and x["t_dk"] is not None and x["T_dk"] and sure > x["t_dk"]:
@@ -1591,8 +1555,10 @@ def kapasite(a, i, veri, kota, durum, simdi, ust, dout, rho_C=None):
     if bedava:
         katman = 0
     elif kredili:
-        # sonlu kredi: Claude, Codex ve agy (abonelik) önce; kredili havuz yalnız onlar sığmazsa ya da yetmezse
-        katman = KREDI_KATMAN
+        # sonlu kredi varsayılan olarak aboneliklerden sonra (katman 3.5); havuz açıkça alt_ajan_katman tanımladıysa
+        # (ör. günlük sıfırlanan yüksek kotalı dar kapsam alt ajan havuzu) sır/sağlık dışı izinli sınıflarda öne geçer
+        ak = _alt_ajan_kapsam(h, i)
+        katman = ak if ak is not None else KREDI_KATMAN
     elif ana:
         # ana havuz okunamıyorsa taban korunduğu kanıtlanamaz: rezerv açık olsa da (üstün/kritik iş) katman 4 +
         # "önce kota oku" (seçilirse SOR T0); rezervine giren eşit kalite işi otomatik aday değil (SOR T2)
@@ -1618,7 +1584,7 @@ def kapasite(a, i, veri, kota, durum, simdi, ust, dout, rho_C=None):
         return zr["ret"]
     sigar_n.extend(zr["sigar"])
     notlar.extend(zr["notlar"])
-    return {"uygun": True, "katman": katman, "S": S, "pay": pay_k, "paylar": paylar, "c": c_usd, "c_sabit": c_sabit,
+    return {"uygun": True, "katman": katman, "S": S, "m": m, "pay": pay_k, "paylar": paylar, "c": c_usd, "c_sabit": c_sabit,
             "rho": rho, "onde": onde, "belirsiz": belirsiz or zr["belirsiz"], "rezervden": rezervden,
             "rezerv_acik": acik, "notlar": notlar, "karar": karar, "K_kaynak": Kler, "taban_delindi": delme,
             "ek_paylar": zr["paylar"], "zincir": zr["zincir"],
@@ -1831,11 +1797,29 @@ def _sabit_sira(a, veri):
     return len(sira)
 
 
-def havuz_sira(a, veri):
-    """Seviye içi havuz sırası (tasarım 3.3): bedava/yerel 0, faz.dis_sira içindeki indeks + 1, ana havuz en son."""
+def _alt_ajan_kapsam(h, i):
+    """Kapsam-içi alt ajan havuzunun özel katman değerini döndürür (sır/sağlık ve sınıf dışıysa None)."""
+    if not h or i is None or h.get("alt_ajan_katman") is None:
+        return None
+    alt_sinif = set(h.get("alt_ajan_siniflar") or ())
+    if (alt_sinif and i.get("sinif") not in alt_sinif) or i.get("veri") in SIKI_VERI:
+        return None
+    try:
+        return float(h["alt_ajan_katman"])
+    except (TypeError, ValueError):
+        return None
+
+
+def _alt_ajan_katman_sifir(h, i):
+    """Katman 0 tanımlı dış alt ajan havuzu kapsam içi ve sır/sağlık dışıysa True."""
+    return _alt_ajan_kapsam(h, i) == 0.0
+
+
+def havuz_sira(a, veri, i=None):
+    """Seviye içi havuz sırası (tasarım 3.3): bedava/yerel ya da katman-0 alt ajan 0, faz.dis_sira + 1, ana 99."""
     h = veri.havuz(a["havuz"])
     p = veri.platformlar.get(a["platform"], {})
-    if h.get("bedava") or p.get("ucret") in ("bedava", "yerel"):
+    if h.get("bedava") or p.get("ucret") in ("bedava", "yerel") or _alt_ajan_katman_sifir(h, i):
         return 0
     if a["havuz"] in veri.ana_havuzlar():
         return 99
@@ -1843,69 +1827,73 @@ def havuz_sira(a, veri):
     return (ds.index(a["havuz"]) + 1) if a["havuz"] in ds else len(ds) + 1
 
 
-def _fazla_zeka(a, Q, siniflar):
-    fz = siniflar.get("fazla_zeka") or {}
-    pay, gen, tav = float(fz.get("pay", 8)), float(fz.get("genislik", 12)), float(fz.get("tavan", 1.3))
-    return 1.0 + (tav - 1.0) * _clamp((a["z"] - Q - pay) / gen, 0.0, 1.0)
+# ================================================================== beklenen maliyet (2026-12-21)
+BM_VARSAYILAN = {"p0": 0.25, "yari_z": 5.0, "kitlik": [0.1, 8.0], "ana_agirlik": 0.8, "dis_kanit": 0.5, "ciddi": 2.0,
+                 "hata_usd": {"mekanik": 0.5, "basit": 1, "arastirma": 4, "normal": 4, "kod": 8, "zor": 16, "kritik": 40},
+                 "kip": {"hafif": 0, "normal": 1, "ultra": 10}}
 
 
-def _tek_varyant(adaylar, delta):
-    """Aynı modelin (aynı platform) eforları q bakımından ölçütün gürültü bandı (δ) içindeyse en ucuz efor. Bant
-    ölçeğe bağlı değildir (göreli %10 Elo ölçeğinde ~140 puan olurdu)."""
-    grup = {}
-    for a in adaylar:
-        grup.setdefault((a["kimlik"], a["platform"]), []).append(a)
-    out = []
-    for g in grup.values():
-        qmax = max(x["q"] for x in g)
-        yakin = [x for x in g if x["q"] >= qmax - float(delta)]
-        out.append(min(yakin, key=lambda x: (x["c_cap"], efor_sira(x["efor"]))))
-    return out
+def _bm_z(a, tepe, delta, olcut):
+    """z*: adayın bu alandaki etkin zekâsı. Alan ölçümü varsa genel zekâ ile ölçümün Z karşılığının ortalaması (δ ≈ 2 Z);
+    önceki nesilden devralınan ölçüm adayı yukarı çeker, aşağı çekmez."""
+    z = float(a["z_etkin"])
+    if olcut == "z" or a.get("olcumsuz") or tepe is None or a.get("q_kaynak") in (None, "z", "alan_olcumu_yok"):
+        return z
+    karma = (z + float(tepe["z_etkin"]) + 2.0 * (a["q"] - tepe["q"]) / float(delta or 1)) / 2
+    return max(z, karma) if a.get("devralinan") else karma
 
 
-def sirala(adaylar, veri, Q, durum, anahtar, dout):
-    """Anahtar (tasarım 3.3): (seviye, havuz_sira, P, -q, dk, sabit_sira, id). Eşitlik bandı ve histerezis yalnız
-    aynı (seviye, havuz_sira) içinde: dış havuz sırası (bedava -> agy -> Codex -> Claude) P ile bozulmaz."""
+def kitlik_fiyati(a, veri, durum, bm):
+    """λ: havuzun kıtlık fiyatı = 1 / (tempo ağırlığı × iş sonrası tempo). Sıfırlamaya kadar yetecek (yanacak) kota ucuz,
+    temposu geride kalan kota pahalıdır; ağırlık ana havuzu (Claude) pahalı, dış havuzları ucuz tutar
+    (ana_agirlik, faz.tempo_agirlik)."""
+    alt, ust = (float(x) for x in bm["kitlik"])
+    w = float(bm["ana_agirlik"]) if a["havuz"] in veri.ana_havuzlar() else float(tempo_agirligi(veri.faz(), durum, a["havuz"]) or 1.0)
+    m = float(a.get("m") or 0.0)
+    rho = float(a.get("rho") if a.get("rho") is not None else 1.0) * (max(0.0, 1 - float(a.get("pay") or 0) / m) if m > 0 else 0.0)
+    return _clamp(1.0 / (w * rho), alt, ust) if rho > 0 else ust
+
+
+def sirala(adaylar, veri, i, delta, olcut=None, durum=None):
+    """Tek kural: BM = λ·c + L·p en küçük olan seçilir. c görev başı maliyet, L hatalı çıktının bedeli (sınıf, kip, dış
+    kanıt), p = p0·2^(-(z* - Q)/yari_z) yetersiz çıktı olasılığı. Efor tavanı, yükseltme eşiği, "Opus yalnız zor işte" ve
+    limit koruma ayrı kural değildir; hepsi bu dengeden çıkar. Önce sıra grubu: bedava/kapsam-içi alt ajan havuzu 0,
+    abonelikler 1, kredi 2, kotası okunamayan 3, kendi rezervinden 4; elle yol her zaman sonda."""
     if not adaylar:
         return []
-    ay = ayar(veri)
+    bm = _birlestir(BM_VARSAYILAN, veri.siniflar.get("beklenen_maliyet"))
+    L = float(bm["hata_usd"].get(i.get("sinif"), 4)) * float(i.get("ib") or 1) * float(bm["kip"].get(i.get("kip") or "normal", 1))
+    if i.get("dogrulayici_var") or i.get("dis_kanit"):
+        L *= float(bm["dis_kanit"])
+    if i.get("ciddi"):
+        L *= float(bm["ciddi"])
+    olculu = [a for a in adaylar if not a.get("olcumsuz")]
+    tepe = max(olculu, key=lambda a: (a["q"], a["z_etkin"])) if olculu else None
     tek_yol = all(a.get("elle") for a in adaylar)
+    alt_ajan_once = i.get("kip") != "ultra" and not i.get("ciddi")
     for a in adaylar:
-        a["havuz_sira"] = havuz_sira(a, veri)
+        a["havuz_sira"] = havuz_sira(a, veri, i)
+        a["lam"] = 0.0 if a["havuz_sira"] == 0 else kitlik_fiyati(a, veri, durum, bm)
+    ana_lam = min((a["lam"] for a in adaylar if a["havuz"] in veri.ana_havuzlar()), default=1.0)
     for a in adaylar:
-        ceza_elle = float(ay["elle_ceza"]) if (a.get("elle") and not tek_yol) else 1.0
-        kg = a.get("kapanis_gun")
-        ceza_kap = 2.0 if (kg is not None and kg <= ay["kapanis_ceza_gun"]) else 1.0
-        S = a["S"] if math.isfinite(a["S"]) else 1e9
-        # maliyet önce: aynı seviye/havuzdaki daha az zeki rakiplerinin hepsinden ucuz (ya da eşit) aday fazla zekâ
-        # cezası almaz (daha zeki ama görev başı daha ucuz model cezalandırılmaz)
-        rakip = [b for b in adaylar if b is not a and b["katman"] == a["katman"]
-                 and b["havuz_sira"] == a["havuz_sira"] and b["z"] < a["z"]]
-        muaf = bool(rakip) and all(a.get("c_cap", 0.0) <= b.get("c_cap", 0.0) + 1e-12 for b in rakip)
-        fz = 1.0 if muaf else _fazla_zeka(a, Q, veri.siniflar)
-        a["P"] = S * fz * (1 + a["dk"] / float(ay["sure_cezasi_dk"])) * ceza_elle * ceza_kap
-        a["_elle_sira"] = 1 if (a.get("elle") and not tek_yol) else 0
-    # elle yol otomatik yolun önüne geçmez (elle yol yalnız ELLE ÖNERİ olarak ya da tek yol iken seçim olur)
-    sira = sorted(adaylar, key=lambda a: (a["_elle_sira"], a["katman"], a["havuz_sira"], a["P"], -a["q"], a["dk"],
+        if a["yol"] == CLAUDE_API_YOLU:          # aboneliğe dahil kredi: bitene kadar abonelikten önce harcanır
+            a["lam"] = min(a["lam"], 0.99 * ana_lam)
+        a["z_son"] = _bm_z(a, tepe, delta, olcut or "z")
+        a["p_hata"] = min(0.9, float(bm["p0"]) * 2 ** (-(a["z_son"] - float(i["Q"])) / float(bm["yari_z"])))
+        a["P"] = a["lam"] * float(a.get("c_cap", a.get("c")) or 0.0) + L * a["p_hata"]
+        k = a.get("katman")
+        a["_grup"] = 0 if a["havuz_sira"] == 0 and alt_ajan_once else \
+            2 if k == KREDI_KATMAN and _kredili_mi(a, veri) else {4: 3, 5: 4}.get(k, 1)
+    return sorted(adaylar, key=lambda a: (bool(a.get("elle")) and not tek_yol, a["_grup"], round(a["P"], 6), -a["q"], a["dk"],
                                           _sabit_sira(a, veri), a["id"]))
-    en = sira[0]
-    esit = float(ay["esitlik_bandi"])
-    # eşitlik bandı: aynı seviye ve havuz sırasında P bant içinde -> yüksek q > düşük gecikme > sabit sıra
-    bant = [a for a in sira if a["katman"] == en["katman"] and a["havuz_sira"] == en["havuz_sira"]
-            and a["_elle_sira"] == en["_elle_sira"] and a["P"] <= en["P"] * (1 + esit) + 1e-12]
-    bant.sort(key=lambda a: (-round(a["q"], 6), a["dk"], _sabit_sira(a, veri), a["P"], a["id"]))
-    sira = bant + [a for a in sira if a not in bant]
-    # histerezis: önceki seçim aynı seviye/havuz sırasında ve yeni aday belirgin ucuz değilse korunur
-    onceki = ((durum or {}).get("son_secim") or {}).get(anahtar)
-    if onceki:
-        eski = next((a for a in sira if a["id"] == onceki), None)
-        if eski and eski is not sira[0] and eski["katman"] == sira[0]["katman"] \
-                and eski["havuz_sira"] == sira[0]["havuz_sira"] \
-                and not (sira[0]["P"] < float(ay["histerezis"]) * eski["P"]):
-            sira.remove(eski)
-            sira.insert(0, eski)
-            eski["histerezis"] = True
-    return sira
+
+
+def _kredili_mi(a, veri):
+    return (veri.platformlar.get(a["platform"]) or {}).get("ucret") == "kredi" and not veri.havuz(a["havuz"]).get("bedava")
+
+
+def _birlestir(varsayilan, ek):
+    return {k: ({**v, **((ek or {}).get(k) or {})} if isinstance(v, dict) else (ek or {}).get(k, v)) for k, v in varsayilan.items()}
 
 
 # ================================================================== çağrı ve gerekçe
@@ -1936,6 +1924,13 @@ def cagri_uret(a, veri, i, ek=None):
                 dolu = dolu.replace("{" + k + "}", str(v))
         c["komut"] = dolu                  # kalan {..} alanları (ikili ork.py'de; brief/çıktı dosyası lider doldurur)
         c["bos_alanlar"] = sorted(set(re.findall(r"\{(\w+)\}", dolu)))
+    if a.get("yol") == "agy-oto" and "web_arama" in (olcut_tanimi(i.get("alt_alan"), veri.siniflar)
+                                                      .get("gerekli_yetenek") or []):
+        # agy başsız web araması yalnız accept-edits kipinde çalışır; plan öğesinde web_arama yoksa kip plan olur ve
+        # araç sessizce reddedilir (suru._web_kosulu eksik alanı live ile tamamlar; elle çağrıda da kip bu olmalı)
+        c["web_arama"] = "live"
+        c["kip_notu"] = ("web alt alanı: agy çağrısı --mode accept-edits ile, plan öğesine web_arama:live eklenerek "
+                         "çalışır (plan kipinde web araması sessizce reddedilir); brife yalnız search_web, dosya yazma yok")
     if a.get("yol") == CLAUDE_API_YOLU:
         c.update(_abonelik_yedegi(a, veri))
     if a.get("elle"):
@@ -2020,7 +2015,7 @@ def _ozet(a):
         return None
     anahtarlar = ("id", "kimlik", "rol", "efor", "yol", "platform", "havuz", "aile", "hat", "z", "z_etkin", "q", "katman",
                   "P", "pay", "paylar", "c", "c_sabit", "rho", "onde", "elle", "rezervden", "rezerv_acik", "belirsiz",
-                  "histerezis", "notlar", "q_kaynak", "havuz_sira", "taban_delindi", "ek_havuzlar", "zincir",
+                  "lam", "p_hata", "z_son", "notlar", "q_kaynak", "havuz_sira", "taban_delindi", "ek_havuzlar", "zincir",
                   "ek_paylar")
     return {k: a.get(k) for k in anahtarlar if k in a}
 
@@ -2149,97 +2144,14 @@ def sec(istek, veri, kota=None, durum=None, simdi=None, _ic=False):
     r = _on_gecit(i, veri, kota, durum, simdi, proje, dout, uyarilar)
     if r:
         return r
-    r = _normal_maliyet(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic)
+    r = _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic)
     if _ic:
         return r
     r = _once_sor_onerisi(r, i, veri, kota, durum, simdi, proje, dout, uyarilar)
     return _kisit_istisna_onerisi(r, i, veri, kota, durum, simdi, proje, dout, uyarilar)
 
 
-# ================================================================== maliyet önce (2026-11-20)
-def _maliyet(a, veri):
-    """Görev başı maliyet (USD-e, token verimi dahil: gorev_usd x havuz çarpanı); bedava/yerel havuzda 0 (marjinal
-    maliyet yok). Havuzlar arası karşılaştırma için."""
-    if havuz_sira(a, veri) == 0:
-        return 0.0
-    return float(a["g"]) * _s_p(veri.havuz(a["havuz"]), a)
-
-
-def _cipa_fizibil(uyg, A_Kq, E, aile_sinir, i, veri, kota, durum, simdi, ust, dout, elenen, engeller, delta, q_y,
-                  uyarilar):
-    """Kalite kümesinin tepesi (q*) sığmıyorsa küme, sığan en iyi adaya göre yeniden çıpalanır: q* - δ altında kalmış
-    ama sığan en iyi adayın δ bandındaki adaylar eklenir (aynı aile/kanıt sınırıyla). D2 ile aynı tolerans: eklenen
-    hiçbir aday q* - 2δ altında olamaz (plan 2026-12-13 H2: çıpa bandı delinmez)."""
-    oto = [a for a in uyg if not a.get("elle") and a.get("katman", 9) < 4]
-    if not oto:
-        return uyg                               # hiç sığan yok: D1/D2 düşüşü işler
-    q_fit = max(a["q"] for a in oto)
-    if q_fit >= q_y - 1e-9:
-        return uyg
-    e_id = {a["id"] for a in E}
-    taban = max(q_fit - delta, q_y - 2 * delta)
-    ek = [a for a in A_Kq if a["id"] not in e_id and not a.get("elle") and a["q"] >= taban - 1e-9
-          and (aile_sinir is None or a["aile"] in aile_sinir)]
-    ek = [a for a in _kapasiteli(ek, i, veri, kota, durum, simdi, ust, dout, {}, engeller)
-          if a.get("katman") != SOR_KATMAN and a.get("katman", 9) < 4]
-    if not ek:
-        return uyg
-    for a in ek:
-        elenen.pop(a["id"], None)
-        E.append(a)
-    uyarilar.append(f"SIĞAN ÇIPA: q* {q_y:.1f} sığmıyor; sığan en iyi q {q_fit:.1f} - δ bandındaki "
-                    f"{len(ek)} aday kümeye alındı (taban q* - 2δ = {q_y - 2 * delta:.1f})")
-    return uyg + ek
-
-
-def _maliyet_baskin_disi(adaylar, A_K, veri, marj):
-    """A_K tırmanma penceresinin dışında kalan ama penceredeki en az bir adaydan hem zekâda (z_etkin) eşit/üstün hem
-    görev başı `marj` kadar ucuz olan adaylar: daha zeki ve daha ucuz model "fazla zekâ" diye dışarıda bırakılmaz."""
-    ic = {a["id"] for a in A_K}
-    return [a for a in adaylar if a["id"] not in ic and any(
-        a["z_etkin"] >= b["z_etkin"] and _maliyet(a, veri) <= _maliyet(b, veri) * (1 - marj) for b in A_K)]
-
-
-def _normal_maliyet(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic):
-    """İki geçiş: r0 = klasik pencere; r1 = maliyet-baskın dış adaylar + sığan adaylara çıpalı kalite kümesi.
-    Maliyet koruması: r1 yalnız görev başı en çok r0 kadar maliyetle (ve Claude'a r0'dan önce düşmeden) seçerse ya da
-    r0 seçemeyip yalnız kapasite (T5) / bekle yüzünden durmuşsa kabul edilir; deterministik. ultra kipi tek geçiş."""
-    if i["kip"] == "ultra" or not _maliyet_ayari(veri).get("acik", True):
-        return _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic)
-    import copy as _cp
-    marj = float(_maliyet_ayari(veri).get("marj", 0.10))
-    i0, i1 = dict(i), dict(i, _maliyet_baskin=True, _mb_marj=marj)
-    r0 = _normal(i0, veri, kota, durum, simdi, proje, _cp.deepcopy(dout), list(uyarilar), anahtar, _ic)
-    r1 = _normal(i1, veri, kota, durum, simdi, proje, _cp.deepcopy(dout), list(uyarilar), anahtar, _ic)
-    s0, s1 = r0.get("secim"), r1.get("secim")
-    ana = veri.ana_havuzlar()
-
-    def _c(s):                                   # bedava/yerel havuzda marjinal maliyet 0
-        return 0.0 if havuz_sira(s, veri) == 0 else float(s.get("c") or 0)
-    if s1 and s0:
-        iyi = (_c(s1) <= _c(s0) + 1e-9 and not (s1.get("havuz") in ana and s0.get("havuz") not in ana))
-    elif s1:
-        iyi = r0.get("durum") == "bekle" or (r0.get("durum") == "sor" and r0.get("tetik") in (None, "T5", "T1"))
-    else:
-        iyi = False
-    r = r1 if iyi else r0
-    i.update({k: v for k, v in (i1 if iyi else i0).items() if k not in ("_maliyet_baskin", "_mb_marj")})
-    if r is r1 and s0 and s1 and s1.get("id") != s0.get("id") and _c(s1) < _c(s0) - 1e-9:
-        r["uyarilar"].append(f"MALİYET ÖNCE: {s1.get('rol')}@{s1.get('efor')} ({s1.get('havuz')}) görev başı "
-                             f"≈{float(s1.get('c') or 0):.2f} USD-e; pencere/çıpa ile seçilecek "
-                             f"{s0.get('rol')}@{s0.get('efor')} ≈{float(s0.get('c') or 0):.2f} USD-e idi")
-    dout.clear()
-    dout.update(r["durum_guncel"])
-    r["durum_guncel"] = dout
-    uyarilar[:] = r["uyarilar"]
-    r["uyarilar"] = uyarilar
-    return r
-
-
-def _maliyet_ayari(veri):
-    return veri.siniflar.get("maliyet_once") or {}
-
-
+# ================================================================== SOR T7/T8
 ONCE_SOR_KABUL, ONCE_SOR_RET = "once_sor_kabul", "once_sor_ret"
 
 
@@ -2263,7 +2175,6 @@ def _once_sor_onerisi(r, i, veri, kota, durum, simdi, proje, dout, uyarilar):
     if not os_tum:
         return r
     olcut, delta, _e = kalite_hesapla(A, i.get("alt_alan"), veri)
-    doygunluk(A, i, veri)
     oto = [a for a in A if not veri.once_sor_mi(a["kimlik"])[0] and not a.get("olcumsuz")]
     os_kap = _kapasiteli(sorted(os_tum, key=lambda a: (efor_sira(a["efor"]), a["id"])), i2, veri, kota, durum, simdi,
                          None, copy.deepcopy(dout), {}, [])
@@ -2277,8 +2188,8 @@ def _once_sor_onerisi(r, i, veri, kota, durum, simdi, proje, dout, uyarilar):
     uygun = [a for a in olculu if q_oto is None or a["q"] - q_oto >= esik]
     tetik = "kalite" if uygun else None
     if not uygun and kosul.get("ucuz_esdeger", True):
-        # Tetik 2 (kazanır): hat serbest olsaydı normal seçim (maliyet önce, havuz sırası, kapasite dahil) onu seçerdi.
-        r2 = _normal_maliyet(dict(i2), veri, kota, durum, simdi, proje, copy.deepcopy(dout), [], i.get("_anahtar"),
+        # Tetik 2 (kazanır): hat serbest olsaydı normal seçim (beklenen maliyet, kapasite dahil) onu seçerdi.
+        r2 = _normal(dict(i2), veri, kota, durum, simdi, proje, copy.deepcopy(dout), [], i.get("_anahtar"),
                              True)
         s2 = r2.get("secim")
         if s2 and veri.once_sor_mi(s2["kimlik"])[0]:
@@ -2286,8 +2197,8 @@ def _once_sor_onerisi(r, i, veri, kota, durum, simdi, proje, dout, uyarilar):
         tetik = "kazanir" if uygun else None
     if not uygun and kosul.get("ucuz_esdeger", True) and (not sec_o or sec_o.get("havuz") in veri.ana_havuzlar()):
         # Tetik 3 (ölçümsüz alan): ölçüm olmadığından otomatik kümeye giremeyen önce-sor adayı AA Z'de eşit/üstün ve
-        # görev başı en az maliyet_once.marj kadar ucuz; iş aksi hâlde Claude'a düşüyor ya da hiç seçilemiyor.
-        marj = float(_maliyet_ayari(veri).get("marj", 0.10))
+        # görev başı en az %10 ucuz; iş aksi hâlde Claude'a düşüyor ya da hiç seçilemiyor.
+        marj = 0.10
         z_s = float(sec_o.get("z_etkin") or sec_o.get("z") or 0) if sec_o else float(i["Q"])
         c_s0 = float(sec_o.get("c") or 0) if sec_o else None
         uygun = [a for a in os_kap if (a.get("olcumsuz") or a.get("kopru")) and a["z_etkin"] >= z_s
@@ -2345,7 +2256,7 @@ def _kisit_istisna_onerisi(r, i, veri, kota, durum, simdi, proje, dout, uyarilar
     for bayrak in ({"aile_izni": True}, {"kisit_izni": True}):
         if "aile_izni" in bayrak and not aa:
             continue
-        r2 = _normal_maliyet(dict(i, **bayrak), veri, kota, durum, simdi, proje, copy.deepcopy(dout), [],
+        r2 = _normal(dict(i, **bayrak), veri, kota, durum, simdi, proje, copy.deepcopy(dout), [],
                              i.get("_anahtar"), True)
         a = r2.get("secim")
         if r2.get("durum") != "secildi" or not a or any(a["id"] == b["id"] for b in adaylar):
@@ -2643,66 +2554,30 @@ def _on_isleme_rotasi(i, veri):
     return None
 
 
-def _efor_verim_suz(A, i, veri, ay, delta, elenen):
-    """siniflar.json efor_genel.xhigh_kosulu ve azalan_getiri_katsayilari.verimli_tavan uygulanır: üst efor ancak
-    (a) ultra kipi, (b) uzun iş (uzun_otonom sinyali ya da sure_dk >= xhigh_kosul_dk), (c) alt alan kuralı o eforu
-    taban olarak istiyorsa, (d) aynı modelin sınır altı eforu Q'yu karşılamıyorsa (A'da yoksa) ya da (e) ölçülmüş
-    kazanç δ'yı aşıyorsa kalır. Alt alan kuralında açık tavan varsa verimli_tavan yerine o geçer."""
-    if i["kip"] == "ultra":
+def _max_suz(A, i, veri, delta, elenen):
+    """Kullanıcı kararı (2026-11-20, f): max efor yalnız ultra kipinde, --zorla ile, modelin Q'yu karşılayan tek eforuysa
+    ya da efor başına DOĞRUDAN ölçülmüş kazancı hem kendi alt eforuna hem max olmayan en iyi adaya göre δ'yı aşınca kalır."""
+    dis = [b for b in A if b["efor"] != "max"]
+    if i["kip"] == "ultra" or not dis:
         return A
-    s = veri.siniflar
-    vt = (s.get("azalan_getiri_katsayilari") or {}).get("verimli_tavan") or {}
-    uzun = "uzun_otonom" in (i.get("sinyaller") or []) or float(i.get("sure_dk") or 0) >= float(ay["xhigh_kosul_dk"])
-    ekk = s.get("efor_kurallari") or {}
-    alt_k = ekk.get(i.get("alt_alan") or "") if isinstance(ekk.get(i.get("alt_alan") or ""), dict) else {}
-    out = []
+    en_iyi, out = max(dis, key=lambda b: b["q"]), []
     for a in A:
-        if a["efor"] == "max":
-            # karar f (2026-11-20): max yasak değil; ultra kipi, --zorla ya da aynı modelin bir alt eforuna göre ÖLÇÜLMÜŞ
-            # kazanç δ'yı aşınca kalır. Alt efor Q'yu karşılamıyorsa (A'da yoksa) max tek yol olarak kalır.
-            alt_ad = [b for b in A if b["kimlik"] == a["kimlik"] and b["platform"] == a["platform"]
-                      and efor_sira(b["efor"]) < efor_sira("max")]
-            if not alt_ad:
-                out.append(a)
-                continue
-            en_alt = max(alt_ad, key=lambda b: b["q"])
-            olculu = a.get("q_kaynak") not in ("z", "alan_olcumu_yok") and en_alt.get("q_kaynak") == a.get("q_kaynak")
-            if olculu:                       # kazanç efor başına DOĞRUDAN ölçümden (Z eğimiyle kaydırma sayılmaz)
-                m_ = veri.model(a["kimlik"]) or {}
-                anahtar = dict(olcutler(i.get("alt_alan"), s, m_)).get(a["q_kaynak"])
-                pa, _ = olcum_bul(m_, "max", i.get("alt_alan"), a["q_kaynak"], anahtar, False, s)
-                pb, _ = olcum_bul(m_, en_alt["efor"], i.get("alt_alan"), a["q_kaynak"], anahtar, False, s)
-                olculu = pa is not None and pb is not None and pa - pb > delta
-            # kazanç hem kendi alt eforuna hem max olmayan en iyi adaya göre δ'yı aşmalı: max kalite çıtasını
-            # gürültü bandında yükseltip daha ucuz yeterli adayı kümeden atmasın
-            dis = [b for b in A if b["efor"] != "max"]
-            en_iyi = max(dis, key=lambda b: b["q"]) if dis else en_alt
-            if olculu and a["q"] - en_alt["q"] > delta and a["q"] - en_iyi["q"] > delta:
-                out.append(a)
-            else:
-                elenen.setdefault(a["id"], f"max efor: ölçülmüş kazanç δ'yı aşmıyor ({en_alt['efor']} ya da "
-                                           f"{en_iyi['id']} yeterli; ultra kipi ya da --zorla ile açılır)")
-            continue
-        ka = alt_k.get(a.get("rol")) or alt_k.get("_tumu") or {}
-        sinir = None if ka.get("tavan") else vt.get(a.get("rol"))
-        if not uzun and efor_sira(ka.get("taban") or "none") < efor_sira("xhigh"):
-            sinir = "high" if sinir is None or efor_sira(sinir) > efor_sira("high") else sinir
-        if sinir is None or efor_sira(a["efor"]) <= efor_sira(sinir):
+        alt = [b for b in dis if b["kimlik"] == a["kimlik"] and b["platform"] == a["platform"]]
+        if a["efor"] != "max" or not alt:
             out.append(a)
             continue
-        alt_ad = [b for b in A if b["kimlik"] == a["kimlik"] and b["platform"] == a["platform"]
-                  and efor_sira(b["efor"]) <= efor_sira(sinir)]
-        if not alt_ad:
-            out.append(a)                    # Q'yu yalnız bu efor karşılıyor
-            continue
-        en_alt = max(alt_ad, key=lambda b: b["q"])
-        olculu = a.get("q_kaynak") not in ("z", "alan_olcumu_yok") and en_alt.get("q_kaynak") == a.get("q_kaynak")
-        if olculu and a["q"] - en_alt["q"] > delta:
-            out.append(a)                    # ölçülmüş kazanç gürültü bandını aşıyor
-            continue
-        elenen.setdefault(a["id"], f"efor verimi: {a['efor']} koşulu yok (uzun iş/ultra/ölçülmüş kazanç); "
-                                   f"{en_alt['efor']} yeterli")
-    return out or A
+        en_alt, m_, kaynak = max(alt, key=lambda b: b["q"]), veri.model(a["kimlik"]) or {}, a.get("q_kaynak")
+        olculu = kaynak not in ("z", "alan_olcumu_yok") and en_alt.get("q_kaynak") == kaynak
+        if olculu:
+            anahtar = dict(olcutler(i.get("alt_alan"), veri.siniflar, m_)).get(kaynak)
+            pa, pb = (olcum_bul(m_, e, i.get("alt_alan"), kaynak, anahtar, False, veri.siniflar)[0] for e in ("max", en_alt["efor"]))
+            olculu = pa is not None and pb is not None and pa - pb > delta
+        if olculu and a["q"] - max(en_alt["q"], en_iyi["q"]) > delta:
+            out.append(a)
+        else:
+            elenen.setdefault(a["id"], f"max efor: ölçülmüş kazanç δ'yı aşmıyor ({en_alt['efor']} ya da {en_iyi['id']} "
+                                       f"yeterli; ultra kipi ya da --zorla ile açılır)")
+    return out
 
 
 def _isci_dagit(sec_a, oto, n):
@@ -3207,8 +3082,8 @@ def _sor_ya_da_bekle(i, veri, kota, durum, simdi, dout, uyarilar, elenen, engell
         r = _sor_taban(i, veri, kota, durum, simdi, dout, uyarilar, elenen, [a0] + [a for a in engel if a is not a0],
                        ctx, f"Bu iş ({i['alan']}/{i.get('alt_alan') or '-'}) {neden} ama Claude "
                             f"{r0.get('engel_tur')} engelinde", ek_secenek=ek)
-        if r:
-            return r
+        if r and any(x["kod"] not in ("bekle", "kismi") for x in r.get("secenekler") or []):
+            return r                 # taban delinemiyorsa T1 boş sorudur: aşağıdaki T5 bütün havuzların açılışını listeler
     if rezervde:
         # hassas veride de (Claude gerekli ama yalnız rezerv sığıyor) sessiz BEKLE yok: T2
         t_dis = acilis([a for a in E if a["havuz"] not in ana])
@@ -3318,46 +3193,21 @@ def _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic):
         if i["veri"] in SIKI_VERI and any("--dis-onay" in v for v in elenen.values()):
             neden += f" (veri={i['veri']}: host dışı sağlayıcı kullanıcı onayı ister: --dis-onay)"
         return _bekle(i, veri, dout, uyarilar, elenen, [], neden)
-    # E. kalite kümesi
-    ust_g = float(s.get("ust_kademe_genisligi", 10))
-    if i["kip"] == "ultra":
-        A_K = adaylar
-    elif i["kip"] == "hafif":                 # yeten en ucuz: Q ile Q + fazla_zeka.pay arası, tırmanma yok
-        pay_fz = float((s.get("fazla_zeka") or {}).get("pay", 8))
-        A_K = [a for a in adaylar if a["z_etkin"] <= i["Q"] + pay_fz] or \
-            sorted(adaylar, key=lambda a: a["z_etkin"])[:1]
-    else:
-        A_K = [a for a in adaylar if a["z_etkin"] <= i["Q"] + ust_g] or adaylar
-    if i.get("_maliyet_baskin") and i["kip"] != "ultra":
-        # maliyet önce: pencere üstündeki daha zeki ama görev başı daha ucuz aday pencereye alınır
-        A_K = A_K + _maliyet_baskin_disi(adaylar, A_K, veri, float(i.get("_mb_marj", 0.10)))
-    if len(A_K) < len(adaylar):
-        kalite_hesapla(adaylar, i.get("alt_alan"), veri)      # pencere dışındakilere de q (düşüş ve alternatif için)
-        doygunluk(adaylar, i, veri)
-    olcut, delta, _ = kalite_hesapla(A_K, i.get("alt_alan"), veri)
-    doygun = doygunluk(A_K, i, veri)
+    # E. kalite: Q üstündeki bütün adaylar yarışır; pencere, efor tavanı, aile daraltması yok (yerini beklenen maliyet aldı)
+    olcut, delta, _ = kalite_hesapla(adaylar, i.get("alt_alan"), veri)
     if i.get("_tavan") and not i.get("_tavan_kalkti"):
-        A_K = _tavan_alan_suz(A_K, i, veri, olcut, delta, elenen)
-        adaylar = _tavan_alan_suz(adaylar, i, veri, olcut, delta, {})
-        if not A_K:
+        adaylar = _tavan_alan_suz(adaylar, i, veri, olcut, delta, elenen)
+        if not adaylar:
             en = _tavansiz_en_iyi(i, veri, durum, simdi, proje)
             return _sor_tavan(i, veri, dout, uyarilar, elenen, f"alan ölçümünde ({olcut}) Q'yu karşılayan aday "
                                                                f"yalnız şefin üstünde", en)
-    A_K0 = list(adaylar)                      # düşüş (D1/D2) için filtre öncesi tüm Q üstü adaylar
-    ak_id = {a["id"] for a in A_K}
-    pay_p = float((s.get("fazla_zeka") or {}).get("pay", 8)) if i["kip"] == "hafif" else ust_g
-    for a in A_K0:                            # hiçbir aday iz bırakmadan düşmez (plan 2026-12-13 H3)
-        if a["id"] not in ak_id:
-            elenen.setdefault(a["id"], f"tırmanma penceresi dışı (Z {a['z_etkin']:g} > Q{i['Q']:g}+{pay_p:g}: fazla "
-                                       f"zekâ; maliyet önce ya da Opus kuralı bant içindeyse geri alır)")
-    A_K = _efor_verim_suz(A_K, i, veri, ay, delta, elenen)
-    # Pareto (maliyet kararı) kalite kanıtından sonra uygulanır: baskın olunan varyant ailesinin ölçüm kanıtı sayılır
-    olculu_var = any(not a.get("olcumsuz") for a in A_K)
-    for a in A_K:
+    adaylar = _max_suz(adaylar, i, veri, delta, elenen)
+    A_K0 = list(adaylar)
+    olculu_var = any(not a.get("olcumsuz") for a in adaylar)
+    for a in adaylar:
         if a.get("olcumsuz") and olculu_var:
             elenen.setdefault(a["id"], f"alan ölçümü yok ({olcut}); ölçülmüş aday varken seçilmez")
-    A_Kq = [a for a in A_K if not (a.get("olcumsuz") and olculu_var)]
-    aileler_AK = {a["aile"] for a in A_Kq}
+    A_Kq = [a for a in adaylar if not (a.get("olcumsuz") and olculu_var)]
     kapi = opus_kapisi(i, veri) if i["kip"] != "hafif" else None
     q_opus = None
     if kapi and i.get("_tavan") and not i.get("_tavan_kalkti"):
@@ -3378,110 +3228,25 @@ def _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic):
         A_Kq, q_opus = _kapi_suz(A_Kq, i, veri, delta, olcut, elenen, kapi)
     dogrudan = [a["q"] for a in A_Kq if not a.get("kopru")]
     q_y = max(dogrudan) if dogrudan else max(a["q"] for a in A_Kq)
-    E = A_Kq if i["kip"] == "hafif" else [a for a in A_Kq if a["q"] >= q_y - delta]
-    for a in A_Kq:
-        if a not in E:
-            elenen.setdefault(a["id"], f"kalite kümesi dışı (q {a['q']:.1f} < {q_y - delta:.1f})")
-    ust_pen = [a for a in _efor_verim_suz(A_K0, i, veri, ay, delta, {}) if a["id"] not in ak_id
-               and not a.get("kip_eforu") and not (a.get("olcumsuz") and olculu_var)] if i["kip"] != "hafif" else []
-    E = claude_opus_tasarrufu(E, A_Kq, i, kapi, elenen, q_y, delta, ek=ust_pen, olcut=olcut)
-    F = kanit_birikimi(E, i.get("alt_alan"), veri) if i["kip"] != "hafif" else None
-    if F:
-        dar = [a for a in E if a["aile"] == F]
-        kz = next((a.get("kanit_z") for a in dar if a.get("kanit_z") is not None), None)
-        for a in E:
-            if a not in dar:
-                elenen.setdefault(a["id"], f"kanıt birikimi: {F} birleşik z={kz} (≥2 bağımsız ölçütte geride değil)")
-        E = dar
-    E = _pareto(E, elenen)
-    A_Kq = _pareto(A_Kq, {})
+    E = [a for a in A_Kq if a["q"] >= q_y - delta]          # kalite kümesi: üstün aile, elle öneri, SOR ve rapor için
     aileler_E = {a["aile"] for a in E}
-    ust = next(iter(aileler_E)) if (len(aileler_E) == 1 and len(aileler_AK) >= 2) else None
+    ust = next(iter(aileler_E)) if (len(aileler_E) == 1 and len({a["aile"] for a in A_Kq}) >= 2) else None
     # Elle yol (agy kapalıyken, uygulama) kalite lideriyse: ELLE ÖNERİ + en iyi otomatik alternatif
     E_elle = sorted((a for a in E if a.get("elle")), key=lambda a: (-a["q"], a["g"], a["id"]))
-    E_oto = [a for a in E if not a.get("elle")]
-    alternatif = False
-    if E_elle and not E_oto:
-        A_oto = [a for a in A_Kq if not a.get("elle")] or \
-            [a for a in adaylar if not a.get("elle") and not a.get("kip_eforu")
-             and not (a.get("olcumsuz") and olculu_var)]        # pencere üstü (fazla zekâ eleme yapmaz)
-        if A_oto:
-            q2 = max(a["q"] for a in A_oto)
-            E_oto = [a for a in A_oto if a["q"] >= q2 - delta]
-            alternatif = True
-            for a in E_oto:
-                elenen.pop(a["id"], None)
-    elle_lider = bool(E_elle) and (alternatif or not E_oto or E_elle[0]["q"] > max(a["q"] for a in E_oto))
-    # F. kapasite (yalnız kalite kümesi içinde)
+    E_oto = [a for a in A_Kq if not a.get("elle")]
+    for a in A_Kq:
+        if a.get("elle") and a not in E:
+            elenen.setdefault(a["id"], "elle yol: kalite kümesinin dışında, otomatik aday varken önerilmez")
+    alternatif = bool(E_elle) and not any(not a.get("elle") for a in E)
+    elle_lider = bool(E_elle) and (not E_oto or E_elle[0]["q"] > max(a["q"] for a in E_oto))
+    # F. kapasite
     engeller = []
     uyg = _kapasiteli(E_oto + E_elle, i, veri, kota, durum, simdi, ust, dout, elenen, engeller)
     rezervdekiler = [a for a in uyg if a.get("katman") == SOR_KATMAN]
     for a in rezervdekiler:
         elenen.setdefault(a["id"], "ana havuz rezervine girer (eşit kalite işi: otomatik değil, SOR)")
     uyg = [a for a in uyg if a.get("katman") != SOR_KATMAN]
-    if i.get("_maliyet_baskin") and E_oto and not alternatif and i["kip"] != "hafif":
-        uyg = _cipa_fizibil(uyg, A_Kq, E, ({a["aile"] for a in E} if (F or ust) else None), i, veri, kota, durum,
-                            simdi, ust, dout, elenen, engeller, delta, q_y, uyarilar)
     u_C = u_claude(veri, kota, durum, simdi)
-    dusus = None
-
-    def _en_katman(L):
-        return min((a["katman"] for a in L if not a.get("elle")), default=None)
-    k0 = _en_katman(uyg)
-    if (k0 is None or k0 >= 4) and E_oto:
-        # Zarif düşüş (algoritma 8). D1: kalite kümesindeki modelin alt eforu (Q ve alan efor tabanı korunur);
-        # düşüş adayları tüm Q üstü adaylar, efor verimi süzgecinden geçmiş (pahalı üst efor düşüşte açılmaz)
-        A_d = [a for a in _efor_verim_suz(A_K0, i, veri, ay, delta, {}) if not a.get("kip_eforu")]
-        if kapi:
-            A_d, _ = _kapi_suz(A_d, i, veri, delta, olcut, {}, kapi)
-
-        def _hedef_katman(L):
-            L = [a for a in L if a["katman"] != SOR_KATMAN]
-            # hiç sığan yoksa her katman; yalnız rezervden sığıyorsa yalnız rezerv dışı (≤3) katmanlar
-            L = [a for a in L if k0 is None or a["katman"] <= 3]
-            if not L:
-                return []
-            kmin = min(a["katman"] for a in L)
-            return [a for a in L if a["katman"] == kmin]
-        kim = {(a["kimlik"], a["platform"]): a for a in E_oto}
-        d1 = [a for a in A_d if not a.get("elle") and a not in E_oto and (a["kimlik"], a["platform"]) in kim
-              and efor_sira(a["efor"]) < efor_sira(kim[(a["kimlik"], a["platform"])]["efor"])
-              and a["z_etkin"] >= i["Q"]]
-        d1.sort(key=lambda a: (-a["q"], a["id"]))
-        k1 = _kapasiteli(d1, i, veri, kota, durum, simdi, ust, dout, {}, engeller)
-        rezervdekiler.extend(a for a in k1 if a.get("katman") == SOR_KATMAN)
-        u1 = _hedef_katman(k1)
-        if u1:
-            for a in u1:
-                elenen.pop(a["id"], None)
-            uyg = u1 + [a for a in uyg if a.get("elle")]
-            dusus = "D1"
-            uyarilar.append(f"ZARİF DÜŞÜŞ D1: kalite kümesi sığmadı ya da yalnız rezervden; aynı modelin alt eforu "
-                            f"(Q{i['Q']} korunur)")
-        k0 = _en_katman(uyg)
-        if (k0 is None or k0 >= 4) and not ust:
-            # D2: Q üstündeki başka model/havuz (üstün aile varken yapılmaz: kalite önce, iş ertelenir)
-            secili = {a["id"] for a in uyg}
-            d2 = [a for a in A_d if not a.get("elle") and a not in E_oto and a["id"] not in secili
-                  and a["z_etkin"] >= i["Q"] and not (a.get("olcumsuz") and olculu_var)]
-            k2 = _kapasiteli(d2, i, veri, kota, durum, simdi, ust, dout, {}, engeller)
-            rezervdekiler.extend(a for a in k2 if a.get("katman") == SOR_KATMAN)
-            u2 = _hedef_katman(k2)
-            # otomatik D2 yalnız kalite farkı en çok 2δ iken (daha uzak aday sessizce seçilmez: SOR dis_alt seçeneği)
-            q2_tum = max((a["q"] for a in u2), default=None)
-            u2 = [a for a in u2 if a["q"] >= q_y - 2 * delta]
-            if q2_tum is not None and not u2:
-                uyarilar.append(f"D2 yapılmadı: sığan en iyi aday q {q2_tum:.1f}, q* {q_y:.1f} - 2δ altında "
-                                f"({(q2_tum - q_y) / delta:.1f}δ); karar kullanıcıda")
-            if u2:
-                q2 = max(a["q"] for a in u2)
-                u2 = [a for a in u2 if a["q"] >= q2 - delta]
-                for a in u2:
-                    elenen.pop(a["id"], None)
-                uyg = u2 + [a for a in uyg if a.get("elle")]
-                dusus = "D2"
-                uyarilar.append(f"ZARİF DÜŞÜŞ D2: kalite kümesi sığmadı ya da yalnız rezervden; Q{i['Q']} üstündeki "
-                                f"en iyi sığan aday (q {q2:.1f} < q* {q_y:.1f}, {(q2 - q_y) / delta:.1f}δ)")
     # ELLE ÖNERİ yalnız kapasitesi sığan elle adaydan (sığmıyorsa okunmamış kota notu)
     elle_oneri = next((a for a in uyg if a.get("elle")), None) if elle_lider else None
     if elle_lider and not elle_oneri:
@@ -3514,9 +3279,10 @@ def _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic):
             if not _ic:
                 return _sor_ya_da_bekle(i, veri, kota, durum, simdi, dout, uyarilar, elenen, engeller, ctx)
             return _bekle(i, veri, dout, uyarilar, elenen, engeller, "kalite kümesindeki hiçbir havuzda yer yok")
-    uyg = _tek_varyant(uyg, delta) if uyg else []
-    sira = sirala(uyg, veri, i["Q"], durum, anahtar, dout)
+    sira = sirala(uyg, veri, i, delta, olcut, durum)
     oto = [a for a in sira if not a.get("elle")]
+    for a in oto[1:]:
+        elenen.setdefault(a["id"], f"beklenen maliyet {a['P']:.2f}, seçilen {oto[0]['P']:.2f}")
     if alternatif and oto and elle_oneri:
         uyarilar.append(f"kalite lideri yalnız elle yolda ({aday_etiket(elle_oneri)}); otomatik alternatif seçildi")
     sec_a = oto[0] if oto else None
@@ -3542,15 +3308,6 @@ def _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic):
                            {"kod": "kota_bilinmiyor_devam", "ne": f"bilinmeyen kotayla {aday_etiket(sec_a)} (taban "
                                                                    f"riski kullanıcıda)", "aday": aday_etiket(sec_a)}],
                           varsayilan="kota_oku", E=[a["id"] for a in E], ust=ust)
-    if sec_a and not _ic and sec_a["havuz"] in ana_h:
-        ck = _claude_koruma(sec_a, i, veri, kota, durum, simdi, dout, A_K0, q_y, delta, kapi, olcut, ust)
-        if ck:
-            eski = sec_a
-            sec_a = ck[0]
-            uyarilar.append(ck[1])
-            oto = [sec_a] + [a for a in oto if a["id"] != sec_a["id"]]
-            if eski["id"] not in {a["id"] for a in oto}:
-                oto.insert(1, eski)
     if sec_a:
         dout.setdefault("son_secim", {})[anahtar] = sec_a["id"]
     if sec_a and sec_a.get("katman") == 5:
@@ -3572,12 +3329,12 @@ def _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic):
     for a in (sec_a, elle_oneri):             # seçilen aday elenen dökümünde görünmez (plan 2026-12-13 H1)
         if a:
             elenen.pop(a["id"], None)
-    satir = gerekce_satiri(i, sec_a or elle_oneri, E, delta, olcut, u_C, elenen, dogr.get("ozet") if dogr else None,
+    satir = gerekce_satiri(i, sec_a or elle_oneri, oto or E, delta, olcut, u_C, elenen, dogr.get("ozet") if dogr else None,
                            platform_yollari(veri))
     if kapi:
         satir += " · opus kapısı"
-    if doygun:
-        satir += f" · doygunluk Q+{(s.get('doygunluk') or {}).get(i['sinif'])}"
+    if len(oto) > 1:
+        satir += " · BM " + " < ".join(f"{aday_adi(a)} {a['P']:.2f}" for a in oto[:4])
     parca_plani = None
     if sec_a and int(i.get("parca") or 1) > 1:
         parca_plani = _isci_dagit(sec_a, oto, int(i["parca"]))
@@ -3603,103 +3360,13 @@ def _normal(i, veri, kota, durum, simdi, proje, dout, uyarilar, anahtar, _ic):
                                "en_cok_deneme": kk.get("en_cok_deneme", 2), "cagri_basla": cagri_uret(b, veri, i)})
                 satir += f" · KANITLI KASKAD {aday_etiket(b)} -> {aday_adi(sec_a)}"
     return _sonuc("secildi" if sec_a else "elle", i, sec_a, veri, dout, uyarilar, gerekce=satir, elenen=elenen,
-                  E=[a["id"] for a in E], delta=delta, olcut=olcut, q_tepe=q_y, ust=ust, dusus=dusus,
+                  E=[a["id"] for a in E], delta=delta, olcut=olcut, q_tepe=q_y, ust=ust,
                   faz={"u_C": u_C, "rho_C": round(rc["rho"], 3)}, yedekler=[_ozet(a) for a in (oto[1:4] if oto else [])],
                   elle_oneri=_ozet(elle_oneri), dogrulayici=dogr, kaskad=kaskad, isci_tavan=isci_tavan,
                   cagri_elle=cagri_uret(elle_oneri, veri, i) if elle_oneri else None, parca_plani=parca_plani,
                   opus_kapisi=bool(kapi), q_opus=q_opus)
 
 
-# ================================================================== Claude koruma (2026-11-20, kullanıcı kararı d)
-CLAUDE_KORUMA_VARSAYILAN = {"acik": True, "efor_u": 0.5, "dis_u": 0.25, "tolerans_delta": 2.0,
-                            "efor_tolerans_ust": 4.0}
-# efor düşürme toleransı u azaldıkça tolerans_delta·δ'dan (u = efor_u) efor_tolerans_ust·δ'ya (u = 0) doğrusal büyür:
-# aynı model, daha düşük efor; Q her durumda korunur. Dış havuza kayma toleransı sabit tolerans_delta·δ'dır.
-
-
-def claude_koruma_ayari(veri):
-    k = dict(CLAUDE_KORUMA_VARSAYILAN)
-    k.update((veri.faz().get("claude_koruma") or {}))
-    return k
-
-
-def claude_kalan_u(veri, kota, durum, simdi):
-    """Ana havuzun taban üstü kalan oranı: min(haftalık u_C, 5s (taban + lider tamponu üstü) oranı). None: okunamadı."""
-    faz = veri.faz()
-    for hid in sorted(veri.ana_havuzlar()):
-        h = veri.havuz(hid)
-        pens = pencereler(hid, h, veri, kota, durum, simdi, {}) if h else None
-        if not pens or any(x["belirsiz"] for x in pens.values()):
-            return None
-        u = []
-        if "hafta" in pens:
-            x = pens["hafta"]
-            u.append(x["m_ham"] / (1.0 - x["taban"]) if x["taban"] < 1 else 0.0)
-        if "5s" in pens:
-            x = pens["5s"]
-            lt = float(faz.get("lider_tampon_5s") or 0)
-            pay = 1.0 - x["taban"] - lt
-            u.append(max(0.0, x["k_ham"] - x["taban"] - lt) / pay if pay > 0 else 0.0)
-        return min(u) if u else None
-    return None
-
-
-def _claude_koruma(sec_a, i, veri, kota, durum, simdi, dout, A_K0, q_y, delta, kapi, olcut, ust):
-    """Claude seçildiyse ve Claude'un kalanı azaldıysa (min(hafta u_C, 5s)): u <= efor_u iken aynı Claude modelinin
-    Q'yu ve q* - tol·δ'yı karşılayan daha ucuz eforu; u <= dis_u iken önce Claude dışı (aynı tolerans, taban/rezerv
-    dışı katman) aday. Mevcut tempo/rezerv mantığının üstüne eklenir; kritik, hassas veri ve ultra kipte uygulanmaz.
-    Dönüş (yeni aday, uyarı) ya da None."""
-    ka = claude_koruma_ayari(veri)
-    if not ka.get("acik") or i["kip"] == "ultra" or i["kritik"]:
-        return None
-    if i.get("veri") in SIKI_VERI and not i.get("dis_onay"):
-        return None
-    u = claude_kalan_u(veri, kota, durum, simdi)
-    if u is None or u > float(ka["efor_u"]):
-        return None
-    t0 = float(ka.get("tolerans_delta", 2.0))
-    eu = float(ka["efor_u"])
-    t_ef = t0 + (max(float(ka.get("efor_tolerans_ust", 4.0)), t0) - t0) * (max(0.0, eu - u) / eu if eu > 0 else 0.0)
-    tol = t0 * float(delta or 0)
-    tol_ef = t_ef * float(delta or 0)
-    ana = veri.ana_havuzlar()
-    ham = [a for a in _efor_verim_suz(A_K0, i, veri, ayar(veri), delta, {}) if not a.get("elle")
-           and not a.get("kip_eforu") and a["z_etkin"] >= i["Q"] and float(a.get("q") or a["z_etkin"]) >= q_y - tol_ef]
-    if kapi:
-        ham, _ = _kapi_suz(ham, i, veri, delta, olcut, {}, kapi)
-    if u <= float(ka["dis_u"]):
-        dis = [dict(a) for a in ham if a["havuz"] not in ana and float(a.get("q") or a["z_etkin"]) >= q_y - tol]
-        olculu = any(not a.get("olcumsuz") for a in dis)
-        dis = [a for a in dis if not (a.get("olcumsuz") and olculu)]
-        uy = [a for a in _kapasiteli(dis, i, veri, kota, durum, simdi, None, dout, {}, [])
-              if a.get("katman") in (0, 1, 2, 3.5)]
-        if uy:
-            b = max(uy, key=lambda a: (float(a.get("q") or 0), -_maliyet(a, veri), a["id"]))
-            return b, (f"CLAUDE KORUMA: Claude kalanı u={u:.2f} ≤ {float(ka['dis_u']):g}; iş dış havuza kaydı: "
-                       f"{aday_etiket(b)} (q {float(b.get('q') or 0):.1f}, q* {q_y:.1f}, tolerans "
-                       f"{float(ka.get('tolerans_delta', 2.0)):g}δ; Q{i['Q']} korunur)")
-    ayni = [dict(a) for a in ham if a["havuz"] in ana and a["kimlik"] == sec_a["kimlik"]
-            and a["platform"] == sec_a["platform"] and efor_sira(a["efor"]) < efor_sira(sec_a["efor"])]
-    uy = [a for a in _kapasiteli(ayni, i, veri, kota, durum, simdi, ust, dout, {}, []) if a.get("katman") == 3]
-    if uy:
-        b = min(uy, key=lambda a: (float(a.get("c") or 0), -float(a.get("q") or 0), a["id"]))
-        return b, (f"CLAUDE KORUMA: Claude kalanı u={u:.2f} ≤ {float(ka['efor_u']):g}; efor düşürüldü: "
-                   f"{aday_adi(sec_a)} -> {aday_adi(b)} (q {float(b.get('q') or 0):.1f}, q* {q_y:.1f}, tolerans "
-                   f"{t_ef:.1f}δ; Q{i['Q']} korunur)")
-    return None
-
-
-def _pareto(adaylar, elenen):
-    """Aynı havuzda q ve maliyet bakımından baskın olan varyant varsa elenir."""
-    out = []
-    for a in adaylar:
-        baskin = next((b for b in adaylar if b is not a and b["havuz"] == a["havuz"] and b["q"] >= a["q"]
-                       and b["g"] <= a["g"] and (b["q"] > a["q"] or b["g"] < a["g"])), None)
-        if baskin:
-            elenen.setdefault(a["id"], f"Pareto: {aday_adi(baskin)} baskın")
-        else:
-            out.append(a)
-    return out or adaylar
 
 
 def _on_isleme(i, veri, kota, durum, simdi, proje, dout, uyarilar, elenen):
@@ -3728,7 +3395,7 @@ def _on_isleme(i, veri, kota, durum, simdi, proje, dout, uyarilar, elenen):
 
 
 UCUZ_URETICI_NOT = "ucuz üretici: B3 brif + ork kapi zorunlu, doğrulayıcı en az bir kademe üst"
-UCUZ_HATLAR_VARSAYILAN = ("haiku", "luna", "terra", "hydrogen", "flash", "deepseek-flash", "qwen-flash")
+UCUZ_HATLAR_VARSAYILAN = ("haiku", "luna", "terra", "helium", "flash", "deepseek-flash", "qwen-flash")
 
 
 def ucuz_hatlar(veri):
@@ -4329,7 +3996,7 @@ def hafta_plani(veri, kota, durum, simdi=None, olc=None, gecmis=None):
             d = "ANA"
         elif h.get("platform") in agy_platform and not agy_acik:
             d = "ELLE"
-        elif kisit.get(hid):
+        elif kisit.get(hid) and not kisit_genel_sirada(kisit[hid]):
             d = "KISITLI"                      # havuz_alan_kisiti: genel sırada yok, yalnız kendi alanında aday
             notlar.append(f"{hid} KISITLI: yalnız {','.join(kisit[hid])} işinde, genel sıraya girmez (kullanıcı kuralı "
                           f"havuz_alan_kisiti; --zorla geçer)")
@@ -4340,6 +4007,9 @@ def hafta_plani(veri, kota, durum, simdi=None, olc=None, gecmis=None):
         else:
             # seçiciyle aynı histerezisli karar (durum.onde; plan durumu değiştirmez)
             d = "ÖNDE" if _onde(durum, hid, o * rho, rc["rho"], float(faz.get("tempo_bant", 0.1)), {}) else "GERİDE"
+        if kisit.get(hid) and kisit_genel_sirada(kisit[hid]):
+            notlar.append(f"{hid}: yalnız {','.join(kisit[hid])} işlerinde aday (kullanıcı kuralı havuz_alan_kisiti; "
+                          f"uygunluk kuralıdır, seçim kalite eşiği ve tempo sırasıyla verilir; --zorla geçer)")
         satirlar.append({"havuz": hid, "pencere": w, "kalan": x["k_ham"], "taban": x["taban"], "R": round(R, 4),
                          "gun": round(gun, 2), "hedef_pp_gun": round(max(0.0, x["m_ham"] - R) / max(gun, 1e-6) * 100, 1)
                          if gun > 0 else 0.0, "rho": round(rho, 3), "o_rho": round(o * rho, 3), "durum": d,

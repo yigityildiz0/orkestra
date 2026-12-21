@@ -42,34 +42,19 @@ class Kalite(unittest.TestCase):
         self.assertNotEqual(r["secim"]["rol"], "hydrogen")
         self.assertTrue(any("alan ölçümü yok" in x for x in r["elenen"].values()))
 
-    def test_xhigh_kosulsuz_aday_olmaz_uzun_iste_olur(self):
-        r = sec({"sinif": "normal", "veri": "genel"})
-        self.assertNotEqual(r["secim"]["efor"], "xhigh")
-        self.assertTrue(any("efor verimi" in x for x in r["elenen"].values()))
-        i = secici.istek_hazirla({"sinif": "zor", "veri": "genel", "sinyaller": ["uzun_otonom"]}, O.veri())
-        self.assertIn("uzun_otonom", i["sinyaller"])
-        r2 = sec({"sinif": "zor", "veri": "genel", "sure_dk": 45})
-        self.assertFalse(any("efor verimi" in x for k, x in r2["elenen"].items() if k.startswith("opus@xhigh")))
-
     def test_kritikte_tek_yeterli_efor_korunur(self):
         r = sec({"sinif": "kritik"})
         self.assertEqual((r["secim"]["rol"], r["secim"]["efor"]), ("opus", "xhigh"))
 
-    def test_hafif_kip_tirmanmaz(self):
-        v = O.veri()
+    def test_hafif_kip_en_ucuzu_alir(self):
         r = sec({"sinif": "normal", "veri": "genel", "kip": "hafif"})
-        pay = v.siniflar["fazla_zeka"]["pay"]
-        self.assertLessEqual(r["secim"]["z"], r["istek"]["Q"] + pay)
+        n = sec({"sinif": "normal", "veri": "genel"})
+        self.assertLessEqual(r["secim"]["c"], n["secim"]["c"])   # hata bedeli 0: Q'yu karşılayan en ucuz
+        self.assertGreaterEqual(r["secim"]["z_etkin"], r["istek"]["Q"])
         self.assertEqual(r["isci_tavan"], 2)
 
 
 class Dusus(unittest.TestCase):
-    def test_D1_kalite_kumesi_sigmazsa_alt_efor(self):
-        r = sec({"sinif": "zor", "veri": "genel", "sure_dk": 45}, O.kota(claude=(0.30, 0.9), codex=(0.9, 0.21)))
-        self.assertEqual(r["durum"], "secildi")
-        self.assertGreaterEqual(r["secim"]["z_etkin"], 50)
-        self.assertEqual(r.get("dusus"), "D1")
-
     def test_D2_rezerv_yerine_Q_ustu_baska_havuz(self):
         r = sec({"sinif": "normal", "veri": "genel"}, O.kota(claude=(0.9, 0.9), codex_durum="kapali"))
         self.assertEqual(r["durum"], "secildi")
@@ -82,7 +67,7 @@ class Dusus(unittest.TestCase):
         r = sec({"sinif": "normal", "veri": "genel"}, k)
         if r.get("secim") and r["secim"]["havuz"] == "claude_max":
             self.assertEqual(r["secim"]["katman"], 4)
-        self.assertTrue(any("kotası bilinmiyor" in u for u in r["uyarilar"]))
+        self.assertTrue(r.get("tetik") == "T0" or any("kotası bilinmiyor" in u for u in r["uyarilar"]))
 
 
 class Gizlilik(unittest.TestCase):

@@ -356,6 +356,18 @@
           "s_p": {
             "type": "object"
           },
+          "gorev_usd_olcek": {
+            "type": ["object", "number"],
+            "description": "isteğe bağlı çarpan (ya da {deger, kaynak, olcum}): modeller.json gorev_usd bir benchmark görevidir; havuz kendi kota ölçümünden tek atımlık çağrı oranını tanımlarsa YALNIZ iş birimi yolundaki kota payı (c/K_p) ölçeklenir; c, token yolu ve çarpansız havuzlar değişmez. Geçerli aralık (0,10]"
+          },
+          "tahmin_kipi": {
+            "enum": ["patlamali", "duzenli"],
+            "description": "patlamali: kullanım pencere başına tek patlama (agy_claude_gpt); Cetvel gün/saat bitiş tahmini her zaman düşer, 'kalan tam pencere + hak yanar' gösterilir. Yoksa/duzenli: tahmin kalır"
+          },
+          "tahmin_min_olcum_dk": {
+            "type": "number",
+            "description": "düzenli havuzda bitiş tahmini için dönemdeki en az ölçüm süresi (varsayılan 30 dk); kısaysa 'tahmin güvenilmez' notu"
+          },
           "bedava": {
             "type": "boolean"
           },

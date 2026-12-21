@@ -16,7 +16,7 @@ Etiketler: [R] resmî, [B] bağımsız ölçüm, [Y] yerel ölçüm, [T] türeti
 9. Gerekçe satırı ve ölçüm kaydı
 10. Örnek çözüm
 11. Hafta planı ve uyarlanır ağırlık
-12. Şef tavanı (R16) ve maliyet önce
+12. Şef tavanı (R16)
 13. Uygulama dili: Python mu Rust mu
 
 ## 1. Gösterim
@@ -40,15 +40,16 @@ Etiketler: [R] resmî, [B] bağımsız ölçüm, [Y] yerel ölçüm, [T] türeti
 
 1. **Q taban, tavan değil.** `Z(a) >= Q`; kritik işte `Z >= Q_kritik`. `z_kaynak = tahmin` ise `Z - tahmin_indirimi` ve zor/kritikte aday değil. `z_kaynak = halef_devralinan` (otomatik halef, selefin ölçümü) ise `Z - halef_z_indirimi` ve zor/kritikte de adaydır; selef `yedek` durumunda kalır ve sıralamada halefin arkasına düşer. Kota baskısı Q'yu düşürmez; işi erteler (bölüm 8).
 2. **Tabanlar sorulmadan delinmez.** Taban yüzünden kalite kümesi sığmıyorsa, hangi havuz olursa olsun (Claude, Codex, agy, bedava) SOR T1 sorulur (bölüm 8); onay `bu_is[:havuz]` yalnız bu iş, `sifirlanana_kadar:<havuz>` o havuzun bağlayıcı penceresi sıfırlanana kadar (`durum.sor_kararlari`, `kapsam: havuz`). Onay zincirdeki ek havuzları da kapsar. Kullanıcı yokken (`kullanici_yok`) önceden yazılmış yanıt dahil hiçbir taban açılmaz. Tek mutlak yasak Fable'dır (3). Okunamayan havuz `k = 0.5, belirsiz` sayılır ve maliyeti 2 ile çarpılır; gerçek bir %50 okuması bu cezayı almaz. Okunamayan bedava ya da kredili havuz (anahtar yok, anahtar geçersiz, uç yanıtsız, bakiye yok) hiç aday olmaz. Okunamayan ana havuz rezervi açık olsa da (üstün/kritik iş) yalnız katman 4'te kullanılır ve çıktıya "ana havuz kotası bilinmiyor" uyarısı düşer; üstün ya da kritik işte seçim ona düşerse SOR T0 (önce `get_usage` oku). Önbellekteki Claude değeri 45 dk, 5 saatlik penceresi (plan bildiriyorsa) 15 dk geçerlidir. Planın hiç bildirmediği plana bağlı pencere (Ultra'da 5s) okunamayan sayılmaz (bölüm 3, plana bağlı pencere). SOR T1'in tahmini bitişi: Cetvel tahmini `hazir` ise o (iş sonrası kalana orantılı, aralık ve güvenle), değilse kendi harcama hızı, o da yoksa Cetvel'in deneysel tahmini.
-3. **Yasak** sağlayıcı/hat ve takma ad düzeyindedir (alt dize değil); gelecek sürümleri de kapsar; kişisel katmanda tek mutlak yasak Fable. `onay_bekliyor` (yeni hat) seçilemez. **Önce sor** (genel mekanizma; kişisel listede boşsa pasif; 2026-11-20'den beri Astra otomatik aday) hattı (`kullanici-kurallari.once_sor.saglayici_hat`) yasak değildir ama aday kümesine girmez; yalnız kullanıcının açık isteğiyle (`--zorla`) seçilir. Normal seçimden sonra `_once_sor_onerisi` bakar: sınıf `kosul.siniflar` içinde (liste yoksa her sınıf; hafif kipte hiç), aday havuzuna sığıyor ve üç tetikten biri tutuyorsa sonuç SOR T7 olur (varsayılan ret): (1) **kalite**: alan ölçümlü önce-sor adayı otomatik adayların en iyisini en az `kosul.ustunluk_delta` × δ aşıyor (farkı koruyan en düşük efor); (2) **kazanır** (`kosul.ucuz_esdeger`, varsayılan açık): hat serbest olsaydı normal seçim (maliyet önce, havuz sırası, kapasite dahil) onu seçerdi; (3) **ölçümsüz alan**: alan ölçümü olmadığı için kümeye giremeyen önce-sor adayı AA Z'de otomatik seçimle eşit/üstün, görev başı en az `maliyet_once.marj` ucuz ve iş aksi hâlde Claude'a düşüyor ya da hiç seçilemiyor. Soru metni nedeni (açık önde / seçilirdi / ölçümsüz) ve iki görev maliyetini yazar; "pahalı" yalnız gerçekten pahalıysa. Hiçbiri tutmuyorsa otomatik seçim yürür.
+3. **Yasak** sağlayıcı/hat ve takma ad düzeyindedir (alt dize değil); gelecek sürümleri de kapsar; kişisel katmanda tek mutlak yasak aile Fable. **Sürüm yasağı** (`yasak.kimlik`) tek kesin kimliği kapatır, ailesini ve sonraki sürümleri açık bırakır (ör. halefi çıkmış sürüm). Bir platformda yalnız yasak sürüm varsa o platformda bu aile yoktur; daha eski sürüme inilmez. `onay_bekliyor` (yeni hat) seçilemez. **Önce sor** (genel mekanizma; kişisel listede boşsa pasif; 2026-11-20'den beri Astra otomatik aday) hattı (`kullanici-kurallari.once_sor.saglayici_hat`) yasak değildir ama aday kümesine girmez; yalnız kullanıcının açık isteğiyle (`--zorla`) seçilir. Normal seçimden sonra `_once_sor_onerisi` bakar: sınıf `kosul.siniflar` içinde (liste yoksa her sınıf; hafif kipte hiç), aday havuzuna sığıyor ve üç tetikten biri tutuyorsa sonuç SOR T7 olur (varsayılan ret): (1) **kalite**: alan ölçümlü önce-sor adayı otomatik adayların en iyisini en az `kosul.ustunluk_delta` × δ aşıyor (farkı koruyan en düşük efor); (2) **kazanır** (`kosul.ucuz_esdeger`, varsayılan açık): hat serbest olsaydı normal seçim (beklenen maliyet, kapasite dahil) onu seçerdi; (3) **ölçümsüz alan**: alan ölçümü olmadığı için kümeye giremeyen önce-sor adayı AA Z'de otomatik seçimle eşit/üstün, görev başı en az %10 ucuz ve iş aksi hâlde Claude'a düşüyor ya da hiç seçilemiyor. Soru metni nedeni (açık önde / seçilirdi / ölçümsüz) ve iki görev maliyetini yazar; "pahalı" yalnız gerçekten pahalıysa. Hiçbiri tutmuyorsa otomatik seçim yürür.
 4. **Gizlilik fail-closed.** `veri` ∈ {bilinmiyor, kisisel, gizli, saglik} ise `gizlilik = kamu` ya da `dis` olan havuz aday değil. Sıkı sınıflar (`saglik`, `gizli`) yalnız host sağlayıcıda (platform `host: true` ve imzası eşleşen) ve yerelde işlenir; başka sağlayıcı ancak `--dis-onay` ile (kullanıcının bu konuşmadaki açık onayı). Elle yol önerileri (`rotalar`) aynı süzgeçten geçer; `bilinmiyor` veride dış rota "yalnız genel veri" notuyla gösterilir.
 5. **Kullanıcının açık isteği** önce gelir; yasak ve gizlilik dışında her kuralı geçer (taban yalnız SOR T1 yanıtıyla). `--zorla` aday dışı bir hedefe giderse uyarı yazılır; Q altıysa onay istenir.
 6. **Determinizm.** Aynı girdi aynı çıktıyı verir; `--json` tam kanıt dökümüdür.
 7. **Ölçek kilidi.** `modeller.json` ile `siniflar.json` aynı `z_olcek` değerini taşımıyorsa seçici çalışmayı reddeder ("ölçek karışık: güncelle tam").
-8. **Maliyet önce.** Model, liderin zekâ kademesine göre değil işi Q'da (kalite kümesinde) en ucuza yapana göre seçilir: görev başı maliyet (`gorev_usd`, token verimi dahil) ve havuz kotası. Daha zeki ama görev başı daha ucuz aday pencere, fazla zekâ cezası ya da sığmayan çıpa yüzünden elenmez; ikinci geçiş asla daha pahalıya götürmez (bölüm 12). Şef tavanı (R16) genel veride açık, kişisel kuralla kapatılabilir (`sef_tavani.acik=false`); açıksa işçi şefin model × eforunu aşmaz ve Q tavanın üstündeyse SOR T6 sorulur.
-9. **Claude koruma** (`faz.claude_koruma`; karar d, 2026-11-20). Seçim ana havuza (Claude) düştüyse ve `u = min(hafta u_C, 5s taban+tampon üstü oranı)`: `u ≤ efor_u` (0.5) iken aynı modelin Q'yu ve `q* − t·δ`'yı karşılayan en ucuz alt eforu (t, u = efor_u'da `tolerans_delta` = 2'den u = 0'da `efor_tolerans_ust` = 4'e doğrusal); `u ≤ dis_u` (0.25) iken önce `q* − 2δ` içindeki Claude dışı aday (taban/rezerv dışı katman), yoksa alt efor. Kritik, ultra, hassas veride uygulanmaz; tempo/rezerv mantığının üstüne eklenir. Claude-üstün işte (fark toleransı aşıyor) Claude sürer.
+8. **Beklenen maliyet (2026-12-21).** Q'yu karşılayan bütün adaylar tek denklemde yarışır: `BM = λ·c + L·p`. İşi en ucuza yapan değil, *yanlış yapma riski de parayla ölçüldüğünde* en ucuza gelen seçilir. Efor tavanı, fazla zekâ cezası, doygunluk, kanıt birikimi, sığan çıpa, "Opus yalnız zor işte" ve Claude koruma ayrı kural değildir; hepsi bu dengeden çıkar (bölüm 3 E/F). Şef tavanı (R16) genel veride açık, kişisel kuralla kapatılabilir (`sef_tavani.acik=false`); açıksa işçi şefin model × eforunu aşmaz ve Q tavanın üstündeyse SOR T6 sorulur.
+9. **Limit koruma λ'dadır.** Her havuzun kıtlık fiyatı vardır: sıfırlamaya kadar yetecek (yanacak) kota ucuz, temposu geride kalan kota pahalıdır. Claude kalanı azaldıkça λ büyür; önce aynı işte efor ve model küçülür (Q korunur), sonra iş dış havuza kayar. Q'yu yalnız Claude karşılıyorsa Claude sürer.
 10. **Kova zinciri** (havuz araştırması 2026-11-20). Erişim kaydı `ek_havuzlar: [{havuz, iliski: ayri|ic_ice|paylasimli|bilinmiyor, agirlik, pencereler?}]`: çağrı bu havuzlardan da düşer; her üyede iş taban üstüne sığmalı (etkin kalan en küçüğü), pay hepsine yazılır (`ek_paylar`, rezervasyon `kota_dus`). `ayri` zincire girmez; `bilinmiyor` güvenli tarafta iç içe sayılır. Kota okuyucu sabit liste tutmaz: agy kova kimlikleri, Claude alt sayaçları (`seven_day_<ad>`, "Weekly · <ad>") ve Codex `rateLimitsByLimitId` okunanlardan keşfedilir; hiçbir havuza bağlı olmayan kova `aday_kovalar` olur (`~/.orkestra/aday-kovalar.json`), kapasiteye katılmaz, ama kimliği/grubu/açıklaması bir adayın hat ya da rol adını içeriyorsa o aday için iç içe kısıt olur (kalan < pay ise elenir).
-11. **Efor ilkesi** (karar f). xhigh serbesttir (verimli tavan üstündeyse uzun iş ya da ölçülmüş kazanç). max aday olur ama yalnız ultra kipi, `--zorla` ya da efor başına DOĞRUDAN ölçülmüş kazanç hem aynı modelin alt eforuna hem max olmayan en iyi adaya göre δ'yı aşınca kalır (Z eğimiyle kaydırma sayılmaz). ultra/ultracode yalnız ultra kipte. Yaratıcı işte (`yaratici`) efor tabanı high.
+11. **Efor ilkesi** (karar f). Efor da denklemden çıkar: üst efor ancak hata riskini maliyetinden çok düşürüyorsa seçilir. xhigh serbesttir. max yalnız ultra kipi, `--zorla`, modelin Q'yu karşılayan tek eforu ya da efor başına DOĞRUDAN ölçülmüş kazanç hem aynı modelin alt eforuna hem max olmayan en iyi adaya göre δ'yı aşınca kalır (`_max_suz`; Z eğimiyle kaydırma sayılmaz). ultra/ultracode yalnız ultra kipte. Yaratıcı işte (`yaratici`) efor tabanı high.
+12. **Sessiz devir yok.** Seçilen model erişilemez, reddedilir ya da güvenlik sınıflandırıcısına takılırsa iş daha eski ya da zayıf modele kendiliğinden geçmez (`platform-notlari.md` §1 Geri düşüş).
 
 ## 3. Akış
 
@@ -91,31 +92,19 @@ E. KALİTE KÜMESİ (önce kalite)
              modelin en yüksek Z'li eforu; listede değilse puan tüm eforlara aynen
           aşağı yön tam uygulanır; yukarı yön (ölçülmemiş üst efor) en çok +yukari_tavan_delta x δ; doymuş ölçütte
           ve egim = 0 ölçütte kaydırma yok
-   Efor verimi (ultra dışında): xhigh ve üstü yalnız uzun otonom işte (sure_dk >= xhigh_kosul_dk ya da uzun_otonom
-                sinyali), alt alan kuralı o eforu taban istiyorsa ya da modelin Q'yu karşılayan tek eforuysa kalır;
-                verimli_tavan üstü efor, aynı modelin sınır altı eforu varsa ve ölçülmüş kazanç δ'yı aşmıyorsa ELE
-   A_K = {a : Z(a) <= Q + ust_kademe_genisligi}  ; boşsa A_K = A ; ultra kipinde A_K = A
-   Maliyet-baskın (ikinci geçiş, maliyet_once): A_K ∪ {a ∉ A_K : ∃b ∈ A_K, Z_etkin(a) >= Z_etkin(b) ve
-          g(a)·s_p <= (1 - marj)·g(b)·s_p}   # bedava/yerel havuzda maliyet 0
-   hafif kipinde A_K = {a : Z(a) <= Q + fazla_zeka.pay} (tırmanma yok), işçi tavanı hafif_isci
+   max süzgeci: bölüm 2.11 ; hafif kipinde L = 0 (Q'yu karşılayan en ucuz), işçi tavanı hafif_isci
    Ölçümsüz: alan ölçümü olmayan aday q = min(ölçülen q) - δ alır ve ölçülen aday varken E'ye girmez
    q*  = max q(a) ; δ = siniflar.delta[olcut(q*)] (ölçüm yoksa δ × alan_olcumu_yok_carpani)
-   E   = {a : q(a) >= q* - δ}
+   E   = {a : q(a) >= q* - δ}          # yalnız rapor, üstün aile (UST), elle öneri ve SOR için; yarışı daraltmaz
    Köprü: alan ölçümü olmayan aday için siniflar.kopru[alt_alan] ölçütlerinin referans medyanı - 0.5δ; köprülü
           aday q* belirleyemez, Opus kapısında sayılmaz
-   Doygunluk: mekanik/basit işte Z >= Q + siniflar.doygunluk[sinif] olan adayların q'su eşit sayılır (zekâ fazlası
-          ölçülebilir kazanç vermez); doymuş ölçütte (doymus_yayilim) efor farkı puana kaydırılmaz
-   Kanıt birikimi (birleşik): aile için z = Σ(d_i/δ_i)/√n >= secici.kanit_birikimi_z, her d_i >= 0 ve n >= 2
-          bağımsız ölçüt (ikincil ölçüt kendi δ'sıyla); geçerse E o aileye daralır. Pareto kanıttan SONRA uygulanır
    Geri bildirim: durum.basari (dış doğrulamalı) Wilson alt sınırı en iyinin fark_esigi altına düşen model o
           sınıfta elenir; tekil_secim=false model yalnız sürü içinde (--suru)
    Opus kapısı (zor + geri_alinamaz/olgu_riski/alan_uzmanligi sinyali ya da --ciddi): Opus >= high; Opus olmayan
           aday yalnız doğrudan alan ölçümüyle en iyi Opus'un δ içindeyse (ölçüm yoksa Z_etkin >= Z(opus@high))
-   UST = E tek aileye indiyse o aile (herhangi bir aile: Gemini, GPT, Claude, bedava): havuz sırasına bakılmadan o aile içinden seçilir; havuz sırası yalnız eşit kalitede eşitlik bozucudur
-   Sığan çıpa (ikinci geçiş): q* adayı sığmıyor ama E'den bir aday sığıyorsa küme, sığan en iyi q'ya göre yeniden
-          çıpalanır: q >= q_sığan - δ olan A_K adayları eklenir (UST/kanıt ailesi sınırı korunur; D2 ile aynı ≤ 2δ tolerans)
+   UST = E tek aileye indiyse o aile (raporlanır; ana havuzsa rezervi açar, hiçbir havuz sığmıyorsa SOR T1'e girer)
 
-F. KAPASİTE (yalnız E içinde)
+F. KAPASİTE (Q üstündeki bütün adaylar)
    c     = İB × g(a) × s_p × (belirsiz ? 2 : 1) + c_sabit   # g bilinmiyor/DY: bilinen en yüksek görev maliyeti
            c_sabit = cagri_sabit_yuk_token × fiyat.girdi / 1e6 (mikro toplu çağrıda ÷ sabit_yuk_paylasim);
            --tok-tahmin giris:cikis ya da brief (plan parçası, --brief) verilirse İB × g yerine token × fiyat;
@@ -123,6 +112,13 @@ F. KAPASİTE (yalnız E içinde)
            g(efor)/g(medium) (secici.tok_tahmin_boyut) [T]; tek atımlık dış çağrı AA görev birimiyle şişirilmez
    K_p   = öncül; `ork plan` kalibrasyonu (kota-gecmis + olc maliyet_usd_e) öncülün 0.25-4 katıysa onun yerine
            (ana havuz lider ile ortak olduğundan kendiliğinden kalibre edilmez)
+   pay   = c_pay / K_p ; c_pay = c, ama İş birimi yolunda (brief/token tahmini yok) ve havuz `gorev_usd_olcek` tanımlıysa
+           c_pay = İB × g × s_p × ... × gorev_usd_olcek + c_sabit (2026-12-20). `g` (gorev_usd) bir AA benchmark görevinin
+           maliyetidir; tek atımlık gerçek çağrı bundan küçüktür. agy_gemini: ölçülen gerçek (Helium high araştırma çağrısı
+           0,94 puan 5s / 0,41 puan hafta; Neon/Hydrogen high 1,33 / 0,47) ile g=1,87 USD ve K_p(5s ≈ 38, hafta ≈ 90 USD
+           API eşdeğeri) arasındaki fark çarpan 0,2 ile kapanır (önceden K_p=4 ve çarpan yok: pay ölçümün 40-70 katıydı,
+           neon@high BEKLE dönüyordu). Çarpan yalnız payı ölçekler: `c` (havuzlar arası maliyet sırası), token yolu ve
+           çarpanı olmayan havuzlar değişmez. Kaynak notu platformlar.json `agy_gemini.gorev_usd_olcek.kaynak`.
    her karar penceresi w:  k_w = EMA(k_w) ; k̂_w = kova(k_w) ; m_w = max(0, k̂_w - taban_w)
                            m_ham,w = max(0, min(k_okunan,w, k_w) - taban_w)   # hızlı düşüşte EMA tabanı delmez
                            pay_w > m_ham,w ise ELE (sığma, taban, lider payı temkinli ham değerle; kova/EMA yalnız ρ ve katman)
@@ -148,27 +144,26 @@ F. KAPASİTE (yalnız E içinde)
    f   = clamp((t/T) / (m / (1 - taban)), f_sinir)                            # kullan ya da kaybet
    S   = (pay / m) × f
    seviye(a) = katman(a, ρ, u_C, UST, is)                                     # bölüm 6
-   P   = S × ceza_fazla_zeka(a) × (1 + dk(a)/sure_cezasi_dk) × elle_ceza(a)
-         # fazla zekâ cezası, aynı (seviye, havuz) içindeki daha az zeki rakiplerinin hepsinden ucuz adaya uygulanmaz
-   Secim = argmin (seviye, havuz_sira, P, -q, dk, sabit_sira)   # havuz_sira = faz.dis_sira; bant ve histerezis
-                                                                  # yalnız aynı (seviye, havuz_sira) içinde
-   Histerezis: aynı (alan, alt_alan, sınıf) için önceki seçim hâlâ E'de ve aynı seviyedeyse,
-               yeni aday ancak P_yeni < histerezis × P_eski ise geçer
-   Eşitlik (P'ler esitlik_bandi içinde): yüksek q > düşük gecikme > farklı aile doğrulama ihtiyacı > sabit sıra
-   Model başına tek varyant: aynı modelin eforları q bakımından ayni_model_efor_bandi içindeyse en ucuz efor
-   Maliyet koruması: seçim iki geçişle yapılır (r0 klasik, r1 maliyet-baskın + sığan çıpa); r1 yalnız görev maliyeti
-          r0'dan büyük değilse ve Claude'a r0'dan önce düşmüyorsa ya da r0 yalnız T5/BEKLE ile durduysa geçer
+
+   BEKLENEN MALİYET (siniflar.beklenen_maliyet; secici.sirala)
+   λ   = clamp(1 / (o_p · ρ_p · (1 - pay/m)), kitlik)       # o_p: ana havuzda ana_agirlik, dışta tempo ağırlığı
+         bedava / kapsam-içi alt ajan havuzunda λ = 0 ; API kredisi aynı işte abonelikten hep ucuz (önce kredi biter)
+   z*  = alan ölçümü varsa (Z_etkin + [Z_tepe + 2·(q - q_tepe)/δ]) / 2, yoksa Z_etkin   # q: alan puanı, δ ≈ 2 Z
+         önceki nesilden devralınan ölçüm z*'ı yukarı çeker, aşağı çekmez
+   p   = min(0.9, p0 · 2^(-(z* - Q) / yari_z))              # yetersiz çıktı olasılığı: Q'da p0, her yari_z'de yarılanır
+   L   = hata_usd[sınıf] × İB × kip × (dış kanıt ? 0.5 : 1) × (--ciddi ? 2 : 1)
+   BM  = λ·c + L·p
+   Secim = argmin (elle, grup, BM, -q, dk, sabit_sira)      # grup: 0 bedava · 1 abonelik · 2 kredi · 3 okunamayan · 4 kendi rezervi
+   Seçilmeyen her aday gerekçede BM'siyle görünür: "beklenen maliyet 1.05, seçilen 0.96"
 
 G. ÇIKTI
    E'nin hiçbir adayı sığmıyorsa bölüm 8 (D1, D2) ; yine yoksa BEKLE
-   Secim(a, cagri, gerekce, yedekler = ilk 3 (E ∪ A_K), dogrulayici = dogrulayici_sec(a, is), kaskad, isci_tavan,
+   Secim(a, cagri, gerekce, yedekler = BM sırasında sonraki 3, dogrulayici = dogrulayici_sec(a, is), kaskad, isci_tavan,
          dusus, parca_plani) ; elle öneri yalnız sığan adaylardan
    alt alanın ölçüt tanımında zorunlu_dis_kanit varsa ve --dogrulayici-var yoksa UYARI "DIŞ KANIT ZORUNLU"
    (onay değil: kanıt üretimden sonra gelir; lider kanıt olmadan teslim etmez)
 ```
 
-- `ceza_fazla_zeka(a) = 1 + (tavan - 1) × clamp((Z(a) - Q - pay) / genislik, 0, 1)`: yalnız eşitlik bozucu, eleme yapmaz (`siniflar.json` `fazla_zeka`).
-- `elle_ceza`: otomatik çağrı izni olmayan yol için `secici.elle_ceza`; işin tek yolu elle ise 1.
 - Erişim yolu host'a bağlıdır: Codex liderken Claude işçisi yolu yoktur; agy liderken yalnız elle ve yerel yollar.
 
 ## 4. Gerçek iş maliyeti
@@ -186,8 +181,7 @@ G. ÇIKTI
 | Kova | `k̂ = ⌊k / kova_adim⌋ × kova_adim` | %50 ile %51 aynı kovaya düşer |
 | EMA | Son okuma `ema_pencere_dk` içindeyse `k̂ = α k̂_yeni + (1 - α) k̂_eski` | Gecikmeli sayaçlar sıçramaz |
 | Göreli bant | Dış havuz `o·ρ >= (1+b)·ρ_C` ile ÖNDE'ye girer, `< (1−b)·ρ_C` ile çıkar (`faz.tempo_bant`); durum `durum.json onde` | Eşik çevresinde salınım yok |
-| Histerezis | Önceki seçim, yeni aday belirgin ucuz değilse korunur | Ardışık işlerde önbellek kaybı yok |
-| Eşitlik bandı | P'ler bant içindeyse sabit eşitlik bozucular | Küçük sayısal fark karar vermez |
+| Yumuşak denklem | BM süreklidir: 1 Z ya da %1 kota farkı seçimi eşikle değil maliyetiyle etkiler | Küçük sayısal fark kural değiştirmez |
 | Bilinmiyor ≠ %50 | Okunamayan havuz `belirsiz` + 2x maliyet | Okunamayan havuz öne geçmez |
 | Pencere sınırı | Sıfırlamaya `pencere_sinir_dk`'dan az varsa sıfırlama sonrası değer varsayılmaz; pencereyi aşan iş iki pencereye ayrı yazılır | Erken iyimserlik yok |
 
@@ -197,7 +191,7 @@ Ana havuz (`faz.ana_havuz`, tipik olarak Claude aboneliği) en büyük havuzdur 
 
 `u_C = m_C,hafta / (1 - taban_C,hafta)`: ana havuzun taban üstü kullanılabilir payının kalan oranı. `u_C <= claude_esik_u` "son çeyrek" sayılır. Eşik kalan yüzdeye değil taban üstü paya uygulanır; aksi hâlde yüksek bir taban kuralı hiç tetiklemezdi (örnek: taban %30, eşik 0.25 ise kalan ≈ %47.5'te tetiklenir).
 
-`seviye(a)` (küçük olan önce; aynı seviyede `faz.dis_sira`, sonra P):
+`seviye(a)` rapor ve güvenlik içindir: 0, kredi, 4, 5 ve 6 sıra grubunu belirler; 1-3.5 arası (abonelikler) tek grupta BM ile yarışır:
 
 | Seviye | Kim | Koşul |
 |---|---|---|
@@ -212,9 +206,11 @@ Ana havuz (`faz.ana_havuz`, tipik olarak Claude aboneliği) en büyük havuzdur 
 | 6 | Ana havuzun rezervi (eşit kalite işi) | otomatik değil → SOR T2 |
 | ∞ | Tabana dokunan | asla |
 
-- **Üstünlük (`UST`):** E tek aileye indiyse katman sırası o aile içinde uygulanır; üstün aile ana havuzsa rezerv de serbesttir (`kime: claude_ustun`). Kritik iş için rezerv serbesttir (`kime: kritik`).
-- **Davranış:** Claude en son biter (R3). Eşit kalitedeki iş bedava → ÖNDE dış havuz → GERİDE dış havuz (taban üstü) → Claude sırasıyla gider; tempo yalnız dış havuzları kendi arasında sıralar. İstisna: Claude'un fazlası kendi temposunun `claude_kullan_kaybet_rho` katını aşıyorsa (sıfırlamaya az kalmışken bol kota) Claude GERİDE dış havuzun önüne geçer, çünkü o fazla zaten yanacaktır. Claude rezervi eşit kalite işine yalnız kullanıcı onayıyla (SOR T2) açılır; rota, ön işleme, proje ve sabit kural hedefleri de rezervi sorgusuz açamaz (yalnız kullanıcının `--zorla`'sı). Sıfırlamaya yaklaşan havuzda `t/T` küçülür, ρ büyür, `f` düşer: kullanılmayan kota boşa gitmez.
-- **Kalite önce:** bir aile bandın dışında ya da ≥2 bağımsız ölçütte öndeyse ondan kaçılmaz. Lider aday yalnız elle yoldaysa seçim "ELLE ÖNERİ + en iyi otomatik alternatif" çiftidir.
+- **Üstünlük (`UST`):** üstün aile ana havuzsa rezerv de serbesttir (`kime: claude_ustun`). Kritik iş için rezerv serbesttir (`kime: kritik`).
+- **Davranış:** eşit kalitede iş, temposu rahat olan havuza gider; ana havuzun ağırlığı düşük (pahalı), dış havuzların yüksektir (ucuz), yani tempolar eşitken Claude en son harcanır (R3). Claude'un fazlası sıfırlamada yanacaksa λ düşer ve Claude kendiliğinden öne geçer. Claude rezervi eşit kalite işine yalnız kullanıcı onayıyla (SOR T2) açılır; rota, ön işleme, proje ve sabit kural hedefleri de rezervi sorgusuz açamaz (yalnız kullanıcının `--zorla`'sı).
+- **Kampanya:** `havuzlar.<id>.kampanya {carpan, baslangic, bitis}` aralığında tüketim çarpanla sayılır (ör. tatilde yarım); süre bitince kendiliğinden etkisizdir.
+- **Fiyat katmanı:** modelde `fiyat.katman {istem_ustu, carpan}` varsa bağlam ihtiyacı eşiği aşınca maliyet çarpanla büyür (ör. Haiku 5.5, 100 bin token üstünde 5 kat).
+- **Kalite:** Q tabanı ve alan ölçümü korunur; lider aday yalnız elle yoldaysa seçim "ELLE ÖNERİ + en iyi otomatik alternatif" çiftidir.
 - **Lider payı:** ana havuzun kısa penceresi `taban_5s + lider_tampon_5s` altına inince o havuzdan işçi açılmaz; lider ağır okuma/yazmayı da devreder.
 - Faz yorumu [T]: "son %25 kalasıya kadar dış abonelik tercih" = ana havuzun taban üstü payının son çeyreği korunur; öncesinde eşit kalitedeki iş dışarıya, yalnız tempo izin verdikçe. Tersi isteniyorsa yalnız `faz.claude_esik_u` değişir.
 - **Kredili (kullandıkça öde) OpenAI uyumlu havuz:** platform `ucret: kredi`; havuz `bedava: false`. Kota okuyucu bakiyeyi `/quota` içinden `remaining_cr - held_cr` olarak okur (kredi birimi platformda `kota.birim: kredi`; `kredi_tam_cr`: oran 1.0 sayılan bakiye, `kredi_taban_cr`: altında havuz kapanır; kodda varsayılan sayı yok). Günlük pencerenin kalanı `min(günlük token kalanı, kredi oranı)`. Bakiye okunamazsa pencere yoktur: tahmin ve eski durumdan %100 varsayılmaz, seçici havuzu aday saymaz (seviye 4'e de düşmez). 401/403 `ANAHTAR GEÇERSİZ` ya da `ŞART ONAYI EKSİK` durumudur: havuz `kapali` görünür, tek satır yönlendirme `ork kota` çıktısına düşer. Platform `durum != aktif` ise seçici ve `ork bedava calistir` hiç istek atmaz. Erişim kaydındaki `yalniz_siniflar` modeli yalnız listedeki sınıflarda seçtirir (Z yükselse de üst sınıfa çıkmaz); Q ve efor süzgeçleri aynen geçerlidir. Seçim sırası: abonelik havuzları önce, kredili havuz seviye 3.5.
@@ -237,7 +233,7 @@ yurut(is, Secim):
   her çağrı -> olc kaydı
 ```
 
-- Yükseltme merdiveni rol adlarıyla `siniflar.json` `yukseltme_merdiveni` içindedir (Claude: haiku@medium → haiku@high → sonnet@medium → [sonnet@high | opus@medium, s_p'ye göre ucuz olan] → opus@high; Codex: luna → terra → sol@medium → sol@high → astra@high). İlk deterministik kalışta aynı model bir kez daha, sonra bir basamak, en çok 2 basamak (`secici.merdiven_karari`). Zekâ yetmiyorsa efor değil model yükselir; rol `efor_tavani` (Haiku high) üstü yerine bir üst basamak.
+- Yükseltme merdiveni rol adlarıyla `siniflar.json` `yukseltme_merdiveni` içindedir (Claude: haiku@medium → haiku@high → sonnet@low → sonnet@medium → opus@low → opus@high; Codex: luna → terra → sol@medium → sol@high → astra@high). İlk deterministik kalışta aynı model bir kez daha, sonra bir basamak, en çok 2 basamak (`secici.merdiven_karari`). Zekâ yetmiyorsa efor değil model yükselir; rol `efor_tavani` (Haiku high) üstü yerine bir üst basamak.
 - `dogrulayici_sec(a, is)`: aynı algoritma, `tur = dogrulama`, ek eleme `aile(b) ≠ aile(a)`; mümkünse farklı kip ya da kanıt kaynağı (test, DOI sorgusu). Farklı aile yoksa (gizlilik, kota) aynı aileden farklı model seçilir ve `zayif_dogrulama` işaretlenir; o da yoksa "doğrulanamadı" yazılır. Doğrulayıcı da üreticinin gizlilik süzgecinden geçer.
 - **Kanıtlı kaskad** (`siniflar.kanitli_kaskad`): basit/arastirma/normal sınıfında, genel veride ve tam dış kanıt (`--dis-kanit test_tam|kapali_cevap|sema_dogrulayici|kaynak_kapisi|sayim_kapisi`; son ikisi `ork kapi`) varken Q'nun `z_acigi` altındaki aday ilk deneme olabilir: `ucuz_isci.acik` + `--dar` + `--brif-duzeyi B3` ise seçilenle aynı platformun ucuz adayı (E[C] koşulu, `secici.ucuz_baslangic_mi`), değilse bedava havuzun en iyisi; kabul edilen çıktı yine dış kanıttan ya da Q'yu karşılayan modelden geçer (en çok `en_cok_deneme`).
 - **Ucuz işçi** (`siniflar.ucuz_isci`): `yasak_alanlar` (olgu teyidi, sentez; kod/zor/kritik sınıf; sağlık/gizli veri; doğrulayıcı rolü; `geri_alinamaz` sinyali her zaman, `olgu_riski` sinyali dış kanıt [`--dis-kanit`, `--dogrulayici-var`, mekanik sınıf] yokken; klinik ve finans/hukuk alan etiketi olarak yasak değil, sinyale çevrilir) işinde Haiku/Luna/Terra... ne seçilir ne doğrular (`acik`'tan bağımsız; sert eleme: `--zorla` ve proje zorunluluğu da geçemez, hata "ucuz işçi çiti" der, kaldırmak için kişisel `siniflar.yerel.json` içindeki `ucuz_isci.yasak_alanlar` düzenlenir). `q_min` yalnız kişisel katmanda alt alan Q tabanı verir (varsayılan boş; `istek_hazirla` Q = max(sınıf Q, q[q_min]) uygular). Klinik ve finans/hukuk için ayrı sınıf ya da Q tabanı yoktur (2026-12-13): `siniflar.alan_sinyalleri` alt alanı genel zorluk sinyaline çevirir (klinik, finans_hukuk: `olgu_riski` + `alan_uzmanligi`; dış kanıt yoksa `test_yok` eklenir), sınıfı rubrik belirler: kanıtlı iş 2 sinyal = araştırma (Q38), kanıtsız 3 sinyal = zor (Q50, Opus >= high, farklı aileden doğrulama), kritik (Q56, xhigh) yalnız geri alınamaz ya da belirsiz hedef gibi sinyaller de bindiğinde. Ucuz üretici seçilince sonuçta `ucuz_uretici_not` ve tek satır NOT ("B3 brif + ork kapi zorunlu, doğrulayıcı en az bir kademe üst"); `kaskad.merdiven` başlangıç basamağından yukarısını listeler. Hücre terfisi (model@efor × iş türü × brif düzeyi) `durum.hucre` üzerinden geri bildirimle: n ≥ 20, Wilson alt(p1) ≥ referans alt − 0,05, örneklem kaçağı ≤ %5; Z en çok 8 ve bir kademe. Δ (`brif_delta`) ölçülene kadar 0. `ork olc ozet --brif` hücreleri olc'den hesaplar, `durum.hucre`ye yazar ve terfi eden / indirilen (son 3 kayıt kalış) / verisi eksik ("N örnek daha gerekli") listesini basar; bozuk kayıtta boş (terfi yok). Bozuk `durum.hucre` sayacı (tamsayı değil, negatif, ok/orneklem/son_hata > n, kacak > orneklem, eksik alan) sessizce yok sayılır: terfi yok, istisna yok (`secici.hucre_saglam`). Sürü planı öğesi parçadaki `is_turu`, `brif_duzeyi`, `deneme`, `gecerli` alanlarını taşır. Kota birimi s_p (`ucuz_isci.s_p`, düşük güvenli başlangıç) `ork olc kalibre` ile ölçülür: kota-gecmis ardışık okumaları arasındaki düşüş, aralıkta tek model@efor çağrılmışsa çağrı başına bölünür, taban (s_p = 1) anahtarına oranlanır; ölçülemeyen anahtar "ÖLÇÜLMEDİ" etiketiyle varsayılanda kalır, ölçülen `durum.s_p_kalibre` öncülü ezer (ana havuzda lider harcaması karıştığı için düşük güven).
@@ -259,7 +255,7 @@ Sabit kural havuzu (ör. video/ses Neon, görsel Sol) kısa pencerede (≤ 5 sa)
 
 ### Uzun bekleme menüsü (T5; 2026-12-14, kullanıcı kararı)
 
-Kalite kümesi dolu ve en erken açılış `bekle_esik_dk` (kişisel 120 dk) üstündeyse sessiz BEKLE yoktur: `durum=sor`, `tetik=T5`, `havuzlar` listesi (havuz, durum, açılış, kaç saat sonra; erken açılan önde; kredi havuzu listeye girmez). Seçenekler: `bekle` (en erken açılan havuzda; `ne_zaman`, `havuz`), `baska_havuz`/dış alt (daha zayıf ama açık aday, farkı δ biriminde), `efor_dusur`, `kismi`. Önemsiz iş de sorar. Kullanıcı yoksa varsayılan `bekle` (Q düşmez). Taban (%20 gibi) ayrı tetiktir: altına inince T1, tahmini bitiş ve sıfırlanmayla sorar.
+Kalite kümesi dolu ve en erken açılış `bekle_esik_dk` (kişisel 120 dk) üstündeyse sessiz BEKLE yoktur: `durum=sor`, `tetik=T5`, `havuzlar` listesi (havuz, durum, açılış, kaç saat sonra; erken açılan önde; kredi havuzu listeye girmez). Seçenekler: `bekle` (en erken açılan havuzda; `ne_zaman`, `havuz`), `baska_havuz`/dış alt (daha zayıf ama açık aday, farkı δ biriminde), `efor_dusur`, `kismi`. Önemsiz iş de sorar. Kullanıcı yoksa varsayılan `bekle` (Q düşmez). **Gece (kullanıcı kuralı, 2026-12-15; kesin değil):** 01:00'dan sonra kullanıcı genelde uyur; o saatte yazışmıyorsa "kullanıcı yok" say. Yazışıyorsa ve bekleme `bekle_esik_dk` üstündeyse T5'te bir soru fazla sor: "acil mi?" (acil = teslim saati belli iş, canlı sitede bozukluk ya da kullanıcının "acil" demesi). Acil: `baska_havuz` (Claude dahil, tabanlar ve sınırlar korunarak) hemen. Acil değil ya da yanıt yok: `bekle` (ilk açılan havuzda, sabaha kadar Claude harcanmaz); aynı iş için ikinci kez sorulmaz. 01:00 öncesinde eski kural: kotası olan havuza hemen geç. Taban (%20 gibi) ayrı tetiktir: altına inince T1, tahmini bitiş ve sıfırlanmayla sorar.
 
 ### Yedek zincirleri (durum → davranış; 2026-12-13 canlı denendi)
 
@@ -267,7 +263,7 @@ Kalite kümesi dolu ve en erken açılış `bekle_esik_dk` (kişisel 120 dk) üs
 |---|---|
 | Kota bitti / taban (Claude, Codex, agy) | Kalite kümesindeki başka havuz (ör. Claude haftası 0 → Sol); yoksa D1 alt efor, D2 yakın model; o da yoksa T1 (taban) ya da T5 (uzun bekleme); açılış ≤ `bekle_esik_dk` ise BEKLE |
 | Kısıt yüzünden aday kalmadı (`alan_aile` kod → Claude, `havuz_alan_kisiti` agy → video/ses) | T8: "Codex/agy ile yaptırayım mı?"; ret ya da kullanıcı yoksa kurala uy (BEKLE/T1) |
-| Sabit kural havuzu dolu (Neon 5 sa) | ≤ `bekle_esik_dk` BEKLE; üstü, 5 saate kadar T5 (bekle / ön işleme hattı / Astra elle / Gemini uygulaması); haftalık ELLE. Hydrogen yedek değildir (aynı Gemini havuzu) |
+| Sabit kural havuzu dolu (Neon 5 sa) | ≤ `bekle_esik_dk` BEKLE; üstü, 5 saate kadar T5 (bekle / ön işleme hattı / Astra elle / Gemini uygulaması); haftalık ELLE. Helium yedek değildir (aynı Gemini havuzu) |
 | Platform erişilemiyor (oturum, ağ, ikili, gizlilik süzgeci) | `platform-notlari.md` erişim hatası tablosu: sınıfla, iki çözüm dene, sonra havuz değiştir ve bildir; okunamayan havuz öne geçmez (`bilinmiyor`) |
 | 503 / kapasite | Üstel geri çekilme + aynı Z bandında kardeş model (Q altına inilmez); 429 adil pay beklemesi (deneme sayılmaz) |
 | Boş yanıt, başarısız ya da çok yeniden deneme | Dalga arası (`suru.md` §7): aynı modelde üst efor, sonra `aa_z` kadar üst model; histerezisle |
@@ -294,21 +290,18 @@ Kalibrasyon: ana havuz lider ile ortak olduğundan `K_p` çağrı başına deği
 
 İş: kod/gunluk, Q kod, boyut orta, veri genel, testli. Okuma: ana havuz haftalık kalan 0.61, dış abonelik haftalık kalan 0.70, sıfırlamaya 4 gün.
 
-1. A_K: Q'yu geçen Opus medium, Sonnet high, Sol high, Sol medium; Haiku elenir (Z < Q). Terra high aynı havuzda Sol medium'a Pareto-baskın: elenir.
-2. Ölçüt doymuş (kod/gunluk), δ = doymuş yayılım: dört aday da E içinde; tek aile üstünlüğü yok.
-3. `u_C = (0.60 - 0.30) / 0.70 ≈ 0.43 > 0.25` (kova 0.60): ana havuz katman 3 adayı.
-4. Dış abonelik: `m = 0.70 - 0.30 = 0.40`, `t/T = 4/7 ≈ 0.57`, ρ ≈ 0.40 / (0.70 × 0.57) ≈ 1.0 >= rho_gir: tercihli, katman 1.
-5. Seçim: katman 1'deki en düşük P (Sol medium ile Sol high q bakımından bant içindeyse en ucuz efor). Doğrulayıcı: test + farklı aile.
-
-Aynı iş, dış havuz tempo gerisinde (GERİDE) ise: dış havuz katman 2, ana havuz katman 3: yine dış havuz (taban üstünde kaldıkça); yalnız Claude kullan-ya-da-kaybet durumundaysa (ρ_C ≥ 1.5) dış havuz 3.5'e iner. Ana havuz bandın dışında önde olsaydı (ör. yazım/rapor) kotaya bakılmadan ana havuz seçilirdi.
+1. Q = 41. Karşılayanlar: Sonnet medium (z* 49,7), Opus low (z* 58,7), Sonnet high; Haiku elenir (Z < Q).
+2. λ: Claude rahatken 0,70. Sonnet medium: 0,70 × 0,73 + 8 × 0,075 = **1,10**. Opus low: 0,70 × 1,42 + 8 × 0,021 = 1,16. Sonnet high 1,27.
+3. Seçim Sonnet medium. İş `zor` olsaydı L = 16 ve Q = 46: hata pahalılaşır, Opus low öne geçer (1,44 < 2,16).
+4. Claude haftalık kalanı %10'a inince λ ≈ 3,6: aynı kod işi Sonnet low'a, zor iş Sonnet medium'a iner; Q değişmez.
+5. Doğrulayıcı: test + farklı aile.
 
 ## 11. Hafta planı ve uyarlanır ağırlık
 
 `ork plan` model çağırmaz: havuz başına kalan, taban, R(t), sıfırlamaya gün, hedef/gün = (m − R)/t_gün, ρ, o·ρ ve ÖNDE/GERİDE (seçiciyle aynı histerezisli karar) ya da ELLE (agy kapısı kapalı: otomatik sırada yok); bugünkü sıra bedava → ÖNDE → GERİDE (dis_sira) → ana (Claude kullan-ya-da-kaybet ise ana GERİDE'nin önünde). `faz.uyarlanir_agirlik` açıksa günde bir (son kayıt 24 sa içindeyse yeni değer yok; taban kayıtlı `o`, yoksa statik): son 3 günün harcama hızıyla öngörülen artık `> %10·U` ise `o ← min(ust, o·adim)`, öngörülen tükenme sıfırlamadan bir günden fazla önceyse `o ← max(alt, o/adim)`; kayıt bir hafta geçerlidir. Kalibrasyon: `kota-gecmis.jsonl` gerçek okuma çiftleri (tahmin/soğuma/bayat önbellek yazılmaz, 14 gün saklanır) ile aynı aralığın `olc` `maliyet_usd_e` toplamı oranlanır; `ork plan` `durum.kapasite_kalibre`'ye yazar.
 
-## 12. Şef tavanı (R16) ve maliyet önce
+## 12. Şef tavanı (R16)
 
-**Maliyet önce (2026-11-20, kullanıcı kararı):** kalite kümesi (q ≥ q* − δ, ölçülmüş eşdeğerlik) "aynı iş" tanımıdır; küme içinde havuz sırası ve görev başı maliyet belirler (bölüm 3 E/F, `siniflar.maliyet_once`).
 **Şef tavanı kişisel kurulumda kapalıdır** (`sef_tavani.acik=false`): işçi liderin model × eforunu aşabilir. Kod genel repo için durur (`secici.tavan_ihlal`, `parca_tavani`, `suru._tavan`, `araclar.sef_belirle`): açıkken işçi şefin model ve eforunu aşamaz, aşım SOR T6 (`tavan_yok`, `sef_yukselt`, `bekle`); kaldıranlar `--tavan-yok`, `--zorla`, ultra kipi ve sabit kullanıcı kuralı.
 Kural tablosu, plan/sürü ve şef algılama sırası: `tests/test_sef_tavani.py`; 2026-12-13 öncesi uzun belge `~/.orkestra/arsiv/algoritma-sef-tavani-2026-12-13.md`.
 

@@ -52,6 +52,7 @@
         "%LOCALAPPDATA%/OpenAI/Codex/bin/codex.exe",
         "%LOCALAPPDATA%/OpenAI/Codex/bin/*/codex.exe",
         "%PROGRAMFILES%/WindowsApps/OpenAI.Codex_*/app/resources/codex.exe",
+        "%APPDATA%/npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe",
         "PATH:codex"
       ],
       "appx": "OpenAI.Codex_",

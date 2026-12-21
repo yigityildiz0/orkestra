@@ -13,8 +13,6 @@
     "alan_olcutleri",
     "efor_kurallari",
     "delta",
-    "fazla_zeka",
-    "ust_kademe_genisligi",
     "secici"
   ],
   "properties": {
@@ -76,9 +74,6 @@
     "efor_kurallari": {
       "type": "object"
     },
-    "efor_genel": {
-      "type": "object"
-    },
     "delta": {
       "type": "object",
       "required": [
@@ -89,20 +84,6 @@
         "arena",
         "doymus_yayilim"
       ]
-    },
-    "azalan_getiri_esigi": {
-      "type": "number"
-    },
-    "fazla_zeka": {
-      "type": "object",
-      "required": [
-        "pay",
-        "genislik",
-        "tavan"
-      ]
-    },
-    "ust_kademe_genisligi": {
-      "type": "number"
     },
     "secici": {
       "type": "object"
@@ -124,13 +105,6 @@
     },
     "olc": {
       "type": "object"
-    },
-    "doygunluk": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "number",
-        "minimum": 0
-      }
     },
     "kopru": {
       "type": "object",
@@ -159,23 +133,80 @@
     },
     "ucuz_isci": {
       "type": "object",
-      "required": ["acik", "hatlar", "brif_delta", "en_az_ornek", "wilson_z", "fark_esigi", "kesif_orani", "yasak_alanlar"],
+      "required": [
+        "acik",
+        "hatlar",
+        "brif_delta",
+        "en_az_ornek",
+        "wilson_z",
+        "fark_esigi",
+        "kesif_orani",
+        "yasak_alanlar"
+      ],
       "properties": {
-        "acik": {"type": "boolean"},
-        "hatlar": {"type": "array", "items": {"type": "string"}},
-        "brif_delta": {"type": "number", "minimum": 0},
-        "en_az_ornek": {"type": "integer", "minimum": 1},
-        "wilson_z": {"type": "number", "minimum": 0},
-        "fark_esigi": {"type": "number", "minimum": 0},
-        "hata_kacagi_esigi": {"type": "number", "minimum": 0},
-        "ardisik_hata": {"type": "integer", "minimum": 1},
-        "terfi_tavan_z": {"type": "number", "minimum": 0},
-        "kesif_orani": {"type": "number", "minimum": 0, "maximum": 1},
-        "referans": {"type": "object", "additionalProperties": {"type": "string"}},
-        "yasak_alanlar": {"type": "object"},
-        "q_min": {"type": "object", "additionalProperties": {"type": "string"}},
-        "ec": {"type": "object"},
-        "s_p": {"type": "object"}
+        "acik": {
+          "type": "boolean"
+        },
+        "hatlar": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "brif_delta": {
+          "type": "number",
+          "minimum": 0
+        },
+        "en_az_ornek": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wilson_z": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fark_esigi": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hata_kacagi_esigi": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ardisik_hata": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "terfi_tavan_z": {
+          "type": "number",
+          "minimum": 0
+        },
+        "kesif_orani": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "referans": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "yasak_alanlar": {
+          "type": "object"
+        },
+        "q_min": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "ec": {
+          "type": "object"
+        },
+        "s_p": {
+          "type": "object"
+        }
       }
     },
     "geri_bildirim": {
@@ -196,6 +227,9 @@
     "claude_api": {
       "type": "object",
       "description": "Claude API kredisi havuzu genel varsayılanları (kullanıcı kuralı claude_api geçer)"
+    },
+    "beklenen_maliyet": {
+      "type": "object"
     }
   }
 }

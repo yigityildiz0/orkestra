@@ -27,7 +27,7 @@
   },
   "sef_tavani": {
     "acik": true,
-    "_aciklama": "R16 şef tavanı (işçi liderin model x eforunu aşmaz). false: kural kapalı, model seçimi lidere bağlı değil (maliyet önce)."
+    "_aciklama": "R16 şef tavanı (işçi liderin model x eforunu aşmaz). false: kural kapalı, model seçimi lidere bağlı değil (beklenen maliyet)."
   },
   "tabanlar": {
     "_aciklama": "Kalan oran tabanları. Sorulmadan delinmez: gerekirse SOR T1 (plan, tahmini pay, iş sonrası kalan, harcama hızıyla tahmini bitiş, sıfırlanma; yanıt bu_is / sifirlanana_kadar / baska_havuz / efor_dusur / bekle). Kullanıcı yoksa delinmez.",
@@ -78,15 +78,7 @@
       "ust": 3.0,
       "adim": 1.25
     },
-    "claude_kullan_kaybet_rho": 1.5,
-    "claude_koruma": {
-      "acik": true,
-      "efor_u": 0.5,
-      "dis_u": 0.25,
-      "tolerans_delta": 2.0,
-      "efor_tolerans_ust": 4.0,
-      "_aciklama": "ana havuz (Claude) kalanı u azaldıkça: u <= efor_u önce aynı modelin alt eforu (Q korunur), u <= dis_u önce tolerans içindeki dış havuz"
-    }
+    "claude_kullan_kaybet_rho": 1.5
   },
   "kapasite_ilkesi": {
     "ana_platform": "claude",
@@ -109,7 +101,7 @@
   "agy_otomatik": {
     "acik": false,
     "guvenceler": {
-      "saatlik_okuma_tavani": 6
+      "saatlik_okuma_tavani": 20
     }
   },
   "kota_okuma": {

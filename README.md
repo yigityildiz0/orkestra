@@ -95,7 +95,7 @@ flowchart TD
 
 1. **Classify**: task class (mechanical, simple, research, normal, code, hard, critical), domain, data class, size.
 2. **Read quota**: remaining share per pool; unreadable pools count as unknown and are never preferred.
-3. **Select**: `ork sec` returns the model, effort, platform, a ready call line, fallbacks and, for every model it did not pick, the reason.
+3. **Select**: `ork sec` ranks every model that clears the quality bar by expected cost and returns the model, effort, platform, a ready call line, fallbacks and, for every model it did not pick, the reason.
 4. **Split and brief**: independent parts run in parallel, each with a brief written for the target model family and level.
 5. **Run, gate and verify**: workers return; a deterministic gate checks what can be checked mechanically, then a different family checks the rest.
 6. **Report**: the leader states the choice up front and lists every worker at the end.
@@ -267,11 +267,24 @@ Command-line helpers (`ork <name>`):
 
 ## What changed in this release
 
-- **3.0.1: no separate clinical or finance category.** The fixed top-quality floor for clinical and finance/legal work is gone. A sub-area now only carries general difficulty signals (`olgu_riski`, `alan_uzmanligi`, plus `test_yok` when there is no outside check); the rubric decides the class, and the cheap-worker fence looks at signals instead of the area label. Work with an outside check (`--dis-kanit`, `--dogrulayici-var`) gets cheaper; fact-heavy work nobody can verify stays on a strong model. The brief guide also says a worker deletes only the files it created, by name. The suite is 852 tests.
+**4.0.0: one equation decides.** Every model that clears the quality bar now competes on *expected cost*: what the run costs, priced by how scarce that quota is, plus what a wrong answer would cost you. When a weekly limit runs low its price rises, so work moves to a smaller model or another subscription on its own.
+
+| Task (plenty of Claude quota left) | 3.0 picked | 4.0 picks |
+|---|---|---|
+| Everyday code | Opus, high effort | Sonnet, medium effort |
+| Hard task | Opus, high effort | Opus, low effort |
+| Critical task | Opus, xhigh effort | Opus, high effort |
+
+- **Claude Opus 5.6 and Sonnet 5.6** replace the 5.5 versions in the model data.
+- **No silent downgrade.** If a model refuses a task or is unavailable, Orkestra stops and tells you. It never slips to an older model.
+- **Prompt rules rewritten** from Anthropic's guides for Opus 5.6 and Sonnet 5.6: a goal and a definition of done instead of step-by-step recipes, no "double-check" lines, one test run for the change and one full run at the end.
+- **Opus can work under Opus.** Reading and narrow code go to Sonnet or Haiku; design, hard code and synthesis can go to Opus.
+- **Fixed:** briefs used the UTC date, so around midnight they could carry the wrong day.
 
 <details>
-<summary><b>3.0.0 changes</b></summary>
+<summary><b>3.0.x changes</b></summary>
 
+- **3.0.1: no separate clinical or finance category.** The fixed top-quality floor for clinical and finance/legal work is gone. A sub-area now only carries general difficulty signals (`olgu_riski`, `alan_uzmanligi`, plus `test_yok` when there is no outside check); the rubric decides the class, and the cheap-worker fence looks at signals instead of the area label. Work with an outside check (`--dis-kanit`, `--dogrulayici-var`) gets cheaper; fact-heavy work nobody can verify stays on a strong model. The brief guide also says a worker deletes only the files it created, by name. The suite is 852 tests.
 - **Selection is explained, not just made.** A model that was picked no longer shows up under "ruled out"; every ruled-out model carries a reason and the access path it would have used (for example `sonnet@high|claude-agent`).
 - **Claude quota saving.** Before a task stays on Opus, the selector first looks for a non-Claude candidate that is still inside the quality band, then for Sonnet, then Haiku. It never leaves the band to do so.
 - **Verifier tier.** A cheap producer is verified by a different family at least one tier higher; if none exists, the output says "gate required".
@@ -493,7 +506,7 @@ flowchart TD
 
 1. **Sınıflama:** iş sınıfı (mekanik, basit, araştırma, normal, kod, zor, kritik), alan, veri sınıfı, boyut.
 2. **Kota okuma:** havuz başına kalan pay; okunamayan havuz "bilinmiyor" sayılır ve öne geçmez.
-3. **Seçim:** `ork sec` modeli, eforu, platformu, hazır çağrı satırını, yedekleri ve seçilmeyen her model için nedeni verir.
+3. **Seçim:** `ork sec`, kalite sınırını geçen modelleri beklenen maliyete göre sıralar; modeli, eforu, platformu, hazır çağrı satırını, yedekleri ve seçilmeyen her model için nedeni verir.
 4. **Bölme ve brief:** bağımsız parçalar paralel koşar; her birine hedef model ailesine ve düzeye göre yazılmış bir brief gider.
 5. **Yürütme, kapı ve doğrulama:** işçiler döner; mekanik olarak denetlenebilen şeyi deterministik bir kapı denetler, kalanını farklı bir aile.
 6. **Bildirim:** lider seçimi başta söyler, sonda her işçiyi listeler.
@@ -665,11 +678,24 @@ Komut satırı yardımcıları (`ork <ad>`):
 
 ## Bu sürümde ne değişti
 
-- **3.0.1: klinik ve finans için ayrı kategori yok.** Klinik ve finans/hukuk işi için sabit en yüksek kalite tabanı kalktı. Alt alan artık yalnız genel zorluk sinyali taşır (`olgu_riski`, `alan_uzmanligi`, dış kontrol yoksa ayrıca `test_yok`); sınıfı rubrik belirler, ucuz işçi çiti de alan etiketine değil sinyale bakar. Dış kontrolü olan iş (`--dis-kanit`, `--dogrulayici-var`) ucuzlar; kimsenin doğrulayamadığı, olgu ağırlıklı iş güçlü modelde kalır. Brief rehberine ayrıca "işçi yalnız kendi oluşturduğu dosyayı adıyla siler" kuralı girdi. Paket 852 test.
+**4.0.0: seçimi tek denklem yapıyor.** Kalite sınırını geçen bütün modeller artık *beklenen maliyetle* yarışıyor: işin harcayacağı kota (azaldıkça pahalanır) ve yanlış yanıtın sana çıkaracağı bedel. Haftalık limit azalınca iş kendiliğinden daha küçük bir modele ya da başka bir aboneliğe geçer.
+
+| İş (Claude kotası bolken) | 3.0'ın seçtiği | 4.0'ın seçtiği |
+|---|---|---|
+| Günlük kod | Opus, yüksek efor | Sonnet, orta efor |
+| Zor iş | Opus, yüksek efor | Opus, düşük efor |
+| Kritik iş | Opus, çok yüksek efor | Opus, yüksek efor |
+
+- **Claude Opus 5.6 ve Sonnet 5.6**, model verisinde 5.5 sürümlerinin yerini aldı.
+- **Sessiz geri düşüş yok.** Model işi reddederse ya da erişilemezse Orkestra durur ve söyler; eski bir modele gizlice geçmez.
+- **İstem kuralları yenilendi.** Anthropic'in Opus 5.6 ve Sonnet 5.6 rehberlerine göre: adım adım tarif yerine hedef ve bitti tanımı, "iki kez kontrol et" cümlesi yok, değişikliğin testi bir kez, tam paket sonda bir kez.
+- **Opus'un altında Opus da çalışabilir.** Okuma ve dar kod Sonnet'e ya da Haiku'ya, tasarım, zor kod ve sentez gerekirse Opus'a gider.
+- **Düzeltildi:** Briflerde UTC tarihi kullanılıyordu; gece yarısı civarında yanlış gün yazılabiliyordu.
 
 <details>
-<summary><b>3.0.0 değişiklikleri</b></summary>
+<summary><b>3.0.x değişiklikleri</b></summary>
 
+- **3.0.1: klinik ve finans için ayrı kategori yok.** Klinik ve finans/hukuk işi için sabit en yüksek kalite tabanı kalktı. Alt alan artık yalnız genel zorluk sinyali taşır (`olgu_riski`, `alan_uzmanligi`, dış kontrol yoksa ayrıca `test_yok`); sınıfı rubrik belirler, ucuz işçi çiti de alan etiketine değil sinyale bakar. Dış kontrolü olan iş (`--dis-kanit`, `--dogrulayici-var`) ucuzlar; kimsenin doğrulayamadığı, olgu ağırlıklı iş güçlü modelde kalır. Brief rehberine ayrıca "işçi yalnız kendi oluşturduğu dosyayı adıyla siler" kuralı girdi. Paket 852 test.
 - **Seçim yalnız yapılmıyor, açıklanıyor.** Seçilen model artık "elenenler" arasında görünmez; elenen her modelin nedeni ve kullanacağı erişim yolu yazılır (örneğin `sonnet@high|claude-agent`).
 - **Claude kotası tasarrufu.** Bir iş Opus'ta kalmadan önce seçici, kalite bandı içindeki Claude dışı adaya, sonra Sonnet'e, sonra Haiku'ya bakar. Bunun için bandın dışına çıkmaz.
 - **Doğrulayıcı kademesi.** Ucuz üreticiyi farklı bir aile ve en az bir kademe üstteki model doğrular; yoksa çıktı "kapı gerekli" der.

@@ -1,7 +1,7 @@
-"""Maliyet önce (2026-11-20): işi Q'da en ucuza yapan seçilir. Daha zeki ama görev başı daha ucuz aday A_K penceresi,
-fazla zekâ cezası ya da sığmayan çıpa yüzünden elenmez; ikinci geçiş asla daha pahalıya götürmez (maliyet koruması).
-Önce-sor hattı (Astra) maliyet-kalite dengesinde öndeyse her listelenen sınıfta sorulur. Ağ ve model yok."""
+"""Beklenen maliyet (2026-12-21): Q'yu karşılayan adaylar tek ölçekte yarışır: BM = λ·c + L·p. Kıtlaşan havuz pahalanır,
+yetersiz çıktı riski parayla ölçülür. Önce-sor hattı (Astra) dengede öndeyse sorulur. Ağ ve model yok."""
 import unittest
+from datetime import timedelta
 
 import _ortak as O
 from ork import secici
@@ -9,115 +9,76 @@ from ork import secici
 S = O.SIMDI
 ISLER = [
     {"alan": "kod", "alt_alan": "gunluk", "sinif": "kod", "veri": "genel"},
-    {"alan": "kod", "alt_alan": "gunluk", "sinif": "normal", "veri": "genel"},
     {"alan": "kod", "alt_alan": "zor_ajan", "sinif": "zor", "veri": "genel"},
     {"alan": "arastirma", "alt_alan": "sentez", "sinif": "arastirma", "veri": "genel"},
     {"sinif": "basit", "veri": "genel"},
     {"sinif": "normal", "veri": "genel"},
     {"sinif": "kritik", "veri": "genel"},
 ]
-KOTALAR = [O.kota71(), O.kota71(codex=(0.9, 0.25)), O.kota71(agy_gemini=(1.0, 0.12)), O.kota71(claude=(0.5, 0.4))]
 
 
-def _kapali(d):
-    d["siniflar"]["maliyet_once"] = {"acik": False}
+def _aday(id_, z, c, **ek):
+    return {"id": id_, "platform": "codex", "yol": "codex-exec", "havuz": "codex_plus", "efor": "high", "aile": "openai", "z_etkin": z, "q": z,
+            "c": c, "g": c, "dk": 1, "katman": 1, "rho": 1.0, "pay": 0.0, "m": 1.0, **ek}
 
 
-def _c(r, v):
-    s = r.get("secim")
-    if not s:
-        return None
-    return 0.0 if secici.havuz_sira(s, v) == 0 else float(s.get("c") or 0)
+class BeklenenMaliyet(unittest.TestCase):
+    def _sira(self, adaylar, v=None, delta=2, olcut="z", **i):
+        return secici.sirala(adaylar, v or O.veri71(), {"Q": 41, "sinif": "kod", "kip": "normal", **i}, delta, olcut)
 
+    def test_elle_hesap(self):
+        # codex tempo ağırlığı w: λ = 1/w; L(kod) = 8, p = 0,25·2^(-(z-41)/5)
+        a = self._sira([_aday("x", 46, 1.0)])[0]
+        self.assertAlmostEqual(a["p_hata"], 0.125)
+        self.assertAlmostEqual(a["P"], a["lam"] * 1.0 + 8 * 0.125)
 
-class MaliyetKorumasi(unittest.TestCase):
-    def test_ikinci_gecis_asla_pahali_degil(self):
-        v1, v0 = O.veri71(), O.veri71(_kapali)
-        for k in KOTALAR:
+    def test_kucuk_zeka_farki_pahaliyi_haklamaz_buyuk_fark_haklar(self):
+        self.assertEqual(self._sira([_aday("ucuz", 46, 0.4), _aday("pahali", 48, 3.0)])[0]["id"], "ucuz")
+        self.assertEqual(self._sira([_aday("ucuz", 41, 0.4), _aday("zeki", 56, 1.0)])[0]["id"], "zeki")
+
+    def test_dis_kanit_ucuza_ciddi_is_zekiye_kaydirir(self):
+        ad = lambda: [_aday("ucuz", 41, 0.4), _aday("zeki", 46, 1.6)]
+        self.assertEqual(self._sira(ad(), dis_kanit="test")[0]["id"], "ucuz")
+        self.assertEqual(self._sira(ad(), ciddi=True)[0]["id"], "zeki")
+
+    def test_devralinan_olcum_asagi_cekmez(self):
+        ek = dict(q_kaynak="vals:x")
+        a = self._sira([_aday("yeni", 58, 1, **{**ek, "q": 40, "devralinan": True}), _aday("eski", 50, 1, **{**ek, "q": 60})], olcut="vals:x")
+        self.assertEqual(next(x for x in a if x["id"] == "yeni")["z_son"], 58)
+
+    def test_kitlasan_havuz_pahalanir(self):
+        lam = [self._sira([_aday("x", 46, 1.0, rho=r)])[0]["lam"] for r in (5.0, 1.0, 0.5, 0.1, 0.0)]
+        self.assertEqual(lam, sorted(lam))
+        self.assertLess(lam[0], lam[-1])
+
+    def test_kampanya_yalniz_araliginda(self):
+        h = {"kampanya": {"carpan": 0.5, "baslangic": (S - timedelta(days=1)).isoformat(), "bitis": (S + timedelta(days=1)).isoformat()}}
+        self.assertEqual([secici.kampanya_carpani(h, S + timedelta(days=g)) for g in (-2, 0, 2)], [1.0, 0.5, 1.0])
+        self.assertEqual(secici.kampanya_carpani({}, S), 1.0)
+
+    def test_uzun_istem_fiyat_katmani(self):
+        m = {"fiyat": {"katman": {"istem_ustu": 100000, "carpan": 5}}}
+        self.assertEqual([secici._fiyat_katmani(m, {"baglam_gerek": b}) for b in (None, 100000, 100001)], [1.0, 1.0, 5.0])
+
+    def test_yasak_surum_secilmez_ailesi_serbest(self):
+        def d(x):
+            x["kullanici-kurallari"]["yasak"]["kimlik"] = ["claude-opus-5-5"]
+        v = O.veri71(d)
+        self.assertTrue(v.yasak_mi("claude-opus-5-5")[0])
+        self.assertFalse(v.yasak_mi("claude-opus-5-6")[0])
+        r = secici.sec({"sinif": "kritik", "veri": "genel"}, v, O.kota71(), {}, S)
+        self.assertNotEqual((r.get("secim") or {}).get("kimlik"), "claude-opus-5-5")
+
+    def test_q_tabani_ve_belirlenim(self):
+        v = O.veri71()
+        for k in (O.kota71(), O.kota71(codex=(0.9, 0.25)), O.kota71(agy_gemini=(1.0, 0.12)), O.kota71(claude=(0.5, 0.4))):
             for ist in ISLER:
-                r1 = secici.sec(dict(ist), v1, k, {}, S)
-                r0 = secici.sec(dict(ist), v0, k, {}, S)
-                if r0.get("secim") and r1.get("secim"):
-                    self.assertLessEqual(_c(r1, v1), _c(r0, v0) + 1e-9, (ist, r1["secim"]["id"], r0["secim"]["id"]))
-                if r0.get("secim"):
-                    self.assertTrue(r1.get("secim"), ist)       # seçebilen ilk geçiş varken soruya/beklemeye dönmez
-
-    def test_deterministik(self):
-        v = O.veri71()
-        for ist in ISLER:
-            a = secici.sec(dict(ist), v, O.kota71(), {}, S)
-            b = secici.sec(dict(ist), v, O.kota71(), {}, S)
-            self.assertEqual((a["durum"], (a.get("secim") or {}).get("id")), (b["durum"], (b.get("secim") or {}).get("id")))
-
-    def test_ultra_tek_gecis(self):
-        v = O.veri71()
-        r = secici.sec({"sinif": "normal", "veri": "genel", "kip": "ultra"}, v, O.kota71(), {}, S)
-        self.assertFalse(any(u.startswith(("MALİYET ÖNCE", "SIĞAN ÇIPA")) for u in r["uyarilar"]))
+                a, b = (secici.sec(dict(ist), v, k, {}, S) for _ in range(2))
+                self.assertEqual((a.get("secim") or {}).get("id"), (b.get("secim") or {}).get("id"))
+                if a.get("secim"):
+                    self.assertGreaterEqual(a["secim"]["z_etkin"], a["istek"]["Q"], ist)
 
 
-class PencereMuafiyeti(unittest.TestCase):
-    def test_pencere_disindaki_zeki_ve_ucuz_aday_alinir(self):
-        v = O.veri71()
-        i = secici.istek_hazirla({"sinif": "basit", "veri": "genel"}, v)
-        adaylar, _ = secici.adaylari_uret(i, v, {}, S)
-        A_K = [a for a in adaylar if a["z_etkin"] <= i["Q"] + 10]
-        ek = secici._maliyet_baskin_disi(adaylar, A_K, v, 0.10)
-        ic = {a["id"] for a in A_K}
-        for a in ek:
-            self.assertNotIn(a["id"], ic)
-            self.assertTrue(any(a["z_etkin"] >= b["z_etkin"] and secici._maliyet(a, v) <= 0.9 * secici._maliyet(b, v)
-                                for b in A_K))
-        # pahalı ve pencere dışı aday eklenmez
-        pahali = [a for a in adaylar if a["id"] not in ic and all(secici._maliyet(a, v) > secici._maliyet(b, v)
-                                                                  for b in A_K)]
-        self.assertFalse({a["id"] for a in pahali} & {a["id"] for a in ek})
-
-    def test_bedava_maliyet_sifir(self):
-        v = O.veri71()
-        i = secici.istek_hazirla({"sinif": "basit", "veri": "genel"}, v)
-        adaylar, _ = secici.adaylari_uret(i, v, {}, S)
-        for a in adaylar:
-            if secici.havuz_sira(a, v) == 0:
-                self.assertEqual(secici._maliyet(a, v), 0.0)
-
-
-class FazlaZekaMuafiyeti(unittest.TestCase):
-    def _iki(self):
-        v = O.veri71()
-        i = secici.istek_hazirla({"sinif": "basit", "veri": "genel"}, v)
-        adaylar, _ = secici.adaylari_uret(i, v, {}, S)
-        grup = {}
-        for a in adaylar:
-            grup.setdefault(a["havuz"], []).append(a)
-        for L in grup.values():
-            zler = sorted({a["z"] for a in L})
-            if len(zler) >= 2:
-                alt = next(a for a in L if a["z"] == zler[0])
-                ust = next(a for a in L if a["z"] == zler[-1])
-                return v, i, dict(alt), dict(ust)
-        self.skipTest("aynı havuzda farklı Z'li iki aday yok")
-
-    def _hazirla(self, a, c):
-        a.update({"katman": 2, "S": c, "c_cap": c, "dk": 1.0, "q": 50.0})
-        a.pop("elle", None)
-        return a
-
-    def test_daha_zeki_ve_ucuz_cezasiz(self):
-        v, i, alt, ust = self._iki()
-        Q = ust["z"] - 30                                   # üst aday çok fazla zeki: ceza tavanda olurdu
-        self.assertGreater(secici._fazla_zeka(ust, Q, v.siniflar), 1.0)
-        sira = secici.sirala([self._hazirla(alt, 1.0), self._hazirla(ust, 0.9)], v, Q, {}, "t", {})
-        self.assertEqual(sira[0]["id"], ust["id"])
-        self.assertAlmostEqual(ust["P"], 0.9 * (1 + 1.0 / float(secici.ayar(v)["sure_cezasi_dk"])))
-
-    def test_daha_zeki_ve_pahali_cezali(self):
-        v, i, alt, ust = self._iki()
-        Q = ust["z"] - 30
-        secici.sirala([self._hazirla(alt, 1.0), self._hazirla(ust, 1.05)], v, Q, {}, "t", {})
-        self.assertGreater(ust["P"], 1.05 * (1 + 1.0 / float(secici.ayar(v)["sure_cezasi_dk"])))
-
-
-@unittest.skipUnless(O.GERCEK_VAR, O.GERCEK_NEDEN)
 class OnceSorMaliyet(unittest.TestCase):
     """Gerçek veri: önce-sor hattı (Astra) otomatik seçilmez; soruluyorsa seçenekler kabul/ret, metin tutarlı."""
 

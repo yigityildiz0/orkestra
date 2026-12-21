@@ -68,7 +68,7 @@ class S3AltAlanQMin(unittest.TestCase):
 
     def test_q_min_bos_alan_etiketi_taban_koymaz(self):
         v = _v()
-        q = SINIF["q"]
+        q = v.siniflar["q"]
         self.assertEqual(SINIF["ucuz_isci"]["q_min"], {})
         for alt in ("klinik", "finans_hukuk", "web"):
             i = secici.istek_hazirla({"sinif": "basit", "alan": "arastirma", "alt_alan": alt, "veri": "genel"}, v)
@@ -78,12 +78,12 @@ class S3AltAlanQMin(unittest.TestCase):
     def test_kisisel_q_min_mekanizmasi_calisir(self):
         v = _v(q_min={"klinik": "kritik"})
         i = secici.istek_hazirla({"sinif": "basit", "alan": "arastirma", "alt_alan": "klinik", "veri": "genel"}, v)
-        self.assertEqual(i["Q"], SINIF["q"]["kritik"])
+        self.assertEqual(i["Q"], v.siniflar["q"]["kritik"])
         self.assertTrue(i["kritik"])
 
     def test_sinif_sinyalden_gelir_hata_maliyeti_x_dogrulanabilirlik(self):
         v = _v()
-        q = SINIF["q"]
+        q = v.siniflar["q"]
         ist = {"alan": "arastirma", "alt_alan": "klinik", "veri": "genel"}
         kanitli = secici.istek_hazirla(dict(ist, dis_kanit="kaynak_kapisi"), v)
         self.assertEqual(kanitli["sinif"], "arastirma")               # olgu_riski + alan_uzmanligi = 2 sinyal
@@ -195,18 +195,10 @@ class EkNotVeMerdiven(unittest.TestCase):
 
     def test_kaskad_merdiven_baslangicin_altini_listelemez(self):
         v = _v()
-        claude = ["claude_max"]
-        r = secici.sec({"sinif": "normal", "alan": "yazim", "veri": "genel", "yalniz_havuz": claude}, v,
+        r = secici.sec({"sinif": "normal", "alan": "yazim", "veri": "genel", "yalniz_havuz": ["claude_max"]}, v,
                        O.kota(), {}, S)
-        k = r["kaskad"]
-        self.assertEqual(k["basla"], "sonnet@high", k)
-        self.assertEqual(k["merdiven"], ["sonnet@high", "opus@high"], k)     # haiku ve sonnet@medium listelenmez
-        r2 = secici.sec({"sinif": "mekanik", "veri": "genel", "yalniz_havuz": claude}, v, O.kota(), {}, S)
-        self.assertEqual(r2["kaskad"]["merdiven"][:3], ["haiku@medium", "haiku@high", "sonnet@medium"])
-        sec_a = dict(r["secim"], rol="opus", efor="medium")                   # iç liste seçeneği başlangıçsa o kalır
-        self.assertEqual(secici.kaskad_merdiveni(v, "claude", sec_a), ["opus@medium", "opus@high"])
-        sec_b = dict(r["secim"], rol="sonnet", efor="low")                    # merdivende yok: Z altı listelenmez
-        self.assertNotIn("haiku@medium", secici.kaskad_merdiveni(v, "claude", sec_b))
+        for rol, efor, bas in (("opus", "low", ["opus@low", "opus@high"]), ("haiku", "high", ["haiku@high", "sonnet@low"])):
+            self.assertEqual(secici.kaskad_merdiveni(v, "claude", dict(r["secim"], rol=rol, efor=efor))[:2], bas)
 
 
 if __name__ == "__main__":

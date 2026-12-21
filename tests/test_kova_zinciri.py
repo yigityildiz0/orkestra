@@ -11,7 +11,7 @@ import _ortak as O
 from ork import guncelle, kota, secici
 
 S = O.SIMDI
-IS = {"alan": "kod", "alt_alan": "otomasyon", "sinif": "normal", "veri": "genel"}
+IS = {"alan": "kod", "alt_alan": "otomasyon", "sinif": "normal", "veri": "genel", "yalniz_havuz": ["agy_gemini"]}
 
 
 def _zincirli(d):
@@ -47,9 +47,9 @@ class KovaZinciri(unittest.TestCase):
             d["kullanici-kurallari"]["tabanlar"]["agy_argon"] = {"hafta": 0.3}
         v, k = O.veri71(tabanli), O.kota71(agy_argon=0.6)        # pay ~%48 > taban üstü %30, < kalan %60
         r0 = secici.sec(dict(IS), v, k, {}, S)
-        self.assertNotEqual((r0.get("secim") or {}).get("kimlik"), "gemini-4-hydrogen")
+        self.assertIn("zincir agy_argon", r0["elenen"]["hydrogen@high|agy"])
         r = secici.sec(dict(IS, sor_yanit="bu_is:agy_gemini"), v, k, {}, S)
-        self.assertEqual(r["secim"]["kimlik"], "gemini-4-hydrogen")
+        self.assertNotIn("zincir", r["elenen"].get("hydrogen@high|agy", ""))
 
     def test_aday_kova_adi_eslesen_modelde_ic_ice(self):
         k = O.kota71()

@@ -42,71 +42,6 @@ def _elenen_bolumu(gerekce):
     return m.group(1) if m else ""
 
 
-class OpusKuraliBirim(unittest.TestCase):
-    """claude_opus_tasarrufu: Opus kümeden çıkınca önce bant içindeki (q >= q* - 2δ) Claude dışı aday, sonra bant
-    içindeki Sonnet/Haiku; bantta aday yoksa Opus kalır (Claude tasarrufu Q'yu delmez)."""
-
-    def setUp(self):
-        self.i = {"Q": 38, "kip": "normal", "sinif": "arastirma", "kritik": False}
-        self.opus = _aday("opus@medium|claude", "anthropic", 48, c=2.45)
-        self.sonnet_disi = _aday("sonnet@high|claude", "anthropic", 42, c=1.64)      # 48 - 2*2 = 44 altında
-        self.sonnet_ici = _aday("sonnet@high|claude", "anthropic", 45, c=1.64)
-        self.sol = _aday("sol@medium|codex", "openai", 53, c=0.41)
-
-    def test_opus_kurali_sonrasi_bant_icindeki_claude_disi_once(self):
-        el = {"sonnet@high|claude": "kalite kümesi dışı (q 42.0 < 46.0)"}
-        E = secici.claude_opus_tasarrufu([self.opus], [self.opus, self.sonnet_disi], self.i, None, el,
-                                         q_y=48.0, delta=2.0, ek=[self.sol])
-        self.assertEqual([a["id"] for a in E], ["sol@medium|codex"])
-        self.assertNotIn("sol@medium|codex", el)
-        self.assertIn("Claude kotası kıymetli", el["opus@medium|claude"])
-
-    def test_opus_kurali_bant_disi_sonnete_dusmez(self):
-        """Alan ölçümünde (olcut z değil) bant dışı Sonnet seçilmez: ölçülmüş kalite delinmez, Opus kalır."""
-        el = {"sonnet@high|claude": "kalite kümesi dışı (q 42.0 < 46.0)"}
-        E = secici.claude_opus_tasarrufu([self.opus], [self.opus, self.sonnet_disi], self.i, None, el,
-                                         q_y=48.0, delta=2.0, ek=[], olcut="vals:web_search")
-        self.assertEqual([a["id"] for a in E], ["opus@medium|claude"])          # kalite önce: Opus kalır
-        self.assertNotIn("opus@medium|claude", el)
-
-    def test_opus_kurali_z_olcutunde_kullanici_kurali(self):
-        """Yalnız Z ölçütünde (alan ölçümü yok) Claude dışı bant adayı yoksa Q'yu karşılayan Sonnet seçilir
-        (kullanıcı kuralı: normal işte Sonnet; test_en_yeni_surum.ClaudeIciOpusTasarrufu ile aynı)."""
-        el = {"sonnet@high|claude": "kalite kümesi dışı (q 42.0 < 46.0)"}
-        E = secici.claude_opus_tasarrufu([self.opus], [self.opus, self.sonnet_disi], self.i, None, el,
-                                         q_y=48.0, delta=2.0, ek=[], olcut="z")
-        self.assertEqual([a["id"] for a in E], ["sonnet@high|claude"])
-        self.assertNotIn("sonnet@high|claude", el)
-
-    def test_opus_kurali_bant_icindeki_sonnet(self):
-        el = {"sonnet@high|claude": "kalite kümesi dışı (q 45.0 < 46.0)"}
-        E = secici.claude_opus_tasarrufu([self.opus], [self.opus, self.sonnet_ici], self.i, None, el,
-                                         q_y=48.0, delta=2.0, ek=[], olcut="vals:web_search")
-        self.assertEqual([a["id"] for a in E], ["sonnet@high|claude"])
-        self.assertNotIn("sonnet@high|claude", el)                               # seçilebilir aday elenende kalmaz
-
-    def test_opus_kurali_zor_kritik_ve_kapida_dokunmaz(self):
-        for i in (dict(self.i, sinif="zor"), dict(self.i, kritik=True), dict(self.i, kip="ultra")):
-            E = secici.claude_opus_tasarrufu([self.opus], [self.opus], i, None, {}, q_y=48.0, delta=2.0, ek=[self.sol])
-            self.assertEqual([a["id"] for a in E], ["opus@medium|claude"])
-
-
-class SiganCipaBirim(unittest.TestCase):
-    def test_sigan_cipa_bandi_delmez(self):
-        """q* sığmayınca kümeye alınan her aday q >= q* - 2δ (D2 ile aynı tolerans)."""
-        terra = dict(_aday("terra@high|codex", "openai", 30.0, c=0.26), katman=1)
-        A_Kq = [_aday("opus@high|claude", "anthropic", 48.4), _aday("sol@high|codex", "openai", 41.1),
-                _aday("sol@medium|codex", "openai", 35.7), terra]
-        E = [A_Kq[0]]
-        uy, el = [], {}
-        with mock.patch.object(secici, "_kapasiteli", lambda L, *a, **k: [dict(x, katman=1) for x in L]):
-            out = secici._cipa_fizibil([terra], A_Kq, E, None, {"Q": 41}, None, {}, {}, S, None, {}, el, [], 6.0,
-                                       48.4, uy)
-        eklenen = [a for a in out if a["id"] != terra["id"]]
-        self.assertTrue(all(a["q"] >= 48.4 - 2 * 6.0 for a in eklenen), [(a["id"], a["q"]) for a in eklenen])
-        self.assertNotIn("sol@medium|codex", {a["id"] for a in E})
-
-
 class DogrulayiciKademeBirim(unittest.TestCase):
     def test_dogrulayici_kademe_sentetik(self):
         """Ucuz üreticide (Haiku/Luna/Terra) doğrulayıcı ucuz hat olamaz ve en az bir kademe üsttedir; yoksa
@@ -175,16 +110,6 @@ class CanliVakalar(unittest.TestCase):
                 self.assertIn("|", parca, (ad, parca))
                 self.assertNotIn("/", parca.split("@")[1], (ad, parca))
 
-    def test_sigan_cipa(self):
-        r = self.r["H2"]
-        s = r["secim"]
-        self.assertIsNotNone(s, r["gerekce"])
-        self.assertGreaterEqual(s["q"], r["q_tepe"] - 2 * r["delta"] - 1e-9, r["gerekce"])
-        for u in r["uyarilar"]:
-            m = re.search(r"SIĞAN ÇIPA: q\* ([\d.\-]+) .*sığan en iyi q ([\d.\-]+)", u)
-            if m:
-                self.assertGreaterEqual(float(m.group(2)), float(m.group(1)) - 2 * r["delta"] - 1e-9, u)
-
     def test_aday_izi(self):
         for ad in ("H1", "H2"):
             r = self.r[ad]
@@ -194,7 +119,7 @@ class CanliVakalar(unittest.TestCase):
             yok = [a["id"] for a in A if a["id"] not in iz]
             self.assertFalse(yok, (ad, "iz bırakmadan düşen", yok))
         r = self.r["H1"]
-        iz = set(r.get("E") or []) | set(r["elenen"])
+        iz = set(r.get("E") or []) | set(r["elenen"]) | {r["secim"]["id"]}
         for ad_ in ("sol@medium|codex", "sol@high|codex", "astra@medium|codex", "astra@high|codex"):
             self.assertIn(ad_, iz, ad_)
 
@@ -205,7 +130,7 @@ class CanliVakalar(unittest.TestCase):
             self.assertIsNotNone(s, (ad, r["gerekce"]))
             self.assertNotEqual(s["id"], "sonnet@high|claude", (ad, r["gerekce"]))    # Codex ÖNDE: Sonnet high değil
             self.assertNotEqual(s["aile"], "anthropic", (ad, r["gerekce"]))           # bant içindeki Sol önce
-            self.assertGreaterEqual(s["q"], r["q_tepe"] - 2 * r["delta"] - 1e-9, (ad, r["gerekce"]))
+            self.assertGreaterEqual(s["z_etkin"], r["istek"]["Q"], (ad, r["gerekce"]))
 
     def test_dogrulayici_kademe(self):
         r = self.r["H4"]

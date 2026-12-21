@@ -108,13 +108,13 @@ class AyniAile(unittest.TestCase):
         self.assertEqual((r["durum"], r["tetik"]), ("sor", "T6"))
         self.assertIn("Opus kapısı", r["soru"])
         self.assertTrue(r["secenekler"][0]["aday"].startswith("opus@"))
-        self.assertEqual(etiket(sec(ZOR, "opus:high")), "opus@high (agy_claude_gpt)")
+        self.assertEqual(etiket(sec(ZOR, "opus:high")), "opus@high (claude_max)")
 
 
 class BaskaAile(unittest.TestCase):
     def test_hydrogen_sefi_bant_ve_alan(self):
         r = sec(KOD, "hydrogen:high")                        # Z 51 + bant 2
-        self.assertEqual(etiket(r), "hydrogen@high (agy_gemini)")
+        self.assertEqual(etiket(r), "sol@xhigh (codex_plus)")   # bant içinde ve daha ucuz
         el = tavan_elenen(r)
         self.assertIn("efor xhigh > şef hydrogen@high", el["hydrogen@xhigh|agy"])
         self.assertIn("Z 57 > şef hydrogen@high Z 51 + bant 2", el["opus@xhigh|claude"])

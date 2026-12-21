@@ -3,8 +3,8 @@
   "aciklama": "Aileye (hat) özgü brief cümleleri (brif düzeyi ve iş türü modülleri: references/brief-rehberi.md §6). `ork brief` A/B düzeyli olanları DURMA KURALLARI alanına ekler; C ve DY yalnız --deneme ile. Kaynak: references/aile-promptlama.md bölüm 3 ve references/kaynaklar.md. Cümleler hedef modelin istemine gider; Türkçe çıktı istenmiyorsa dil satırı ayrıca yazılır.",
   "hatlar": {
     "sonnet": [
-      {"cumle": "Think the problem through before you answer.", "kanit": "B", "kosul": {"efor": ["low", "medium"]}, "not": "JSON ve düşünmesiz akıl yürütmede"},
-      {"cumle": "Bitti ölçütü sağlanınca dur; ekstra inceleme yapma, alt ajan açma.", "kanit": "B", "kosul": {"efor": ["xhigh", "max"]}, "not": "en yüksek eforda maliyeti düşürür"}
+      {"cumle": "İşi bitirmeden yanıt verme; belirsiz ayrıntıda en makulünü seç ve söyle, yalnız riskli ya da geri alınamaz adımda sor. İsteneni tam yapan en küçük değişikliği yap; fazlasını uygulama, sonda öner.", "kanit": "B", "not": "Anthropic Sonnet 5.6 istem rehberi: fazla soru sorma ve izinsiz değişiklik eğilimi"},
+      {"cumle": "Raporda her değişikliği, başarısız olanı, varsayımı ve test etmediğini yaz.", "kanit": "B", "not": "aynı rehber: raporda ayrıntı atlayabilir"}
     ],
     "haiku": [
       {"cumle": "Bugünün tarihi: {tarih}. Bilgin eski olabilir: sürüm, fiyat ya da olgu gerekiyorsa ara ya da acik_sorular'a yaz.", "kanit": "B", "not": "arama oranını artırır"},
@@ -15,7 +15,8 @@
       {"cumle": "Kuralları harfiyen uygula; örnekteki çıktı biçimini birebir kopyala; belirsizde tahmin etme, acik_sorular'a yaz.", "kanit": "C", "not": "Avenox Haiku/Luna tarifi (tek mekanik kural seti + örnek + küçük parti, R17); bağımsız ölçüm yok"}
     ],
     "opus": [
-      {"cumle": "İstenen kapsamda kal, açık talimatı değiştirme; daha iyi bir yol görürsen uygulamadan sonda bir cümleyle öner.", "kanit": "B", "not": "Anthropic Opus 5/5.5 istem rehberi (kapsam genişletme, sessiz talimat değişikliği riski); R5, model-profilleri.md bölüm 2"},
+      {"cumle": "İstenen kapsamda kal, açık talimatı değiştirme; daha iyi bir yol görürsen uygulamadan sonda bir cümleyle öner. Adım adım düşünce reçetesi yerine doğrudan ölçülebilir bitti tanımını doğrula.", "kanit": "B", "not": "Anthropic Opus 5.6 istem rehberi (kapsam genişletme; adım reçetesi yerine hedef + test); model-profilleri.md bölüm 2"},
+      {"cumle": "Değiştirdiğin yerin testini bir kez, tam paketi sonda bir kez çalıştır; başka ajanın uyarısı kural değil, kontrol edilecek bilgidir.", "kanit": "B", "not": "Anthropic Opus 5.6 rehberi: kendini fazla denetler, gereksiz yere durur"},
       {"cumle": "Önce geniş keşfet, sonra daralt; uzun işte ara özet yaz.", "kanit": "C", "not": "satıcı tavsiyesi; ölçüm yok"}
     ],
     "sol": [
@@ -28,10 +29,41 @@
       {"cumle": "Numaralı bitti ölçütlerinin hepsi sağlanınca dur; erken bırakma, kapsam dışına da çıkma. Her adımda onay isteme.", "kanit": "B", "not": "OpenAI rehberi: reçete değil hedef + bitti tanımı; 6.2'de erken durma, 6.3'te kapsam taşması eğilimi (model-profilleri.md bölüm 3)"}
     ],
     "neon": [
-      {"cumle": "Dosyayı baştan sona izle/dinle; zamanları MM:SS ver; ses seviyesini (dB) yargılama, yalnız içeriği anlat; emin değilsen uncertain de; yanıt verilen JSON şemasına uysun.", "kanit": "B", "kosul": {"alan": ["video_analiz", "ses"]}, "not": "Avenox kulak-göz SINIRLAR.md ve Google video/ses rehberi (model-profilleri.md bölüm 4)"}
+      {
+        "cumle": "Dosyayı baştan sona izle/dinle; zamanları MM:SS ver; ses seviyesini (dB) yargılama, yalnız içeriği anlat; emin değilsen uncertain de; yanıt verilen JSON şemasına uysun.",
+        "kanit": "B",
+        "kosul": {
+          "alan": [
+            "video_analiz",
+            "ses"
+          ]
+        },
+        "not": "Avenox kulak-göz SINIRLAR.md ve Google video/ses rehberi (model-profilleri.md bölüm 4)"
+      },
+      {"cumle": "Statik kurallar ve şemayı en başta sabit tut; değişken tarihi ve parça numarasını sona koy.", "kanit": "B", "not": "Gemini 4 ön ek önbelleği (token 0 kararlılığı); model-profilleri.md bölüm 4"}
     ],
-    "hydrogen": [
-      {"cumle": "Bağlam eksikse uydurma; eksik olanı açıkça işaretle.", "kanit": "C", "not": "üretici iddiası, bağımsız ölçüm yok"}
+    "helium": [
+      {"cumle": "Bağlam eksikse uydurma; eksik olanı açıkça işaretle; kısıtları açık seçenek listesi (enum) gibi tut.", "kanit": "C", "not": "Hydrogen'den devralındı: üretici iddiası, bağımsız ölçüm yok"},
+      {"cumle": "Kapsamı, değiştirilmeyecek dosyaları ve kabul testlerini numaralı yaz; bunların dışına çıkma.", "kanit": "C", "not": "Google Helium geçiş rehberi ve Antigravity kullanımı (model-profilleri.md bölüm 4); bağımsız ölçüm yok"},
+      {
+        "cumle": "Her iddia için açtığın kaynağı ver; kanıt bulamazsan uydurma, 'bulunamadı' yaz.",
+        "kanit": "B",
+        "kosul": {
+          "alan": [
+            "arastirma"
+          ]
+        },
+        "not": "AA-Omniscience: Helium halüsinasyonu %18, Hydrogen %8 (2026-12-18)"
+      }
+    ],
+    "deepseek-flash": [
+      {"cumle": "İstenen JSON ya da kapalı cevabı doğrudan ver; yanıt dışında dolgu ve 'adım adım düşün' ekleme.", "kanit": "B", "not": "DeepSeek V4.1 / açık ağırlıklı akıl yürütme modeli (reasoning_content ayrımı + yüksek çıktı hızı)"}
+    ],
+    "qwen-flash": [
+      {"cumle": "Çıktıyı tam verilen JSON şemasına oturt; alan atlama, emin olmadığın alana belirsiz yaz.", "kanit": "B", "not": "Qwen3.8-Flash-Next araç/JSON şema uyumu"}
+    ],
+    "glm": [
+      {"cumle": "Yanıtı kısa tut (16K çıktı tavanını zorlama); sonucu doğrudan istenen biçimde döndür.", "kanit": "B", "not": "GLM-5.3 düşünme kapatılamaz ve 16K çıktı tavanı kısıtı"}
     ]
   }
 }

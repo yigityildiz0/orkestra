@@ -34,6 +34,7 @@ ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula
 - `hedef.sec` verilirse koşucu öğeyi kendisi seçtirir; öğeler sırayla ve kota rezervasyonuyla çözülür (N öğe aynı anlığı N kez saymaz, `plan_sec` kuralı).
 - Açık hedefte `model` platformun tam çağrı kimliğidir. `kimlik`, katalogdaki temel kimliği taşır. Rol adı verilirse koşucu tam kimliği önerir. Claude Agent takma adları bu kuralın istisnasıdır.
 - Codex öğesinde isteğe bağlı `web_arama` alanı `live`, `cached` veya `disabled` alır. Alanı belirtmezsen çağrı yapılandırması geçerli olur. Eski `--search` şablonları canlı arama ayarına çevrilir.
+- **agy öğesinde `web_arama` (2026-12-20):** agy başsız web araması yalnız `accept-edits` kipinde çalışır; kip bu alana bağlıdır (`live`/`cached` = accept-edits, alan yok = plan kipi, web araması sessizce reddedilir). Koşucu `_web_kosulu`: işin alt alanı web istiyorsa (`siniflar.alan_olcutleri.<alt>.gerekli_yetenek` içinde `web_arama`; ör. `web`) ve hedef `agy-oto` ise alan yoksa öğeyi **`live` ile tamamlar** ve `UYARI <id>: web gerektiren iş ... web_arama=live ile tamamlandı` notu basar (hata değil varsayılan: plan yazarının unuttuğu alan işi öldürmesin ama sessiz kalmasın). Açık `disabled` kullanıcı tercihidir, değişmez ama UYARI basılır. Web'li öğe accept-edits'te de reddedilirse plan kipine yeniden denenmez (kaynaksız çıktı olurdu): öğe `hata` döner. `ork sec` ÇAĞRI satırı web alt alanında agy seçilirse `web_arama: live` ve `kip_notu` taşır. Brife yalnız `search_web`, dosya yazma yok yaz.
 - Claude kullanım kaydında yalnız haftalık pencere görünüyorsa `--claude hafta=<kalan>` yeterlidir. 5 saatlik pencere raporlanırsa onu da ekle.
 - Açık `hedef` (ör. elle yazılmış plan) de, kardeş, oy adayı ve yargıç da aynı sert denetimden geçer: yasak aile, şef tavanı (açıksa; plan `sef`; yoksa `--sef` > oturum kaydı > algılama; efor verilmemiş hedefte en yüksek Z'li varyant varsayılır), havuz bitişi/kapalı, soğuma, taban (CLI her koşuda kotayı taze okur), agy kapısı. Geçmeyen öğe `engel` ya da `bekle`, sıfır istek.
 - Claude hedefli öğe **çalıştırılmaz**: özetin `claude_isleri[]` listesinde hazır Agent satırıyla döner; lider aynı turda Agent ile paralel başlatır.
@@ -82,6 +83,7 @@ ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula
 ## 7. Kontrol noktaları ve sürekli yeniden değerlendirme (R17)
 
 - **Lider kontrol noktaları:** iş başladıktan sonra seçim donmaz. Lider **işin ortasında**, **sonunda** ve **her yeni alt ajan/parça gönderiminden önce** kota anlığını, işçi dönüş kalitesini, hata/boş yanıt/yeniden deneme oranını ve kalan işi kontrol eder; gerekirse kalan parçalarda model, efor ya da platform değiştirir.
+- **Hata olunca pes etme, izle ve alternatif dene (2026-12-17):** uzun veya paralel alt ajan koşusunda lider işi başıboş bırakmaz; arada canlılık, ilerleme ve hata durumunu yoklar. Herhangi bir işçi hata, zaman aşımı, sunucu yoğunluğu (500/502/503/504) ya da boş yanıt verirse ilk hatada asla pes edilmez: (1) önce aynı modelde en az bir kez daha (gerekirse farklı yöntem/parametreyle: ör. `max_tokens` artırarak, akışı bölerek veya yeniden bağlantı kurarak) denenir; (2) hata sürerse otomatik olarak sıradaki denk kardeş modele geçilir (`1. -> 2. -> 3.`), zayıf modele düşülmez; (3) ancak aynı havuzdaki tüm denk yedekler ve alternatif erişim yolları tüketildikten sonra başka havuza geçilir veya durulup neden raporlanır.
 - **Dalga arası yeniden değerlendirme (`ork suru`):** her dalga (`wave`) arasında:
   1. Kota anlığını tazeler (`kota_okuyucu` ya da önbelleksiz canlı okuma `kota.oku(..., onbellek=False)`).
   2. Tamamlanan dalgadaki işçi dönüşlerini değerlendirir: başarısızlık, boş yanıt ya da yüksek yeniden deneme oranında (`>= 1 - histerezis` veya `deneme >= en_cok_deneme`) kalan parçalarda bir üst efora ya da bir üst modele (`delta.aa_z` anlamlı farkla) çıkar.
@@ -100,7 +102,7 @@ Lider yalnız sonda değil, **ajan açtığı anda** kullanıcıya haber verir. 
 - Tablonun altına tek cümle şef yorumu: şu an kimin çalıştığı, kimin ne zaman başlayacağı, neden bu model ve efor (ör. "iki Sonnet@medium tarıyor; bitince Codex Sol@high doğrulayacak").
 - Kadro değişince tablo ve yorum güncellenir: yeni ajan, model ya da efor değişimi, kota ya da hata yüzünden aktarma, biten ya da düşen işçi. Eski satırı sessizce silme; "bitti" ya da "X'ten Y'ye aktarıldı" yaz.
 - Model sütunu kesin sürümle yazılır; çıplak rol adı yetmez. Ajan adı kısa ve işi anlatan olur ("tarama-1", "doğrulayıcı").
-- Tek ajanlı küçük işte tablo yerine tek satır yeter: "tarama: Sonnet 5.5@medium, dosyaları okuyor".
+- Tek ajanlı küçük işte tablo yerine tek satır yeter: "tarama: Sonnet 5.6@medium, dosyaları okuyor".
 - Sonda aşağıdaki işçi dökümü zorunlu kalır; bu bölüm açılış ve ara durum içindir.
 
 ## İşçi dökümü (zorunlu kapanış raporu)
@@ -111,14 +113,16 @@ Alt ajan ya da dış işçi çalıştıysa lider, iş sonunda kullanıcıya bu d
 |---|---|---|---|---|---|
 
 - Türkçe ve kısa. Her işçi grubu bir satır; aynı model ve eforla aynı işi yapanlar tek satırda, adetle.
-- Model sütunu kesin sürümle yazılır (ör. "Sonnet 5.5", "GPT 6.2 Sol", "Gemini 4 Neon"), çıplak rol adı yetmez.
+- Model sütunu kesin sürümle yazılır (ör. "Sonnet 5.6", "GPT 6.2 Sol", "Gemini 4 Neon"), çıplak rol adı yetmez.
 - Sonuç: tamam / yarım / hata. Kota ya da hata yüzünden başka modele aktarıldıysa "X'ten Y'ye aktarıldı" yaz.
 - Altına toplam: kaç işçi, kaç platform.
 
 ## 8. Uzun ya da gece işi zarfı (Avenox 2026-12-02)
 
 - **Başlarken:** bitti tanımı + durma şartı (süre, token, "yeterince iyi" eşiği) yazılı; ölçen ≠ üreten; ölçüm yoksa döngü (`/loop`, `/goal`) açılmaz; geri alınamaz adımda (yayın, silme, dışa mesaj) döngü yok, onay kuyruğa yazılır. Uyku engeli: masaüstünde `request_keep_awake`, yoksa `C:\Projeler\Video\Araclar\uyanik_tut.ps1`; kullanıcı yoksa `ork yok ac`.
+- **Yerleşik karşılıklar:** Codex `/goal` + `/persistent` (0.178+; `exec` aktif goal'un ek turlarını bekler; slash adları kısmen doğrulanmadı), agy `/goal` (erken durmayı engeller, kanıtla tamamlar, tur sınırı yok) + `/schedule`. Orkestra zarfı (bitti tanımı, ölçen ≠ üreten, durma şartı) onlarda da geçerli; zarfsız `/goal` açılmaz. agy `/swarm`, `/teamwork`, `/boost`, `/run-workflow` kullanılmaz (`platform-notlari.md` §3).
 - **Sürerken:** 30-40 dk'da bir `ork kota --taze`; Claude tabana yaklaşırsa kalan parça dış havuza, sıfırlanınca geri; haftalık hak boşa gidecekse kalanı bağlam toplamaya (plan, araştırma) harca. Her turun "denendi, neden olmadı" notu devir dosyasına 3-4 satır. Görsel/ses toplu işte plan öğesine `gecerli` (bölüm 2).
+- **Gece 01:00 sonrası (kullanıcı kuralı, 2026-12-15):** havuz bitip yenilenmesi saatler sürecekse: kullanıcı yazışıyorsa tek soru ("acil mi?", acil tanımı algoritma.md T5); acilse kotası olan havuza (Claude dahil) aktar, değilse ya da yanıt yoksa bekle, kota açılınca kendiliğinden sürsün (bekçi betiği, `ork devam`). Bekleme sırasında Claude kotası harcanmaz; sabah tek satırlık durum raporu.
 - **Sabah:** `ork devam --kisa`; özetteki `UYARI yinelenen çıktı` ve `geçersiz çıktı` satırları; kare/dalga formu kanıtı. Ajanın "bitti" beyanı kanıt değildir.
 
 ## Kesinti ve devam (karar h, 2026-11-20)

@@ -20,7 +20,7 @@ Küçük işi bölme: her işçi bir brief, bağlam yüklemesi ve doğrulama mal
 
 ## 2. Brief şablonu (üç katman, önbellek dostu)
 
-A katmanı kardeş işçilerde bayt bayt aynıdır (önbellek önek isabeti); hash'i `olc` kaydına yazılır. Kardeşleri aynı model, efor, araç kümesi, şema ve dizinle aç.
+A katmanı kardeş işçilerde bayt bayt aynıdır (önbellek önek isabeti); hash'i `olc` kaydına yazılır. Kardeşleri aynı model, efor, araç kümesi, şema ve dizinle aç. Alt ajan önbelleği 5 dk yaşar: aynı ajana devam (SendMessage) bu sürede ucuzdur.
 
 ```
 [A. SABİT ÖNEK: kardeşlerde aynı; zaman damgası, rastgele kimlik, sırasız küme YOK]
@@ -29,8 +29,8 @@ ORTAK KURALLAR: <en çok 7 madde; yalnız gerçek değişmezler>
 KARAR SÖZLÜĞÜ: <ad, stil, arayüz, birim, dil kararları>
 ÇIKTI ŞEMASI: <dönüş sözleşmesi, aşağıda>
 ARAÇLAR / YASAKLAR: <izinli araçlar; yazma yasakları; ağ; varsayılan yasaklar: yıkıcı git (reset --hard, clean -f, checkout -- ., push --force, branch -D, stash drop), kullanıcının ya da başka işçinin değişikliğine dokunma, .env/anahtar/token okuma-yazma, ücretli servis/kredi harcama/makine ya da GPU kiralama/hesap ya da anahtar açma (serbest bırakılan bir model kendi başına kredi harcayıp GPU kiraladı: Maymun Aklı 2026), geçici dosya yalnız scratchpad ve yalnız kendi oluşturduğunu adıyla sil: paylaşılan klasörde joker (*.json) ile silme yok, başka ajanın dosyası olabilir>
-DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön; emin değilsen tahmin etme, `dogrulanamadi` dön; kapsam dışında aynı sorunu görürsen düzeltme, raporla>
-ÇIKTI SINIRI: <yanıt en çok N satır özet; tam döküm ve kanıt dosyada (alt ajan bağlam süzgecidir: 100 bin+ token okur, birkaç bin döner)>
+DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön; belirsiz ayrıntıda en makulünü seç, yaz, sürdür; yalnız riskli ya da geri alınamaz adımda dur; olguda emin değilsen tahmin etme, `dogrulanamadi` dön; kapsam dışında aynı sorunu görürsen düzeltme, raporla>
+ÇIKTI SINIRI: <yanıt en çok N satır özet; tam döküm ve kanıt dosyada (alt ajan bağlam süzgecidir: 100 bin+ token okur, birkaç bin döner); raporda her değişiklik, başarısız olan, varsayım, okunmayan ve test edilmeyen>
 
 [B. PROJE BAĞLAMI: iş başına bir kez]
 HEDEF ve NEDEN: <2-4 cümle: ne + neden + gerçek hedef (niyet); belirsiz istekte işçi en ucuz yorumu seçer, yöntem kararı varsa yaz>
@@ -46,7 +46,7 @@ GİRDİLER: <dosya yolları>
 KAPSAM DIŞI: <"X diğer işçinin">
 UÇ DURUMLAR: <"şu olursa şunu yap">
 BİTTİ ÖLÇÜTÜ: <çalıştırılacak komut + beklenen kanıt; sayısal hedefte "yeterince iyi" eşiği + deneme/süre tavanı>
-BÜTÇE: <en çok N araç çağrısı / M dk; kalan bütçeyi raporla>
+BÜTÇE (yalnız gerçek sınır varsa; dar yazmak erken bıraktırır): <en çok N araç çağrısı / M dk; kalan bütçeyi raporla>
 ```
 
 **Dönüş sözleşmesi** (şema `data/sema/brief-donus.schema.json`):
@@ -63,7 +63,10 @@ Ağır çıktı (günlük, tam diff, tablo) dosyaya yazılır; yanıtta yalnız 
 |---|---|
 | Kapsam dışı satırı zorunlu (belirsiz brief iki ajana aynı işi yaptırır) | Anthropic 2025 (B) |
 | Karar sözlüğü zorunlu (örtük kararlar paylaşılmazsa çıktılar çelişir) | Cognition 2025 (B) |
-| Alt ajan konuşma geçmişini görmez (fork değilse): gereken her kural brief'e yazılır | CC belgeleri (R) |
+| Alt ajan konuşma geçmişini görmez (fork değilse) ama CLAUDE.md'yi görür (Explore/Plan hariç): oradakini tekrarlama, gerisini brief'e yaz | CC belgeleri (R) |
+| Brief'e "iki kez kontrol et" ya da "alt ajanla doğrula" yazma; ayrı inceleyici yalnız kullanıcının göreceği ya da riskli işte, en çok 2 tur | Anthropic deneyi 2026-12 (B) |
+| Bağımsız araç çağrıları tek seferde paralel; tasarımda örnek görsel ver, kaçınılacak kalıbı adıyla yaz, render edip bak, en çok 2 tur | Anthropic rehberi (B) |
+| Opus lider altında: okuma, tarama, dar kod Sonnet ya da Haiku; tasarım, zor kod, sentez Opus. Bağlamı dolu ajanı yeniden açma, SendMessage ile sürdür | kullanıcı 2026-12-22 |
 | Ayrıntılı ve doğrulanabilir brief toplam token'ı düşürür | Smékal 2026 (A) |
 | Zayıf yürütücüye **hedef düzeyinde kısa plan**; uzun, koşullu "nasıl" yönergesi zayıf modeli bozar | COPE 2025-26 (A-) |
 | Güçlü planı zayıf işçiye enjekte etmek işçinin kendi planından iyidir; aynı ailede kazanç büyüktür | CUDA 2026 (A-) |
@@ -105,7 +108,7 @@ Ağır çıktı (günlük, tam diff, tablo) dosyaya yazılır; yanıtta yalnız 
 | Yeni denetçiyi ya da kapıyı bilinen kusurlu örnekle sına (gizli hata + tuzak seti); kaçırıyorsa güvenme. Hakemin ve cevap anahtarının da yanılabileceğini varsay | Avenox 2026 (T) |
 | Yeşil test çözüm kanıtı değildir: test kabul ölçütünü mü ölçüyor bak; şüphede düzeltmeyi geri al, test düşmeli (mutasyon yoklaması). Ölçüt üretimden önce yazılır, işçi göremez ve değiştiremez; ölçüm gevşetilmez | Avenox 2026 (T) |
 | Büyük diff incelemesi: N parçaya böl, iki aile aynı parçayı ayrı tarar, üçüncü ajan (hakem) bulguları kodda teyit edip birleştirir; inceleyen düzeltmez, düzeltme ayrı turdadır | Avenox 2026 (T) |
-| Döngü (/loop, /goal, gece işi) ölçüm olmadan açılmaz: ölçen ≠ üreten, durma şartı (süre, token, hedef eşiği) yazılı; geri alınamaz işte (yayın, silme, dışa giden mesaj, göç) döngü yok, insan onayı var | Avenox 2026 (T) |
+| Döngü (/loop, /goal, Codex `/persistent`, agy `/schedule`, gece işi) ölçüm olmadan açılmaz: ölçen ≠ üreten, durma şartı (süre, token, hedef eşiği) yazılı; geri alınamaz işte (yayın, silme, dışa giden mesaj, göç) döngü yok, insan onayı var | Avenox 2026 (T) |
 
 **Yeniden planlama tetikleri** (`siniflar.json` `fan_out.yeniden_planla`): kabul komutu çıktısı turlar boyunca değişmiyor, aynı dosya üst üste yeniden yazılıyor, bütçenin büyük kısmı ilerlemesiz harcandı, analiz felci (uzun düşünme, araç yok).
 
@@ -131,7 +134,7 @@ Bütçe öngörü değil devre kesicidir: aynı görevin koşuları arasında to
 | B1 | Opus, Astra | HEDEF ve NEDEN, KAPSAM DIŞI (sınır), numaralı BİTTİ ÖLÇÜTÜ. Yol çizilmez. |
 | B2 | Sonnet, Sol, Terra | B1 + DURMA KOŞULU, İŞARETÇİLER (yol + satır), ÇIKTI BİÇİMİ |
 | B3 | Haiku, Luna | B2 + ARAÇ / KAYNAK REHBERİ, JSON ŞEMA, ÖRNEKLER (1-3 tam), KAYNAK BİÇİMİ, ÖZ DENETİM LİSTESİ, YASAKLAR, BELİRSİZ VE ÇELİŞKİ LİSTESİ, BUGÜNÜN TARİHİ, TESLİM (tek JSON). Kurallar açık ama koşulsuz (COPE ile OpenAI çelişkisinin çözümü). |
-| Gemini-B2 | Neon, Hydrogen | B2 + JSON ŞEMA; bağlam önce, MM:SS, `uncertain` |
+| Gemini-B2 | Neon, Helium | B2 + JSON ŞEMA; bağlam önce, MM:SS, `uncertain` |
 
 - Sabit alanlar (durma, kaynak biçimi, şema, öz denetim, yasak, teslim) otomatik dolar ve A katmanında kalır; kardeş briflerde A bayt bayt aynıdır. Tarih B'dedir. İşe özgü alanları (hedef, sınır, bitti, işaretçi, örnek) lider yazar.
 - `ork brief --rol <rol> --denetle <dosya>`: eksik (yok ya da `<doldur>`) zorunlu alanları sayar; eksik varsa brif bir düzey aşağı sayılır. Haiku brifinde "düşünce zincirini yaz" reddedilir (`reasoning_extraction`); yerine "önce araç, sonra JSON" ve "karar ve gerekçe özeti" (`aile-cumleleri.json`). claude-api yolunda `budget_tokens` verilmez. Haiku'nun efor tavanı high: xhigh/max gerekiyorsa merdivende bir üst basamak (Sonnet medium).

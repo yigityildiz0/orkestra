@@ -147,15 +147,12 @@ SINIFLAR = {
         "rapor": {"opus": {"taban": "medium", "tavan": "high"}, "sonnet": {"taban": "high", "tavan": "xhigh"}},
         "olgu_teyit": {"luna": {"kullanma": True}},
     },
-    "fazla_zeka": {"pay": 8, "genislik": 12, "tavan": 1.3},
-    "ust_kademe_genisligi": 10,
     "roller_is": {"hakem": {"taban": 22, "fark": 6}},
     "is_birimi": {"kucuk": 0.3, "orta": 1, "buyuk": 3, "cok_buyuk": 10},
-    "secici": {"elle_ceza": 1.3, "histerezis": 0.85, "esitlik_bandi": 0.1, "kova_adim": 0.05, "ema_alfa": 0.5,
+    "secici": {"histerezis": 0.85, "esitlik_bandi": 0.1, "kova_adim": 0.05, "ema_alfa": 0.5,
                "ema_pencere_dk": 30, "bilinmiyor": {"k": 0.5, "maliyet_carpani": 2}, "f_sinir": [0.3, 1.0],
-               "tempo_t_min": 0.05, "sure_cezasi_dk": 120, "tahmin_z_indirimi": 3,
-               "tahmin_yasak_siniflar": ["zor", "kritik"], "esdeger_yaklasik_z_indirimi": 2,
-               "kanit_birikimi_olcut": 2},
+               "tempo_t_min": 0.05, "tahmin_z_indirimi": 3,
+               "tahmin_yasak_siniflar": ["zor", "kritik"], "esdeger_yaklasik_z_indirimi": 2},
 }
 
 KURALLAR = {
@@ -424,7 +421,6 @@ def _ortak_ek(d):
     k["faz"].pop("rho_cik", None)
     k["agy_otomatik"] = k.get("agy_otomatik") if isinstance(k.get("agy_otomatik"), dict) else {"acik": False}
     s = d["siniflar"]
-    s["doygunluk"] = {"mekanik": 2, "basit": 6}
     s["kopru"] = {"gunluk": ["aa:fc2"], "zor_ajan": ["aa:fc2", "aa:tb4"], "goc": ["aa:fc2"], "refaktor": ["aa:fc2"],
                   "web": ["aa:omni"], "sentez": ["aa:critpt"], "uzun_belge": ["aa:gdp_pdf"], "klinik": ["aa:omni"],
                   "_varsayilan": []}
@@ -434,7 +430,6 @@ def _ortak_ek(d):
                         "efor_tabani": "high", "kopru_yasak": True, "rol": "opus"}
     s["geri_bildirim"] = {"en_az_ornek": 20, "z": 1.64, "fark_esigi": 0.05}
     s["is_birimi"]["mikro"] = 0.05
-    s["secici"]["kanit_birikimi_z"] = 1.0
     s["secici"]["sabit_sira"] = ["bedava", "agy", "codex", "claude"]
     return d
 

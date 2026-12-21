@@ -1,7 +1,7 @@
 """Brif düzeyi ve iş türü modülleri (plan 2026-12-13 F4; §3, §7 test_brief_duzeyi).
 
 B1 Opus/Astra (amaç, sınır, numaralı bitti), B2 Sonnet/Sol/Terra (+ durma koşulu, işaretçiler, çıktı biçimi),
-B3 Haiku/Luna (+ 10 zorunlu alan), Gemini-B2 Neon/Hydrogen. Düzey role göre otomatik seçilir; `--denetle` eksik
+B3 Haiku/Luna (+ 10 zorunlu alan), Gemini-B2 Neon/Helium. Düzey role göre otomatik seçilir; `--denetle` eksik
 zorunlu alanı sayar, eksik varsa brif bir düzey aşağı sayılır; Haiku brifinde "düşünce zincirini yaz" reddedilir."""
 import io
 import json
@@ -18,15 +18,15 @@ ROLLER = json.loads((O.KOK / "data" / "modeller.json").read_text(encoding="utf-8
 def _v():
     return O.veri(lambda d: d["modeller"]["roller"].update({k: ROLLER[k] for k in ("opus", "sonnet", "haiku", "sol",
                                                                                       "terra", "luna", "astra",
-                                                                                      "neon", "hydrogen")}))
+                                                                                      "neon", "helium")}))
 
 
 class BrifDuzeyi(unittest.TestCase):
     def test_brief_duzeyi_role_gore(self):
         self.assertEqual({k: ROLLER[k].get("brif_duzeyi") for k in ("opus", "astra", "sonnet", "sol", "terra", "haiku",
-                                                                     "luna", "neon", "hydrogen")},
+                                                                     "luna", "neon", "helium")},
                          {"opus": "B1", "astra": "B1", "sonnet": "B2", "sol": "B2", "terra": "B2", "haiku": "B3",
-                          "luna": "B3", "neon": "Gemini-B2", "hydrogen": "Gemini-B2"})
+                          "luna": "B3", "neon": "Gemini-B2", "helium": "Gemini-B2"})
         v = _v()
         self.assertEqual(A.brif_duzeyi(v, "opus"), "B1")
         self.assertEqual(A.brif_duzeyi(v, "sonnet"), "B2")

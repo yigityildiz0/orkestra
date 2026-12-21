@@ -116,21 +116,6 @@ class SentetikSenaryo(_Matris, unittest.TestCase):
                                                 {"sor_kararlari": [kay]}, S), set())
         self.assertIsNone(secici.taban_karari("bu_is:claude_max", self.v, k, S))
 
-    def test_claude_koruma_once_efor_sonra_dis(self):
-        # u ≤ efor_u: aynı Claude modelinin düşük eforu; u ≤ dis_u: tolerans içindeki Claude dışı aday (karar d)
-        k60 = self.kota((0.6, 0.6))
-        r = _sec(self.v, k60, "kod", "terminal", "kod")
-        self.assertTrue(_ana(r, self.v))
-        self.assertTrue(any("efor düşürüldü" in u for u in r.get("uyarilar") or []))
-
-        def genis(d):
-            d["kullanici-kurallari"].setdefault("faz", {})["claude_koruma"] = {"dis_u": 0.5, "tolerans_delta": 3.0}
-        v2 = O.veri71(genis)
-        r2 = _sec(v2, k60, "kod", "terminal", "kod")
-        self.assertFalse(_ana(r2, v2), r2.get("gerekce"))
-        self.assertTrue(any("dış havuza kaydı" in u for u in r2.get("uyarilar") or []))
-        self.assertGreaterEqual(float(r2["secim"]["z_etkin"]), r2["istek"]["Q"])
-
     def test_kullanici_yok_ertelenir(self):
         k = self.kota((0.10, 0.31))
         for a, b, s in ISLER:
@@ -189,21 +174,28 @@ class GercekSenaryo(_Matris, unittest.TestCase):
             if r["durum"] == "secildi" and _ana(r, self.v):
                 self.fail(f"hafta 0.20 {key}: Claude tabanda sessizce seçildi")
 
-    def test_claude_ustun_iste_claude_surer(self):
+    def test_kalan_azaldikca_is_basi_claude_harcamasi_artmaz(self):
         m = self.matris()
-        for c in KOTALAR[:3]:
-            r = m[c][("yazim", "rapor", "normal")]
-            self.assertTrue(r["durum"] == "secildi" and _ana(r, self.v), (c, r.get("gerekce")))
+        for is_ in ISLER:
+            harc = [float(r["secim"]["c"]) if _ana(r, self.v) else 0.0 for r in (m[c][is_] for c in KOTALAR[:3]) if r.get("secim")]
+            self.assertEqual(harc, sorted(harc, reverse=True), is_)
+            for c in KOTALAR[:3]:
+                r = m[c][is_]
+                if r.get("secim"):
+                    self.assertGreaterEqual(float(r["secim"]["z_etkin"]), r["istek"]["Q"], is_)
 
-    def test_kalan_azalinca_once_efor_sonra_dis_havuz(self):
-        m = self.matris()
-        ui = [m[c][("kod", "ui", "zor")] for c in KOTALAR[:3]]
-        ef = [secici.efor_sira(r["secim"]["efor"]) for r in ui if r.get("secim") and _ana(r, self.v)]
-        self.assertEqual(ef, sorted(ef, reverse=True))           # efor kalan azaldıkça artmaz
-        # Claude-üstün işte (ui: Opus, alan farkı > 2δ) Claude sürer; kalan azalınca önce efor düşer (Q korunur)
-        self.assertTrue(_ana(ui[2], self.v))
-        self.assertTrue(any("CLAUDE KORUMA" in u and "efor düşürüldü" in u for u in ui[2].get("uyarilar") or []))
-        self.assertGreaterEqual(float(ui[2]["secim"]["z_etkin"]), ui[2]["istek"]["Q"])
+    def test_kota_azaldikca_claude_secimi_pahalilasmaz(self):
+        for sinif in ("kod", "zor", "kritik"):
+            onceki = None
+            for kalan in (1.0, 0.6, 0.35, 0.2, 0.12, 0.08, 0.05, 0.03):
+                r = secici.sec({"alan": "kod", "sinif": sinif, "veri": "genel"}, self.v, self.kota((1.0, kalan)), {}, O.SIMDI)
+                if r["durum"] != "secildi" or not _ana(r, self.v):
+                    continue
+                s = r["secim"]
+                if onceki is not None:
+                    self.assertLessEqual(s["c"], onceki, f"{sinif}: %{kalan * 100:g} kalanda {s['rol']}@{s['efor']}")
+                onceki = s["c"]
+            self.assertIsNotNone(onceki, sinif)
 
 
 class HarcamaHiziSaglamlik(unittest.TestCase):

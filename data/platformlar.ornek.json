@@ -26,8 +26,8 @@
       ],
       "varsayilan_efor": "medium",
       "erisim": {
-        "claude-opus-5-5": {
-          "slug": "claude-opus-5-5",
+        "claude-opus-5-6": {
+          "slug": "claude-opus-5-6",
           "eforlar": [
             "low",
             "medium",
@@ -39,8 +39,8 @@
           "esdeger": "tam",
           "takma": "opus"
         },
-        "claude-sonnet-5-5": {
-          "slug": "claude-sonnet-5-5",
+        "claude-sonnet-5-6": {
+          "slug": "claude-sonnet-5-6",
           "eforlar": [
             "low",
             "medium",
@@ -170,7 +170,12 @@
           "kredi_carpani": 0.5
         }
       },
-      "durum_not": "örnek: platformu kendi makinende doğrulayıp açtığında aktif yap (ork kesif)"
+      "durum_not": "örnek: platformu kendi makinende doğrulayıp açtığında aktif yap (ork kesif)",
+      "cli_notlari": [
+        "codex-cli 0.179.0 (2026-12-20, yerel --help): -c Deprecated ama çalışır; teşhis `codex doctor --summary`, katalog `codex debug models`.",
+        "Kullanılmaz: --worktree, --subagents, --cloud, --oss, --ignore-rules, exec resume/fork, review; yasak: --dangerously-bypass-hook-trust, --trust. `codex apply/cloud/automations` yok.",
+        "Ayrıntı: references/platform-notlari.md §2."
+      ]
     },
     "agy": {
       "ad": "Antigravity CLI",
@@ -201,8 +206,8 @@
           "esdeger": "tam",
           "efor_bayragi": true
         },
-        "gemini-4-hydrogen": {
-          "slug": "gemini-4-hydrogen",
+        "gemini-helium": {
+          "slug": "gemini-helium",
           "eforlar": [
             "low",
             "medium",
@@ -216,6 +221,11 @@
       },
       "gizlilik": "dis",
       "durum_not": "örnek: platformu kendi makinende doğrulayıp açtığında aktif yap (ork kesif)",
+      "cli_notlari": [
+        "agy 1.6.1 (2026-12-20, yerel --help ve resmî belge): kota `agy usage --json` (=`-p /usage`); şemalı çıktı `--json-schema` -> `structured_output`; araç adı `read_file` (`view_file` kalktı).",
+        "Kullanılmaz: /swarm, /teamwork, /boost, /run-workflow, --dangerously-skip-permissions, --remote-agent, agy plugin import. Deney adayı: --disable-slash-commands (ölçülmedi).",
+        "Ayrıntı: references/platform-notlari.md §3."
+      ],
       "cagri": {
         "argv_oto": [
           "{ikili}",

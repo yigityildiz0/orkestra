@@ -30,7 +30,8 @@ YOL_ESLE = {"agent-araci": "claude-agent", "claude-agent": "claude-agent", "code
             "gui-elle": "elle", "elle": "elle", "arac": "arac", "claude-api": "claude-api"}
 AGY_YOLLARI = {"agy-elle", "agy-oto"}          # otomatik çağrı kapısına (agy_otomatik) bağlı yol
 # host adı takma adları (platformlar.json host_varsayilan: "claude")
-HOST_ESLE = {"claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "agy": "agy"}
+HOST_ESLE = {"claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "agy": "agy",
+             "antigravity": "agy"}
 OKUYUCU_ESLE = {"bedava_api_quota": "bedava_api", "bedava_api": "bedava_api", "claude_get_usage": "claude_get_usage",
                 "codex_app_server": "codex_app_server", "agy_usage": "agy_usage",
                 "claude_api_defter": "claude_api_defter"}
@@ -767,6 +768,8 @@ class Veri:
         y = self.kurallar.get("yasak") or {}
         hatlar = {s.lower() for s in y.get("saglayici_hat", [])}
         takma = {s.lower() for s in y.get("takma_ad", [])}
+        if str(kimlik).lower() in {s.lower() for s in y.get("kimlik", [])}:
+            return True, f"yasak sürüm {kimlik}"
         kayit = kayit if kayit is not None else (self.model(kimlik) or {})
         sag, hat = kayit.get("saglayici"), kayit.get("hat")
         if not (sag and hat):

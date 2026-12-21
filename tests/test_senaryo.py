@@ -38,54 +38,42 @@ class Tercih(unittest.TestCase):
         r = sec({"sinif": "basit", "veri": "genel"})
         self.assertEqual(etiket(r), "deepseek_flash@high (bedava)")
         self.assertEqual(r["secim"]["katman"], 0)
-        self.assertIn("doygunluk", r["gerekce"])
 
     def test_T02_basit_bilinmiyor_codex_onde(self):
         r = sec({"sinif": "basit"})
-        self.assertEqual(etiket(r), "terra@low (codex_plus)")
+        self.assertEqual(etiket(r), "terra@medium (codex_plus)")
         self.assertEqual(r["secim"]["katman"], 1)
         self.assertAlmostEqual(r["secim"]["rho"], 1.733, places=2)
         self.assertAlmostEqual(r["faz"]["rho_C"], 1.619, places=2)
 
     def test_T03_kod_hydrogen_esitse_hydrogen(self):
-        r = sec(dict(KOD, veri="genel"))
+        r = sec(dict(KOD, veri="genel", yalniz_havuz=["agy_gemini"]))
         self.assertEqual(etiket(r), "hydrogen@high (agy_gemini)")
         self.assertEqual(r["secim"]["katman"], 1)
         self.assertEqual(r["secim"]["yol"], "agy-oto")
         self.assertEqual(r["cagri"]["model"], "gemini-4-hydrogen")
-        aileler = {x.split("@")[0] for x in r["E"]}
-        self.assertTrue({"opus", "sonnet", "sol", "hydrogen"} <= aileler)
         self.assertAlmostEqual(r["secim"]["pay"], (1.87 + 0.039) / 4, places=3)
 
     def test_T04_bilinmiyor_veride_codex(self):
-        self.assertEqual(etiket(sec(KOD)), "sol@medium (codex_plus)")
+        self.assertEqual(etiket(sec(KOD)), "sol@xhigh (codex_plus)")
 
     def test_T05_agy_kapali_codex_elle_oneri_yok(self):
         r = sec(dict(KOD, veri="genel"), veri=O.veri71(agy(acik=False)))
-        self.assertEqual(etiket(r), "sol@medium (codex_plus)")
+        self.assertEqual(etiket(r), "sol@xhigh (codex_plus)")
         self.assertIsNone(r.get("elle_oneri"))
 
-    def test_T06_rapor_claude_ustun(self):
+    def test_T06_rapor_claude_ustun_ama_is_yeterli_ve_ucuza_gider(self):
         r = sec(dict(RAPOR, veri="genel"))
-        self.assertEqual(etiket(r), "sonnet@xhigh (claude_max)")
-        self.assertEqual(r["ust"], "anthropic")
-        self.assertTrue(r["secim"]["rezerv_acik"])
+        self.assertEqual(r["ust"], "anthropic")                  # üstünlük raporlanır
+        self.assertEqual(r["secim"]["havuz"], "codex_plus")      # Q karşılanıyorsa Claude kotası harcanmaz
 
-    def test_T07_terminal_birlesik_kanit_aile_ici_agy_once(self):
-        # max efor bu testin konusu değil (ayrı: test_T07b); ölçülü max kazancı olmayan veride aile içi agy önce
-        r = secici.sec({"alan": "kod", "alt_alan": "terminal", "sinif": "kod", "veri": "genel"},
-                       O.veri71(_max_sil), O.kota71(), {}, O.SIMDI)
-        self.assertEqual(etiket(r), "opus@high (agy_claude_gpt)")
-        self.assertEqual(r["ust"], "anthropic")
-        self.assertTrue(any("birleşik z=1.34" in v for v in r["elenen"].values()))
-
-    def test_T07b_max_olculmus_kazancla_aday(self):
-        # karar f (2026-11-20): max yasak değil; aynı modelin alt eforuna ve max olmayan en iyi adaya göre efor başına
-        # DOĞRUDAN ölçülmüş kazanç δ'yı aşınca kalır (Sonnet tb4 max 63.6 / xhigh 57.1 / opus xhigh 59.6, δ 3)
+    def test_T07b_max_yalniz_olculmus_kazancla_aday(self):
+        # karar f (2026-11-20): Sonnet tb4 max 63.6 / xhigh 57.1 / opus xhigh 59.6, δ 3: Sonnet max yarışır; Terra max
+        # kendi xhigh'ını geçse de max olmayan en iyi adayın δ'sı içinde kalır, elenir
         r = sec({"alan": "kod", "alt_alan": "terminal", "sinif": "kod", "veri": "genel"})
-        self.assertEqual(etiket(r), "sonnet@max (claude_max)")
-        # Terra max (55.6) kendi xhigh'ını geçiyor ama max olmayan en iyi adayın (Sonnet xhigh 57.1) δ'sı içinde: elenir
+        self.assertNotIn("max efor", r["elenen"].get("sonnet@max|claude", ""))
         self.assertIn("max efor: ölçülmüş kazanç", r["elenen"].get("terra@max|codex", ""))
+        self.assertNotEqual(sec(dict(RAPOR, veri="genel"))["secim"]["efor"], "max")
 
     def test_T08_sre_sol_ustun(self):
         r = sec({"alan": "kod", "alt_alan": "sre", "sinif": "kod", "veri": "genel"}, O.kota71(codex=(0.9, 0.45)))
@@ -102,7 +90,7 @@ class OpusKapisi(unittest.TestCase):
     def test_T10_ciddi_zor_agy_opus(self):
         r = sec(dict(ZOR, veri="genel"))
         self.assertTrue(r["opus_kapisi"])
-        self.assertEqual(etiket(r), "opus@high (agy_claude_gpt)")
+        self.assertEqual(etiket(r), "opus@high (claude_max)")    # agy payı tek işte havuzun %91'i: pahalı
         el = r["elenen"]
         self.assertIn("opus kapısı", el.get("sol@high|codex", ""))
         self.assertIn("köprü", el.get("hydrogen@high|agy", ""))
@@ -124,12 +112,6 @@ class OpusKapisi(unittest.TestCase):
         self.assertEqual(etiket(r), "hydrogen@high (agy_gemini)")
         self.assertIsNone(r["ust"])
 
-    def test_T12b_birlesik_z_sinir(self):
-        r = sec(dict(ZOR, veri="genel"), veri=O.veri71(self._hyd(57.0)))
-        self.assertEqual(r["ust"], "anthropic")
-        self.assertTrue(any("birleşik z=1.01" in v for v in r["elenen"].values()))
-        self.assertEqual(etiket(r), "opus@high (agy_claude_gpt)")
-
     def test_T29_kopru_kapida_sayilmaz(self):
         r = sec(dict(ZOR, veri="genel"))
         self.assertIn("opus kapısı: ölçülü eşdeğer değil", r["elenen"]["hydrogen@high|agy"])
@@ -149,22 +131,16 @@ class OpusKapisi(unittest.TestCase):
 
 class TabanVeSor(unittest.TestCase):
     def test_T13_rapor_lider_payi_sor(self):
-        r = sec(dict(RAPOR, veri="genel"), O.kota71(claude=(0.22, 0.9)))
-        self.assertEqual(r["durum"], "sor")
-        self.assertEqual(r["tetik"], "T1")
-        kodlar = [x["kod"] for x in r["secenekler"]]
-        self.assertEqual(kodlar, ["bu_is", "sifirlanana_kadar", "lider_tamponu", "baska_havuz", "efor_dusur", "bekle",
-                                  "kismi"])
+        r = sec(dict(RAPOR, veri="genel", yalniz_havuz=["claude_max"]), O.kota71(claude=(0.22, 0.9)))
+        self.assertEqual((r["durum"], r["tetik"]), ("sor", "T1"))
+        self.assertEqual([x["kod"] for x in r["secenekler"]], ["bu_is", "sifirlanana_kadar", "efor_dusur", "bekle", "kismi"])
         self.assertEqual(r["varsayilan"], "bekle")
-        lt = r["secenekler"][2]
-        self.assertAlmostEqual(lt["sonra_kalan"], 0.156, places=3)
-        da = r["secenekler"][3]
-        self.assertIn("opus@high (agy-oto)", da["aday"])
-        self.assertAlmostEqual(da["q_fark"], -60, places=0)
         self.assertEqual(secici.CIKIS_KODU[r["durum"]], 4)
+        serbest = sec(dict(RAPOR, veri="genel"), O.kota71(claude=(0.22, 0.9)))
+        self.assertEqual(serbest["durum"], "secildi")            # yeterli dış havuz varken kullanıcıya sorulmaz
 
     def test_T14_kisa_bekleme_bekle(self):
-        r = sec(dict(RAPOR, veri="genel"), O.kota71(claude=(0.22, 0.9), t5={"claude_max": 30}))
+        r = sec(dict(RAPOR, veri="genel", yalniz_havuz=["claude_max"]), O.kota71(claude=(0.22, 0.9), t5={"claude_max": 30}))
         self.assertEqual(r["durum"], "bekle")
         self.assertEqual(secici.CIKIS_KODU[r["durum"]], 5)
 
@@ -187,7 +163,7 @@ class TabanVeSor(unittest.TestCase):
 
     def test_T16_ust_rezerv_acik(self):
         r = sec(dict(RAPOR, veri="genel"), self._t15())
-        self.assertEqual(etiket(r), "sonnet@xhigh (claude_max)")
+        self.assertEqual(etiket(r), "sonnet@high (claude_max)")
         self.assertTrue(r["secim"]["rezerv_acik"])
 
     def test_T33_tabanda_sor_t1(self):
@@ -215,13 +191,14 @@ class Tempo(unittest.TestCase):
 
     def test_T19_kullan_ya_da_kaybet(self):
         r = sec(KOD, O.kota71(codex=(0.9, 0.5), oran={"codex_plus": 5 / 168}))
-        self.assertEqual(etiket(r), "sol@medium (codex_plus)")
+        self.assertEqual(r["secim"]["havuz"], "codex_plus")
         self.assertGreater(r["secim"]["rho"], 7.0)
 
     def test_T20_claude_fazlasi_sifirlanacak(self):
-        r = sec(KOD, O.kota71(claude=(1.0, 0.70), oran={"claude_max": 12 / 168}))
-        self.assertEqual(etiket(r), "opus@medium (claude_max)")
-        self.assertAlmostEqual(r["faz"]["rho_C"], 7.14, places=1)
+        k = O.kota71(claude=(1.0, 0.70), oran={"claude_max": 12 / 168})
+        self.assertAlmostEqual(sec(KOD, k)["faz"]["rho_C"], 7.14, places=1)
+        c = {"yalniz_havuz": ["claude_max"]}                     # yanacak kota ucuzlar: aynı işte λ düşer
+        self.assertLess(sec(dict(KOD, **c), k)["secim"]["lam"], sec(dict(KOD, **c), O.kota71(claude=(1.0, 0.50)))["secim"]["lam"])
 
     def test_T21_video_hydrogen_rezerv_acik(self):
         r = sec({"alan": "video_analiz", "alt_alan": "konusmali", "sinif": "normal", "veri": "genel"})
@@ -258,17 +235,17 @@ class GorselVeGizlilik(unittest.TestCase):
 
     def test_T23_kisisel_kamu_ve_dis_yok(self):
         r = sec(dict(KOD, veri="kisisel"))
-        self.assertEqual(etiket(r), "sol@medium (codex_plus)")
+        self.assertEqual(etiket(r), "sol@xhigh (codex_plus)")
 
     def test_T24_yalin_profil_dogrulanmadi(self):
         r = sec(dict(KOD, veri="genel"), veri=O.veri71(agy(isci_profili={"dogrulandi": False,
                                                                            "kisisel_baglam_kabul": None})))
-        self.assertEqual(etiket(r), "sol@medium (codex_plus)")
+        self.assertEqual(etiket(r), "sol@xhigh (codex_plus)")
         self.assertTrue(any("kişisel bağlam" in v for k, v in r["elenen"].items() if k.startswith("agy-oto")))
 
     def test_T25_403_sonrasi_kapali(self):
         r = sec(dict(KOD, veri="genel"), durum={"agy_otomatik_kapali": {"neden": "403", "zaman": S.isoformat()}})
-        self.assertEqual(etiket(r), "sol@medium (codex_plus)")
+        self.assertEqual(etiket(r), "sol@xhigh (codex_plus)")
 
     def test_T26_hafif(self):
         r = sec({"sinif": "basit", "veri": "genel", "kip": "hafif"})
@@ -291,22 +268,6 @@ class KaskadVeGeriBildirim(unittest.TestCase):
         r = sec({"sinif": "zor", "veri": "genel", "dis_kanit": "kapali_cevap"})
         self.assertNotIn("kabul", r["kaskad"] or {})
 
-    def test_T30_kucuk_farklar_birikmez(self):
-        v = O.veri71()
-
-        def a(aile, id_, tb4, vt):
-            return {"id": id_, "kimlik": id_, "aile": aile, "efor": "high", "z": 50, "z_etkin": 50, "q": tb4}
-
-        def d(x):
-            mm = x["modeller"]["modeller"]
-            mm["claude-opus-5-5"]["varyantlar"]["high"]["alt"]["tb4"] = 51.2          # +0.4δ (δ 3)
-            mm["claude-opus-5-5"]["alanlar"]["terminal"]["puan"] = 56.7               # +0.4δ (δ 4)
-            mm["gpt-6.1-sol"]["varyantlar"]["high"]["alt"]["tb4"] = 50.0
-            mm["gpt-6.1-sol"]["alanlar"]["terminal"]["puan"] = 55.1
-        v = O.veri71(d)
-        E = [dict(a("anthropic", "claude-opus-5-5", 0, 0)), dict(a("openai", "gpt-6.1-sol", 0, 0))]
-        self.assertIsNone(secici.kanit_birikimi(E, "terminal", v))
-
     def test_T31_geri_bildirim_eler(self):
         d = {"basari": {"deepseek-v4.1-flash": {"basit": {"n": 20, "ok": 10}},
                         "claude-haiku-5-5": {"basit": {"n": 20, "ok": 19}}}}
@@ -319,23 +280,23 @@ class Plan(unittest.TestCase):
     def test_T32_plan_rezervasyon(self):
         parcalar = [dict(KOD, id=f"p{n}", veri="genel") for n in range(1, 4)]
         r = secici.plan_sec({"is_id": "t32", "parcalar": parcalar}, O.veri71(), O.kota71(), {}, S)
-        sec_ = [f"{p['secim']['rol']}@{p['secim']['efor']} ({p['secim']['havuz']})" for p in r["parcalar"]]
-        self.assertEqual(sec_, ["hydrogen@high (agy_gemini)", "opus@medium (agy_claude_gpt)",
-                                "sol@medium (codex_plus)"])
+        lam = [p["secim"]["lam"] for p in r["parcalar"]]
+        self.assertEqual(lam, sorted(lam))                       # her parça rezerve edilir: havuz pahalanır
+        self.assertGreater(lam[-1], lam[0])
         self.assertEqual(len(r["suru_plani"]["isler"]), 3)
         self.assertEqual(r["claude_isleri"], [])
         self.assertGreater(r["tasarruf"]["claude_alternatif_usd_e"], 0)
         self.assertIn("0 claude", r["ozet"])
 
     def test_plan_claude_parcasi_agent_satiri(self):
-        parcalar = [dict(RAPOR, id="r1", veri="genel"), dict(KOD, id="k1", veri="genel")]
+        parcalar = [dict(RAPOR, id="r1", veri="genel", yalniz_havuz=["claude_max"]), dict(KOD, id="k1", veri="genel")]
         r = secici.plan_sec({"is_id": "x", "parcalar": parcalar}, O.veri71(), O.kota71(), {}, S)
         self.assertEqual(len(r["claude_isleri"]), 1)
         self.assertIn("Agent(", r["claude_isleri"][0]["cagri"])
         self.assertEqual([x["id"] for x in r["suru_plani"]["isler"]], ["k1"])
 
     def test_plan_sor_birlesir(self):
-        parcalar = [dict(RAPOR, id="r1", veri="genel"), dict(RAPOR, id="r2", veri="genel")]
+        parcalar = [dict(RAPOR, id=x, veri="genel", yalniz_havuz=["claude_max"]) for x in ("r1", "r2")]
         r = secici.plan_sec({"is_id": "x", "parcalar": parcalar}, O.veri71(), O.kota71(claude=(0.22, 0.9)), {}, S)
         self.assertEqual(r["durum"], "sor")
         self.assertEqual(len(r["sor"]["parcalar"]), 2)

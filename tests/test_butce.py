@@ -54,6 +54,7 @@ class KisiselKuralButcesi(unittest.TestCase):
         from ork.veri import Veri
         v = Veri.yukle(O.KOK / "data", O.KISISEL)
         faz = self.k.get("faz") or {}
+        v.kurallar["yasak"] = dict(v.kurallar["yasak"], kimlik=[])   # sürüm yasağı geçicidir: havuz ayarı kalır
         for hid in v.yasak_havuzlar():
             self.assertNotIn(hid, self.k.get("tabanlar") or {})
             self.assertNotIn(hid, faz.get("tempo_agirlik") or {})

@@ -197,14 +197,14 @@ class UcuzIsci(unittest.TestCase):
 class Merdiven(unittest.TestCase):
     def test_merdiven_haiku_basamaklari(self):
         v = _v()
-        self.assertEqual(secici.merdiven(v, "claude")[:3], ["haiku@medium", "haiku@high", "sonnet@medium"])
+        self.assertEqual(secici.merdiven(v, "claude")[:3], ["haiku@medium", "haiku@high", "sonnet@low"])
         k1 = secici.merdiven_karari(v, "claude", "haiku@medium", model_kalis=1, cikilan=0, neden="alinti_yok")
         self.assertEqual((k1["eylem"], k1["hedef"]), ("tekrar", "haiku@medium"))
         self.assertIn("denendi", k1["not"])
         k2 = secici.merdiven_karari(v, "claude", "haiku@medium", model_kalis=2, cikilan=0, neden="alinti_yok")
         self.assertEqual((k2["eylem"], k2["hedef"]), ("yukselt", "haiku@high"))
         k3 = secici.merdiven_karari(v, "claude", "haiku@high", model_kalis=2, cikilan=1, neden="sema")
-        self.assertEqual((k3["eylem"], k3["hedef"]), ("yukselt", "sonnet@medium"))
+        self.assertEqual((k3["eylem"], k3["hedef"]), ("yukselt", "sonnet@low"))
         k4 = secici.merdiven_karari(v, "claude", "sonnet@medium", model_kalis=2, cikilan=2, neden="sema")
         self.assertEqual(k4["eylem"], "lider")                                   # en çok 2 basamak
 
@@ -221,8 +221,9 @@ class Merdiven(unittest.TestCase):
 
     def test_merdiven_s_p_ile_sira(self):
         v = _v()
-        self.assertEqual(secici.merdiven(v, "claude", s_p={"sonnet@high": 9, "opus@medium": 9})[3], "sonnet@high")
-        self.assertEqual(secici.merdiven(v, "claude", s_p={"sonnet@high": 10, "opus@medium": 8})[3], "opus@medium")
+        v.siniflar["yukseltme_merdiveni"] = dict(v.siniflar["yukseltme_merdiveni"], claude=[["sonnet@high", "opus@medium"]])
+        self.assertEqual(secici.merdiven(v, "claude", s_p={"sonnet@high": 9, "opus@medium": 9}), ["sonnet@high"])
+        self.assertEqual(secici.merdiven(v, "claude", s_p={"sonnet@high": 10, "opus@medium": 8}), ["opus@medium"])
         self.assertEqual(secici.merdiven(v, "codex"),
                          ["luna@medium", "terra@medium", "sol@medium", "sol@high", "astra@high"])
 

@@ -335,8 +335,9 @@ def hata_sinifla(metin="", kod=None):
     """CLI/API çıkışını sınıflar. Dönüş: {sinif: gecici|kapasite|kota|kalici|bilinmiyor, soguma_tur, eylem}.
     Kota/kapasite hatası sarmalanıp yeniden denenmez (CLI'lar zaten dener): havuz soğumaya, başka aday."""
     t = (metin or "").lower()
-    if any(x in t for x in ("enforced_spend_limit", "insufficient_quota", "usage limit", "quota exceeded",
-                            "limit reached", "spend limit", "out of credits")):
+    if kod == 402 or any(x in t for x in ("enforced_spend_limit", "insufficient_quota", "insufficient_credit",
+                                        "insufficient credit", "insufficient_balance", "usage limit", "quota exceeded",
+                                        "limit reached", "spend limit", "out of credits")):
         return {"sinif": "kota", "soguma_tur": "kota", "eylem": "baska_aday", "yeniden_dene": False}
     if "daily" in t and ("limit" in t or "quota" in t):
         return {"sinif": "kota", "soguma_tur": "daily", "eylem": "baska_aday", "yeniden_dene": False}
@@ -555,9 +556,23 @@ def _agy_pencere(ad):
     return a
 
 
+def _agy_usage_ham(_calistir=None):
+    """Kota JSON'u: önce `agy usage --json` (alt komut, model çağırmaz, `-p /usage` ile aynı zarf; agy 1.5.22+);
+    çıkış/JSON/biçim hatasında eski `-p /usage` yolu yedektir."""
+    c = _calistir or agy_calistir
+    try:
+        ham = c("usage", "--json")
+        data = json.loads(ham) if isinstance(ham, str) else ham
+        if data["command"]["data"]["groups"]:
+            return ham
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        pass
+    return c("-p", "/usage", "--output-format", "json", "--print-timeout", "40s")
+
+
 def agy_limits(_calistir=None):
     """[(grup, pencere, kalan 0-1, sifirlama ISO)]. 0 token harcar (komut model çağırmaz)."""
-    ham = (_calistir or agy_calistir)("-p", "/usage", "--output-format", "json", "--print-timeout", "40s")
+    ham = _agy_usage_ham(_calistir)
     data = json.loads(ham) if isinstance(ham, str) else ham
     out = []
     for g in data["command"]["data"]["groups"]:
@@ -574,7 +589,7 @@ def agy_kovalari(_calistir=None, okuma=1, aralik=2.0, _uyu=None):
     for n in range(max(int(okuma), 1)):
         if n:
             (_uyu or time.sleep)(aralik)
-        ham = (_calistir or agy_calistir)("-p", "/usage", "--output-format", "json", "--print-timeout", "40s")
+        ham = _agy_usage_ham(_calistir)
         data = json.loads(ham) if isinstance(ham, str) else ham
         for g in ((data.get("command") or {}).get("data") or {}).get("groups") or []:
             for b in g.get("buckets") or []:
@@ -1079,6 +1094,241 @@ def _servisten_yeniden_dene(veri, h, kayit):
     return not kayit.get("pencereler") and not _yerel_havuz(veri, h)
 
 
+AGY_SERVIS_TAZE_SN = ANLIK_TAZE_SN    # servisteki agy havuzunun KENDİ okuması bundan eskiyse güvenilmez (Cetvel agy'yi 30 dk'da bir
+#                                       okur). 2026-12-20: 300 sn'ydi; kota-anlik önbelleği (10 dk, kota_okuma.onbellek_dk) ve doğrudan
+#                                       okuma önbelleği aynı süreyi kullansın: tek eşik, ork sec/plan/kota saatte en çok 6 okuma tetikler
+AGY_OKUMA_TAVAN_VARSAYILAN = 20       # güvenceler.saatlik_okuma_tavani yoksa. agy usage model çağırmaz, token harcamaz (≈3 sn):
+#                                       tavan kota değil agy sürecinin sıklığını sınırlar; 6 üç --taze'de doluyordu (saatte 20 ≈ 3 dk'da bir)
+
+
+def _okuma_yasi(kayit, dosya_zamani, simdi):
+    """Servis havuz kaydından agy okumasının yaşı (sn) | None. `kaynak.okuma` (okuma zamanı) varsa o; yoksa `kaynak.yas_sn`
+    (dosya yazıldığı andaki yaş) + dosyanın yazılışından bu yana geçen süre. Dosya zamanına bakmak yetmez: Cetvel dosyayı
+    dakikada bir yeniler ama agy'yi 30 dk'da bir okur (2026-12-20 ölçümü: 3p kovası 30 dk'ya kadar eski sayı)."""
+    ks = (kayit or {}).get("kaynak") if isinstance(kayit, dict) else None
+    if not isinstance(ks, dict):
+        return None
+    z = zaman_coz(ks.get("okuma"))
+    if z:
+        return max((simdi - z).total_seconds(), 0.0)
+    y = ks.get("yas_sn")
+    if isinstance(y, (int, float)) and not isinstance(y, bool) and y >= 0:
+        gecen = (simdi - dosya_zamani).total_seconds() if dosya_zamani else 0.0
+        return float(y) + max(gecen, 0.0)
+    return None
+
+
+def _agy_servis_yasi(hid, kayit, a, servis_yolu, simdi):
+    """Servisteki agy havuzunun okuma yaşı (sn) | None (bilinmiyor). Sıra: havuz kaydının kendi `kaynak`ı; aynı dizindeki
+    zengin `anlik.json` (sema 2) içindeki aynı havuz; `agy-durum.json` son_basarili. Yalnız OKUNUR (Cetvel dosyalarına
+    yazılmaz)."""
+    yas = _okuma_yasi(kayit, zaman_coz((a or {}).get("zaman")), simdi)
+    if yas is not None or not servis_yolu:
+        return yas
+    kok = Path(servis_yolu).parent
+    try:
+        if Path(servis_yolu).name != "anlik.json" and (kok / "anlik.json").is_file():
+            z = json_oku(kok / "anlik.json")
+            yas = _okuma_yasi(((z or {}).get("havuzlar") or {}).get(hid), zaman_coz((z or {}).get("zaman")), simdi)
+            if yas is not None:
+                return yas
+        if (kok / "agy-durum.json").is_file():
+            d = json_oku(kok / "agy-durum.json") or {}
+            if not d.get("son_kimlikler") or hid in d["son_kimlikler"]:
+                z = zaman_coz(d.get("son_basarili"))
+                if z:
+                    return max((simdi - z).total_seconds(), 0.0)
+    except (VeriHatasi, OSError, AttributeError, TypeError):
+        pass
+    return None
+
+
+def _bayat_agy_havuzlari(veri, a, servis_yolu, simdi, taze=False):
+    """({havuz: yaş sn | None}). Servis anlığındaki agy_usage havuzlarından kendi okuması 10 dk'dan (AGY_SERVIS_TAZE_SN)
+    eski, yaşı bilinmeyen ya da `--taze` istenenler: bunlar doğrudan agy usage ile yeniden okunur (yeni mekanizma yok;
+    `eksik` yolu). Okunamazsa (izin/tavan/hata) servis kaydı kalır ama notla bayat işaretlenir."""
+    out = {}
+    yasak = veri.yasak_havuzlar()
+    sh = (a or {}).get("havuzlar") or {}
+    for hid, h in veri.havuzlar.items():
+        if h.get("okuyucu") != "agy_usage" or hid in yasak:
+            continue
+        kay = sh.get(hid)
+        if not isinstance(kay, dict) or kay.get("durum") != "ok" or not kay.get("pencereler"):
+            continue                              # zaten eksik yolunda
+        yas = _agy_servis_yasi(hid, kay, a, servis_yolu, simdi)
+        if taze or yas is None or yas > AGY_SERVIS_TAZE_SN:
+            out[hid] = yas
+    return out
+
+
+def _agy_kaydi_yenile(eski, yeni, yas):
+    """Bayat servis agy kaydını doğrudan okumayla YERİNDE yeniler. True: kalan düştü (okumalar arasında kullanım oldu).
+    Doğrudan okuma başarısızsa (izin/tavan/hata) eski kayıt kalır ve nota BAYAT yazılır. Cetvel tahmini yalnız kalanı
+    0,02'den fazla oynamayan pencerede korunur (eski kalana göre hesaplandığı için)."""
+    yeni = yeni if isinstance(yeni, dict) else {}
+    nots = eski.setdefault("notlar", [])
+    gecmis = "yaşı bilinmiyordu" if yas is None else f"{_sure_metni(yas)} eskiydi"
+    if yeni.get("durum") != "ok" or not yeni.get("pencereler"):
+        sebep = "; ".join(str(x) for x in yeni.get("notlar") or [])
+        nots.append(f"BAYAT: agy servis okuması {gecmis}; doğrudan okuma yapılamadı" + (f" ({sebep})" if sebep else ""))
+        return False
+    pen = eski.setdefault("pencereler", {})
+    th = eski.get("tahmin") if isinstance(eski.get("tahmin"), dict) else {}
+    dustu, tahmin_dusen = False, []
+    for w, p in yeni["pencereler"].items():
+        e = pen.get(w)
+        ek = e.get("kalan") if isinstance(e, dict) else None
+        if isinstance(ek, (int, float)) and not isinstance(ek, bool):
+            if p["kalan"] < ek - 0.001:
+                dustu = True
+            if abs(p["kalan"] - ek) > 0.02 and w in th:
+                th.pop(w)
+                tahmin_dusen.append(w)
+        pen[w] = dict(p)
+    if not th:
+        eski.pop("tahmin", None)
+    if "etkin_kalan" in eski:                       # servisin min(pencere kalanı) tanımı
+        w_min = min(pen, key=lambda x: pen[x]["kalan"])
+        eski["etkin_kalan"], eski["baglayici_pencere"] = pen[w_min]["kalan"], w_min
+    nots.append(f"agy servis okuması {gecmis}: pencereler doğrudan agy usage ile yenilendi")
+    if tahmin_dusen:
+        nots.append(f"Cetvel tahmini düşürüldü ({','.join(tahmin_dusen)}): kalan servis okumasından beri değişti")
+    for x in yeni.get("notlar") or []:
+        if x not in nots:
+            nots.append(x)
+    return dustu
+
+
+def _agy_onbellek_oku(simdi):
+    """(({havuz: {"pencereler"}}, okuma zamanı) | ({}, None)). durum.json `agy_dogrudan`: son doğrudan agy okuması
+    AGY_SERVIS_TAZE_SN'den eski değilse. Her ork çağrısı agy'yi (≈3 sn, saatlik okuma tavanı) yeniden okumasın diye."""
+    d = durum_oku().get("agy_dogrudan")
+    z = zaman_coz((d or {}).get("zaman")) if isinstance(d, dict) else None
+    if not z or not 0 <= (simdi - z).total_seconds() <= AGY_SERVIS_TAZE_SN or not isinstance(d.get("havuzlar"), dict):
+        return {}, None
+    return {hid: x for hid, x in d["havuzlar"].items() if isinstance(x, dict) and isinstance(x.get("pencereler"), dict)
+            and x["pencereler"]}, z
+
+
+def _agy_onbellek_yaz(simdi, havuzlar):
+    """Doğrudan okunan agy havuzlarının pencerelerini (yalnız sayı/zaman) durum.json'a yazar; kuru kipte yazmaz."""
+    if yazim_kapali():
+        return
+    ham = {hid: {"pencereler": {w: {"kalan": p["kalan"], "sifirlama": p.get("sifirlama"), "kaynak": "agy_usage"}
+                                for w, p in (x.get("pencereler") or {}).items()}} for hid, x in havuzlar.items()}
+    durum_guncelle(lambda d: d.__setitem__("agy_dogrudan", {"zaman": simdi.isoformat(timespec="seconds"),
+                                                            "havuzlar": ham}))
+
+
+AGY_HAREKETSIZ_SN = 6 * 3600      # kova bu süreden uzun hareketsizse ortalama hızla "X günde biter" tahmini üretilmez
+
+
+def _bosta_sn(hid, kayit, a, servis_yolu, simdi):
+    """Kovanın hareketsizlik süresi (sn) | None. Kaynak: havuz kaydının `tahmin.<pencere>.bosta_sn` alanı (isteğe
+    bağlı); yoksa aynı dizindeki zengin `anlik.json`. Okuma anından bu yana geçen süre eklenir."""
+    def tara(k, zaman):
+        t = k.get("tahmin") if isinstance(k, dict) else None
+        for w in ("hafta", "5s"):
+            b = (t or {}).get(w, {}).get("bosta_sn") if isinstance((t or {}).get(w), dict) else None
+            if isinstance(b, (int, float)) and not isinstance(b, bool) and b >= 0:
+                return float(b) + max((simdi - zaman).total_seconds() if zaman else 0.0, 0.0)
+        return None
+    b = tara(kayit, zaman_coz((a or {}).get("zaman")))
+    if b is not None or not servis_yolu:
+        return b
+    try:
+        dosya = Path(servis_yolu).parent / "anlik.json"
+        if Path(servis_yolu).name != "anlik.json" and dosya.is_file():
+            z = json_oku(dosya) or {}
+            return tara((z.get("havuzlar") or {}).get(hid), zaman_coz(z.get("zaman")))
+    except (VeriHatasi, OSError, AttributeError, TypeError):
+        pass
+    return None
+
+
+def _agy_hareketsiz_isle(a, veri, servis_yolu, simdi, hareketli=()):
+    """Servis anlığındaki agy havuzu uzun süredir hareketsizse (AGY_HAREKETSIZ_SN) ortalama saatlik hızdan türeyen
+    bitiş tahmini ("2 günde biter") yanıltır: bu havuzların kullanımı patlamalıdır (bir pencere, sonra günlerce sıfır).
+    Tahmin düşürülür; yerine kayda `hareketsiz.<pencere>`: {bosta_sn, kalan, sifirlama, tam_pencere} yazılır
+    (tam_pencere = hafta kalanı × havuzun `hafta_5s_orani` değeri; oran sabit değilse None) ve metin "hak ... yanar" der.
+    Havuz `tahmin_kipi: "patlamali"` ise (platformlar.json; kullanım pencere başına tek patlama) boşta süre ve
+    okumalar arası hareket bakılmaz: gün/saat tahmini HER ZAMAN düşer, metin hep "kalan tam pencere + hak
+    sıfırlanmada yanar" der (2026-12-20: aynı kova için dakikalar arayla '≈58 dk' ve '≈2 g 7 sa' görüldü, çünkü patlama
+    sürerken anlık hız ortalama hızdan 100 kat sapar). Yalnız agy_usage havuzları; patlamalı olmayan havuzda okumalar
+    arasında kullanım görülen (hareketli) havuz hareketsiz sayılmaz."""
+    sh = (a or {}).get("havuzlar") or {}
+    for hid, h in veri.havuzlar.items():
+        kay = sh.get(hid)
+        patlamali = h.get("tahmin_kipi") == "patlamali"
+        if h.get("okuyucu") != "agy_usage" or not isinstance(kay, dict) or kay.get("durum") != "ok" \
+                or (hid in hareketli and not patlamali):
+            continue
+        w = "hafta"
+        p = (kay.get("pencereler") or {}).get(w)
+        if not isinstance(p, dict) or not isinstance(p.get("kalan"), (int, float)):
+            continue
+        bosta = _bosta_sn(hid, kay, a, servis_yolu, simdi)
+        if not patlamali and (bosta is None or bosta < AGY_HAREKETSIZ_SN):
+            continue
+        oran = h.get("hafta_5s_orani")
+        tam = round(float(p["kalan"]) * float(oran), 2) if isinstance(oran, (int, float)) and oran > 0 else None
+        kay.setdefault("hareketsiz", {})[w] = {"bosta_sn": int(bosta or 0), "kalan": round(float(p["kalan"]), 4),
+                                               "sifirlama": p.get("sifirlama"), "tam_pencere": tam,
+                                               "patlamali": patlamali}
+        th = kay.get("tahmin")
+        if isinstance(th, dict):
+            for x in (w, "5s"):
+                th.pop(x, None)
+            if not th:
+                kay.pop("tahmin", None)
+
+
+AGY_TAHMIN_MIN_OLCUM_DK = 30     # düzenli tüketilen agy havuzunda bitiş tahmini bu kadar dakikalık ölçüme dayanmalı
+
+
+def _agy_olcum_dk(hid, w, p, simdi, gecmis):
+    """Havuz penceresinin içinde bulunulan dönemde (aynı sıfırlama ±5 dk) ilk gerçek okumadan bu yana dakika; dönemde
+    kayıt yoksa 0. Kayıt: kota-gecmis.jsonl (yalnız değişen gerçek okumalar yazılır)."""
+    sf = zaman_coz((p or {}).get("sifirlama"))
+    ilk = None
+    for g in gecmis or []:
+        if not isinstance(g, dict) or g.get("havuz") != hid or g.get("pencere") != w:
+            continue
+        z, gs = zaman_coz(g.get("zaman")), zaman_coz(g.get("sifirlama"))
+        if not z or (sf and (not gs or abs((gs - sf).total_seconds()) > 300)):
+            continue
+        if ilk is None or z < ilk:
+            ilk = z
+    return max(0.0, (simdi - ilk).total_seconds() / 60.0) if ilk else 0.0
+
+
+def _agy_tahmin_notu_isle(a, veri, simdi, gecmis=None):
+    """Düzenli tüketilen (patlamalı olmayan) agy havuzunda tahmin KALIR ama kısa ölçümde oynaktır: tahmini olan her
+    pencere için dönemdeki ölçüm süresi havuzun `tahmin_min_olcum_dk` (varsayılan 30) değerinden kısaysa kayda
+    `tahmin_notu.<pencere>` yazılır ('tahmin güvenilmez'). Karar mantığı değişmez, yalnız not."""
+    sh = (a or {}).get("havuzlar") or {}
+    for hid, h in veri.havuzlar.items():
+        kay = sh.get(hid)
+        if h.get("okuyucu") != "agy_usage" or h.get("tahmin_kipi") == "patlamali" or not isinstance(kay, dict) \
+                or kay.get("durum") != "ok" or not isinstance(kay.get("tahmin"), dict) or not kay["tahmin"]:
+            continue
+        try:
+            esik = float(h.get("tahmin_min_olcum_dk") or AGY_TAHMIN_MIN_OLCUM_DK)
+        except (TypeError, ValueError):
+            esik = float(AGY_TAHMIN_MIN_OLCUM_DK)
+        if gecmis is None:
+            gecmis = gecmis_oku()
+        for w in list(kay["tahmin"]):
+            p = (kay.get("pencereler") or {}).get(w)
+            if not isinstance(p, dict) or w.startswith("alt:"):
+                continue
+            dk = _agy_olcum_dk(hid, w, p, simdi, gecmis)
+            if dk < esik:
+                kay.setdefault("tahmin_notu", {})[w] = (f"tahmin güvenilmez: bu dönemde ölçüm penceresi {dk:.0f} dk "
+                                                        f"(< {esik:.0f} dk); kısa pencerede hız oynak, bitişe bakma")
+
+
 AGY_OKUMA_OTURUM_SN = 5 * 3600        # agy kapısı kapalıyken /usage en çok oturum (5 sa) başına bir kez
 
 
@@ -1094,7 +1344,8 @@ def _agy_kayitlari():
 def agy_okuma_izni(veri, simdi=None, durum=None):
     """(okunsun mu, neden). Kapı açıkken önbellek dışı her okumada; kapı kapalı ama kişisel karar açıkken oturum başına
     bir kez; 403 kapanışında ya da kişisel karar yokken hiç. Başsız /usage okumaları da agy-cagri.jsonl'a yazılır ve
-    kendi saatlik tavanına (güvenceler.saatlik_okuma_tavani, varsayılan 6) sayılır."""
+    kendi saatlik tavanına (güvenceler.saatlik_okuma_tavani, varsayılan 20) sayılır; `--taze`nin art arda 3 okuması TEK okuma
+    kaydıdır (n=3), çünkü tavan okuma oturumlarını sınırlar, aynı saniyedeki ardışık süreçleri değil."""
     from . import secici                       # geç içe aktarma (secici kota'yı içe aktarmaz)
     simdi = simdi or simdi_utc()
     durum = durum if durum is not None else durum_oku()
@@ -1104,7 +1355,7 @@ def agy_okuma_izni(veri, simdi=None, durum=None):
     if durum.get("agy_otomatik_kapali"):
         return False, "agy okunmadı (403/askı kapanışı)"
     g = ao.get("guvenceler") or {}
-    tavan = int(g.get("saatlik_okuma_tavani") or 6)
+    tavan = int(g.get("saatlik_okuma_tavani") or AGY_OKUMA_TAVAN_VARSAYILAN)
     son_saat = [zaman_coz(x.get("zaman")) for x in _agy_kayitlari() if x.get("tur") == "okuma"]
     if sum(1 for z in son_saat if z and simdi - z <= timedelta(hours=1)) >= tavan:
         return False, f"agy okunmadı (saatlik okuma tavanı {tavan})"
@@ -1118,11 +1369,15 @@ def agy_okuma_izni(veri, simdi=None, durum=None):
 
 
 def _agy_okuma_kaydi(simdi, durum_, n):
+    """Tek okuma oturumu = tek kayıt (saatlik tavan kayıt sayar). `n` art arda yapılan süreç sayısıdır (--taze: 3,
+    ±0.01 oynaklığa karşı en düşük alınır); kayıtta `n` alanı olarak saklanır, tavana 1 sayılır."""
     if yazim_kapali():
         return
     try:
         kayit = {"zaman": simdi.isoformat(timespec="seconds"), "tur": "okuma", "komut": "/usage", "durum": durum_}
-        disk.jsonl_ekle_cok(agy_kayit_yolu(), [kayit] * max(int(n), 1), ad="agy-cagri.jsonl")
+        if int(n) > 1:
+            kayit["n"] = int(n)
+        disk.jsonl_ekle(agy_kayit_yolu(), kayit, ad="agy-cagri.jsonl")
     except OSError:
         pass
     durum_guncelle(lambda d: d.__setitem__("agy_okuma_son", simdi.isoformat(timespec="seconds")))
@@ -1183,6 +1438,23 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
             eksik = {hid for hid, h in veri.havuzlar.items()
                      if h.get("okuyucu") != "claude_get_usage" and _servisten_yeniden_dene(veri, h, sh.get(hid))
                      and hid not in veri.yasak_havuzlar()}
+            # agy havuzunun KENDİ okuması bayatsa (> 5 dk, yaşı bilinmiyor ya da --taze) servis kaydına güvenilmez:
+            # aynı `eksik` yolu doğrudan agy usage ile okur (Cetvel dosyası dakikada bir yenilenir, agy 30 dk'da bir okunur)
+            bayat = {hid: yas for hid, yas in _bayat_agy_havuzlari(veri, a, servis_yolu, simdi, taze).items()
+                     if hid not in eksik}
+            taze_agy = {}                       # bu çağrıda doğrudan okunan agy havuzları (kısa süreli önbelleğe yazılır)
+            hareketli = set()                   # okumalar arasında kalanı düşen (kullanım görülen) bayat agy havuzları
+            onb, onb_z = ({}, None) if (taze or not bayat) else _agy_onbellek_oku(simdi)
+            for hid in [x for x in bayat if x in onb]:
+                # son 5 dk içinde bu süreçlerden biri agy'yi zaten doğrudan okudu: servis okumasından yeniyse onu kullan
+                onb_yas = (simdi - onb_z).total_seconds()
+                if bayat[hid] is None or bayat[hid] > onb_yas:
+                    if _agy_kaydi_yenile(sh[hid], {"durum": "ok", "pencereler": onb[hid]["pencereler"],
+                                                   "notlar": [f"agy doğrudan okuma önbellekten ({_sure_metni(onb_yas)} önce)"]},
+                                         bayat[hid]):
+                        hareketli.add(hid)
+                    bayat.pop(hid)
+            eksik |= set(bayat)
             if eksik:
                 # taze dıştakini izler (--taze yoksa agy tek okuma); yaz=True: okuma kaydı ve durum yazılır (saatlik tavan
                 # işlesin), --kuru ise dıştaki yazmadan() zaten yazımı kapatmıştır. onbellek=False: anlık dosyası yazılmaz.
@@ -1192,6 +1464,14 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
                     if k not in eksik:
                         continue
                     eski = hv.get(k)
+                    if k in bayat and isinstance(eski, dict):
+                        # bayat agy servis kaydı: doğrudan okuma başarılıysa pencereler yerinde yenilenir (Cetvel tahmini,
+                        # alt sayaçlar korunur); başarısızsa (izin/tavan/hata) eski kayıt kalır ama açıkça bayat işaretlenir
+                        if _agy_kaydi_yenile(eski, yeni, bayat[k]):
+                            hareketli.add(k)
+                        if (yeni or {}).get("durum") == "ok" and (yeni or {}).get("pencereler"):
+                            taze_agy[k] = yeni
+                        continue
                     # kendi okuyucu başarılıysa ya da servis kaydı yoksa/boş pencereli "ok" ise kendi okuma geçer;
                     # aksi hâlde servisin hata/kapali kaydı korunur, kendi okuyucunun notu eklenir
                     if not isinstance(eski, dict) or (yeni or {}).get("durum") == "ok" or eski.get("durum") == "ok":
@@ -1204,12 +1484,22 @@ def oku(veri, simdi=None, taze=False, agy=None, claude=None, servis_yolu=None, a
                         eski.setdefault("notlar", []).extend(x for x in (yeni or {}).get("notlar") or []
                                                              if x not in eski["notlar"])
                 a["notlar"].extend(x for x in b.get("notlar") or [] if x not in a["notlar"])
-                a["notlar"].append("KOTA KAYNAĞI: serviste olmayan ya da okunamayan havuzlar kendi okuyucuyla: "
-                                   + ", ".join(sorted(eksik)))
+                ham_eksik = sorted(set(eksik) - set(bayat))
+                if ham_eksik:
+                    a["notlar"].append("KOTA KAYNAĞI: serviste olmayan ya da okunamayan havuzlar kendi okuyucuyla: "
+                                       + ", ".join(ham_eksik))
+                if bayat:
+                    a["notlar"].append("KOTA KAYNAĞI: agy havuzunun servis okuması bayat (> "
+                                       f"{AGY_SERVIS_TAZE_SN // 60} dk, yaşı bilinmiyor ya da --taze): doğrudan agy usage: "
+                                       + ", ".join(sorted(bayat)))
+            if taze_agy:
+                _agy_onbellek_yaz(simdi, taze_agy)
+            _agy_hareketsiz_isle(a, veri, servis_yolu, simdi, hareketli)
             _claude_api_tazele(a, veri, simdi)
             _claude_ekle(a, veri, cl, simdi)
             _bitis_uygula(a, veri, simdi)
             _tahminleri_temizle(a)              # Cetvel tahmini (isteğe bağlı): doğrulanır, yükte olmayan pencere düşer
+            _agy_tahmin_notu_isle(a, veri, simdi)   # düzenli havuzda kısa ölçümlü tahmine 'güvenilmez' notu
             if onbellek and _yalniz is None and not yazim_kapali():
                 # servis (Cetvel) kaynağında da gerçek okumalar geçmişe yazılır: harcama hızı (SOR T1 tahmini
                 # bitiş) ve kalibrasyon kota-gecmis.jsonl'den beslenir (2026-11-16'dan beri yazılmıyordu)
@@ -1717,6 +2007,25 @@ def tahmin_metni(w, t, simdi):
             f"{sonuc}{kuyruk}")
 
 
+def hareketsiz_metni(w, hz, simdi):
+    """Uzun süredir hareketsiz ya da patlamalı kullanılan agy kovası: "X günde biter" yerine kalan tam pencere sayısı
+    ve hakkın ne zaman yanacağı."""
+    bosta = float(hz.get("bosta_sn") or 0)
+    if hz.get("patlamali"):
+        parca = [f"PATLAMALI {w}: kullanım pencere başına tek patlama, gün/saat bitiş tahmini üretilmez"]
+    else:
+        parca = [f"HAREKETSİZ {w}: {_sure_metni(bosta)} kullanım yok, ortalama hızla bitiş tahmini üretilmez"]
+    tam = hz.get("tam_pencere")
+    if isinstance(tam, (int, float)) and not isinstance(tam, bool):
+        parca.append(f"kalan ≈{tam:.1f} tam 5s penceresi".replace(".", ","))
+    r = zaman_coz(hz.get("sifirlama"))
+    if r and (hz.get("kalan") or 0) > 0:
+        kalan_sn = (r - simdi).total_seconds()
+        parca.append(f"hak {r:%Y-%m-%d %H:%M}Z sıfırlanmasında yanar" + (f" ({_sure_metni(kalan_sn)} sonra)"
+                                                                         if kalan_sn > 0 else ""))
+    return " · ".join(parca)
+
+
 def metin(anlik, simdi=None, yalniz=None):
     simdi = simdi or simdi_utc()
     s = ["== KALAN KOTA (model çağrısı yapılmadı) ==" + (" [önbellek]" if anlik.get("onbellek") else "")]
@@ -1731,9 +2040,14 @@ def metin(anlik, simdi=None, yalniz=None):
         for w, p in sorted(x["pencereler"].items()):
             r = zaman_coz(p.get("sifirlama"))
             s.append(f"{hid:16s} {w:6s} %{p['kalan'] * 100:5.1f}" + (f"  sıfırlama {r:%Y-%m-%d %H:%M}Z" if r else ""))
-            tm = tahmin_metni(w, th[w], simdi) if w in th else None
+            hz = (x.get("hareketsiz") or {}).get(w) if isinstance(x.get("hareketsiz"), dict) else None
+            tm = hareketsiz_metni(w, hz, simdi) if isinstance(hz, dict) else (
+                tahmin_metni(w, th[w], simdi) if w in th else None)
             if tm:
                 s.append(f"{'':16s} {tm}")
+            tn = (x.get("tahmin_notu") or {}).get(w) if isinstance(x.get("tahmin_notu"), dict) else None
+            if tn and tm and not isinstance(hz, dict):
+                s.append(f"{'':16s} NOT {w}: {tn}")
         alts = x.get("alt_sayaclar")
         for ad, a in sorted(alts.items() if isinstance(alts, dict) else []):
             if not isinstance(a, dict) or not isinstance(a.get("kalan"), (int, float)) or isinstance(a["kalan"], bool):

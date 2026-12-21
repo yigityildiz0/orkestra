@@ -6,7 +6,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## Ortak kurallar
 
-- **Öncelik:** Q'yu geçen varyantlar → kalite kümesi (δ bandı) → kümede önce bedava/yerel (genel veride), sonra tempo önündeki dış abonelik, en son Claude. Bandın dışında üstün aile varsa o seçilir; daha zayıf modele kaçılmaz. Z < Q hiçbir kota durumunda seçilmez.
+- **Öncelik:** Q'yu geçen varyantlar → kalite kümesi (δ bandı) → kümede önce bedava/yerel (ve `alt_ajan_katman: 0` tanımlı dış günlük kotadaki kapsam-içi alt işler), sonra tempo önündeki dış abonelik, en son Claude. Bandın dışında üstün aile varsa o seçilir; daha zayıf modele kaçılmaz. Z < Q hiçbir kota durumunda seçilmez. Üst ajan planlar ve doğrular; günlük yüksek kotalı dış alt ajan dar, sır/sağlık dışı kapsam-içi parçalarda çalışır.
 - **Ucuz işçi** (Haiku, Luna, Terra) yalnız dar, bağımsız parçada, B3 brif ve deterministik kapıyla çalışır. Kendi çıktısını onaylamaz; doğrulayıcı kapı ya da en az bir kademe üst modeldir. Asla: klinik/akademik yorum, sayısal sonucun yorumu, esaslı kod, mimari, ana plan, sentez, doğrulayıcı rolü, Türkçe son metin, geri alınamaz eylem.
 - **Doğrulama sırası:** dış kanıt (test, şema, kapı, DOI sorgusu) > farklı aile + farklı kanıt > farklı aile LLM > aynı aile farklı model (zayıf, işaretli). Öz denetim sayılmaz.
 - **Bölme:** yalnız bağımsız parça bölünür; bağımlı karar tek ajanda kalır. Her işçi brif + bağlam + kontrol maliyeti getirir; küçük işi bölme.
@@ -104,6 +104,16 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 - **Doğrula ve bildir:** lider yalnız özet JSON'u ve başarısız öğeleri okur; makale özetinde DOI/künye denetimi liderde; sonda işçi dökümü + "Claude tasarrufu".
 - **Karışık duyarlılık:** parçaları veri sınıfına böl; kamu parçası `--veri genel` (önce `ORK gizlilik tara --dosya`), gizli çekirdek host/yerel; birleştirme gizli koldaki modelde.
 - **Uzun iş (> 30 dk):** CHECKPOINT + `devir.json`, kesintide `ORK suru calistir --devam <is_id>`; nöbetçi deterministik (`ORK devam`, `ORK kota`), model çağırmaz.
+
+## 15. Kaynaklı soru-cevap ve çalışma materyali: NotebookLM (`nlm`)
+
+- **Ne zaman:** büyük kaynaktan (≥ 30 sayfa PDF, uzun döküm, çok makale/slayt) olgu çıkarma, "bu kaynakta nerede, ne diyor" sorusu, ders çalışma materyali (quiz, kart, zihin haritası, ses özeti). Lider/işçi modelleri kaynağı baştan okumaz; token ve Claude/Codex kotası korunur.
+- **Katman:** işçi bir model değil `nlm` çağrısıdır (platform kaydı `notebooklm`: `isci_yolu: arac`, model havuzu değil). Rol = **T** (yalnız olgu ve birebir alıntı, yorum yok): `nlm notebook query <defter> "<soru>" -s <2-5 kaynak-id> --new-conversation --json`; büyük döngü skill'in `nlm_tara.py --cikti <klasör>` betiği; lider yalnız gereken çıktı dosyalarını okur. Sayım, kök/şık eşlemesi ve sayfa bulma **Y** önce (grafın `ders_ara.py`'si); NotebookLM anlam ve ayrıntı içindir.
+- **Kapı:** `references[].cited_text` boş olmasın; sayı, eşik, hoca sözü ve sınav sorusu yerel kaynakla (PDF sayfası, döküm satırı) sınanır; kritik çıktıda **D** farklı aileden (Codex, salt okunur) özgün dosyayla. Çelişkide hakem yerel kaynak, NotebookLM yanıtı taslaktır.
+- **Yerleşim:** aynı anda en çok 3-4 sorgu; her büyük işten önce `nlm usage --json` (kayan `rolling` pencere, Google'a göre yaklaşık 5 saat + haftalık; Google AI Pro havuzu, Claude kotasından ayrı ama sınırsız değil). Quiz, flashcard, audio, mind map, rapor üretimi (Studio) kota yer: yalnız kullanıcı isteyince, `--language tr` ve Türkçe `--focus` ile.
+- **Birleştirilmiş hazır sunum PDF'i:** tablet düzeni, sayfada 4 slayt (2x2; slayt no = 4×(sayfa−1)+sıra). Yüklemeden önce sor/öğren; 4'lüyse slayt envanteri sorusuyla ayrıştırmayı sına, atıf sayfasını slayta çevir. Bu düzen yalnız hazır sunumlarda geçerli, üretilen çalışma PDF'lerinde değil.
+- **Gizlilik ve onay:** hasta/öğrenci verisi, kimlik, parola/anahtar içeren dosya yüklenmez. Yeni defter, kaynak yükleme, silme, paylaşım kullanıcı onayı ister. Literatür için `nlm research start --mode deep` yalnız aday toplar; kanıt PubMed/PEDro/Cochrane ile ayrıca sınanır (kart 4).
+- **Değil:** kesin sayım/dağılım (çıkmış soru adedi gibi), OCR'ı bozuk kaynak, klinik yorum, son Türkçe metin, doğrulayıcı rolü. Ayrıntı: skill `notebooklm`, Beyin `NotebookLM Kullanım Senaryoları`.
 
 ## Yaratıcı mod
 

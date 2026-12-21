@@ -156,14 +156,5 @@ class IkiliVeModelGuncelligi(unittest.TestCase):
         self.assertNotIn("gemini-4-carbon", g["kayip"])
 
 
-class ClaudeIciOpusTasarrufu(unittest.TestCase):
-    def test_normal_islerde_sonnet_zor_kritikte_opus(self):
-        v, k = O.veri(), O.kota()
-        r = secici.sec({"sinif": "normal", "yalniz_havuz": ["claude_max"]}, v, k, {}, O.SIMDI)
-        self.assertEqual(r["secim"]["rol"], "sonnet")
-        r = secici.sec({"sinif": "kritik", "yalniz_havuz": ["claude_max"]}, v, k, {}, O.SIMDI)
-        self.assertEqual(r["secim"]["rol"], "opus")
-
-
 if __name__ == "__main__":
     unittest.main()

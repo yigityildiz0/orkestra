@@ -253,6 +253,57 @@ class KrediliSecim(unittest.TestCase):
         self.assertEqual(durumlar["bedava"], "KREDİ")
         self.assertGreater(plan["sira"].index("bedava"), plan["sira"].index("claude_max"))
 
+    def test_alt_ajan_katman_kapsam_ici_once_kod_ve_saglik_disi(self):
+        def d(x):
+            kredili()(x)
+            p = x["platformlar"]["platformlar"]["bedava"]
+            h = x["platformlar"]["havuzlar"]["bedava"]
+            p["gizlilik"] = h["gizlilik"] = "ozel"
+            h["alt_ajan_katman"] = 0
+            h["alt_ajan_siniflar"] = ["mekanik", "basit", "arastirma"]
+            x["modeller"]["modeller"]["deepseek-v4.1-flash"]["varyantlar"]["high"]["z"] = 41
+            x["kullanici-kurallari"]["bedava_istisna"] = [
+                {"platform": "bedava", "havuz": "bedava", "bitis": None, "anahtar_env": ENV,
+                 "veri": "kisisel", "gizlilik": "ozel"}
+            ]
+        v = O.veri71(d)
+        k = kota_kredili(oran=0.9)
+        r_basit = secici.sec(secici.istek_hazirla({"sinif": "basit", "veri": "kisisel"}, v), v, k, {}, S)
+        self.assertEqual((r_basit.get("secim") or {}).get("havuz"), "bedava")
+        r_aras = secici.sec(secici.istek_hazirla({"sinif": "arastirma", "veri": "kisisel"}, v), v, k, {}, S)
+        self.assertEqual((r_aras.get("secim") or {}).get("havuz"), "bedava")
+        r_kod = secici.sec(secici.istek_hazirla({"sinif": "kod", "veri": "genel"}, v), v, k, {}, S)
+        self.assertNotEqual((r_kod.get("secim") or {}).get("havuz"), "bedava")
+        r_sag = secici.sec(secici.istek_hazirla({"sinif": "basit", "veri": "saglik"}, v), v, k, {}, S)
+        self.assertNotEqual((r_sag.get("secim") or {}).get("havuz"), "bedava")
+
+    def test_alt_ajan_katman_kapsam_ici_soguma_yedege_gecer(self):
+        def d(x):
+            kredili()(x)
+            p = x["platformlar"]["platformlar"]["bedava"]
+            h = x["platformlar"]["havuzlar"]["bedava"]
+            p["gizlilik"] = h["gizlilik"] = "ozel"
+            h["alt_ajan_katman"] = 0
+            h["alt_ajan_siniflar"] = ["mekanik", "basit", "arastirma"]
+            x["modeller"]["modeller"]["deepseek-v4.1-flash"]["varyantlar"]["high"]["z"] = 41
+            x["modeller"]["modeller"]["qwen3.8-flash-next"]["varyantlar"]["xhigh"] = {
+                "z": 40, "z_kaynak": "aa", "gorev_usd": 0.57}
+            p["erisim"]["qwen3.8-flash-next"] = {
+                "slug": "qwen3.8-flash-next", "eforlar": ["xhigh"], "havuz": "bedava",
+                "z_duzeltme": -2, "yalniz_siniflar": ["mekanik", "basit", "arastirma"]
+            }
+            x["kullanici-kurallari"]["bedava_istisna"] = [
+                {"platform": "bedava", "havuz": "bedava", "bitis": None, "anahtar_env": ENV,
+                 "veri": "kisisel", "gizlilik": "ozel"}
+            ]
+        v = O.veri71(d)
+        k = kota_kredili(oran=0.9)
+        dur = {"soguma": {"bedava:deepseek-v4.1-flash": {
+            "busy_until": (S + O.timedelta(minutes=10)).isoformat(), "neden": "503"}}}
+        r = secici.sec(secici.istek_hazirla({"sinif": "arastirma", "veri": "kisisel"}, v), v, k, dur, S)
+        self.assertEqual((r.get("secim") or {}).get("kimlik"), "qwen3.8-flash-next")
+        self.assertEqual((r.get("secim") or {}).get("havuz"), "bedava")
+
 
 class KapaliPlatformCagri(unittest.TestCase):
     def _cagir(self, v, argv):

@@ -220,13 +220,10 @@ class Secici(unittest.TestCase):
             self.assertEqual(r["durum"], "hata")
             self.assertIn("yasak", r["gerekce"])
 
-    def test_kod10_r3_dis_havuz_claudedan_once_kullan_kaybet_istisnasi(self):
+    def test_kod10_r3_dis_havuz_claudedan_once_yanacak_kota_ucuz(self):
         k = O.kota71(claude=(0.9, 0.80), codex=(0.9, 0.35), oran={"claude_max": 5 / 7, "codex_plus": 5 / 7})
         self.assertNotEqual(sec(KOD, k)["secim"]["havuz"], "claude_max")   # agy ya da Codex: Claude değil
-        k2 = O.kota71(claude=(1.0, 0.70), oran={"claude_max": 12 / 168})
-        r = sec(KOD, k2)
-        self.assertEqual(r["secim"]["havuz"], "claude_max")      # Claude fazlası sıfırlamada yanacak
-        self.assertGreaterEqual(r["faz"]["rho_C"], 1.5)
+        self.assertGreaterEqual(sec(KOD, O.kota71(claude=(1.0, 0.70), oran={"claude_max": 12 / 168}))["faz"]["rho_C"], 1.5)
 
     def test_kod10_plan_sirasi(self):
         p = secici.hafta_plani(O.veri71(), O.kota71(claude=(0.9, 0.8), codex=(0.9, 0.35)), {}, S)
@@ -238,12 +235,6 @@ class Secici(unittest.TestCase):
         dur = {x["havuz"]: x["durum"] for x in p["havuzlar"]}
         self.assertEqual(dur.get("agy_gemini"), "ELLE")
         self.assertNotIn("agy_gemini", p["sira"])
-
-    def test_kod17_tek_varyant_delta(self):
-        a = [{"kimlik": "m", "platform": "p", "q": 1500.0, "c_cap": 2.0, "efor": "high"},
-             {"kimlik": "m", "platform": "p", "q": 1420.0, "c_cap": 1.0, "efor": "medium"}]
-        self.assertEqual(secici._tek_varyant([dict(x) for x in a], 14)[0]["efor"], "high")   # 80 > δ: üst efor
-        self.assertEqual(secici._tek_varyant([dict(x) for x in a], 100)[0]["efor"], "medium")
 
     def test_kod7_ayrik_kisisel_dizin(self):
         kis = Path(tempfile.mkdtemp())

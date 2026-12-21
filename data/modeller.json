@@ -1,7 +1,7 @@
 {
   "sema": 7,
-  "guncelleme": "2026-12-06T12:00:00Z",
-  "z_olcek": "AA-II-v5.0.1",
+  "guncelleme": "2026-12-20T10:00:00Z",
+  "z_olcek": "AA-II-v5.1",
   "aciklama": "Kanonik model kaydı. Skill metni yalnız rol adı kullanır; kesin kimlik roller[rol].aktif alanından çözülür. Kişisel erişim ve havuzlar platformlar.json'dadır.",
   "pareto_kapsami": "Varyant 'pareto' alanı aynı sağlayıcı ana havuzunda Z/$ referansıdır (kümeler: anthropic-ana, openai-ana, google-hizli, google-argon). Yasak ya da erişimi kısıtlı olabilen hatlar (fable, astra, carbon, mythos) kümeye katılmadı. Açık ağırlıklı modeller bedava platformda token kotasıyla çalıştığı için $ Pareto'su uygulanmadı. Seçici çalışma anında aday kümesinde ve alt alan puanıyla yeniden hesaplar.",
   "roller": {
@@ -9,14 +9,14 @@
       "saglayici": "anthropic",
       "hat": "opus",
       "boyut": "L",
-      "aktif": "claude-opus-5-5",
+      "aktif": "claude-opus-5-6",
       "brif_duzeyi": "B1"
     },
     "sonnet": {
       "saglayici": "anthropic",
       "hat": "sonnet",
       "boyut": "M",
-      "aktif": "claude-sonnet-5-5",
+      "aktif": "claude-sonnet-5-6",
       "brif_duzeyi": "B2"
     },
     "haiku": {
@@ -75,11 +75,11 @@
       "aktif": "gemini-4-neon",
       "brif_duzeyi": "Gemini-B2"
     },
-    "hydrogen": {
+    "helium": {
       "saglayici": "google",
-      "hat": "hydrogen",
+      "hat": "helium",
       "boyut": "S/M",
-      "aktif": "gemini-4-hydrogen",
+      "aktif": "gemini-helium",
       "brif_duzeyi": "Gemini-B2"
     },
     "argon": {
@@ -99,7 +99,7 @@
       "hat": "flash",
       "boyut": "S",
       "aktif": "gemini-3.8-flash",
-      "not": "yedek; işlevsel halefi hydrogen"
+      "not": "yedek; işlevsel halefi helium"
     },
     "deepseek_flash": {
       "saglayici": "deepseek",
@@ -126,7 +126,7 @@
       "hat": "opus",
       "rol": "opus",
       "nesil": "5.5",
-      "durum": "aktif",
+      "durum": "eski_nesil",
       "soy": null,
       "cikis": null,
       "kapanis": null,
@@ -155,137 +155,136 @@
       ],
       "varyantlar": {
         "low": {
-          "z": 35,
+          "z": 31.8,
           "z_kaynak": "aa",
-          "gorev_usd": 0.98,
+          "gorev_usd": 1.164,
           "dk": 3.1,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 31.3,
             "fc2": 15.8,
-            "briefcase": 1278,
-            "omni": 39,
-            "gdp_pdf": 25.6,
+            "briefcase": 1275.8,
+            "gdp_pdf": 32.8,
             "critpt": 36.0,
-            "tbs": 24.3
+            "tbs": 24.3,
+            "automationbench": 46.9,
+            "hle_diamond": 41.7,
+            "omni": 39.0
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: claude-haiku-5-5@xhigh"
         },
         "medium": {
-          "z": 48,
+          "z": 44.7,
           "z_kaynak": "aa",
-          "gorev_usd": 2.45,
+          "gorev_usd": 2.912,
           "dk": 6.9,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 52.5,
+            "tb4": 53.0,
             "fc2": 33.1,
-            "briefcase": 1617,
-            "omni": 40,
-            "gdp_pdf": 25.6,
+            "briefcase": 1611.5,
+            "gdp_pdf": 39.8,
             "critpt": 54.0,
-            "tbs": 43.3
+            "tbs": 43.3,
+            "automationbench": 52.9,
+            "hle_diamond": 51.4,
+            "omni": 39.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 52,
+          "z": 47.6,
           "z_kaynak": "aa",
-          "gorev_usd": 3.46,
+          "gorev_usd": 4.167,
           "dk": 9.4,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 56.6,
+            "tb4": 56.1,
             "fc2": 35.9,
-            "briefcase": 1682,
-            "omni": 42,
-            "gdp_pdf": 28.8,
+            "briefcase": 1674.9,
+            "gdp_pdf": 38.0,
             "critpt": 59.5,
-            "tbs": 49.0
+            "tbs": 49.0,
+            "automationbench": 54.7,
+            "hle_diamond": 55.6,
+            "omni": 42.4
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 57,
+          "z": 53.6,
           "z_kaynak": "aa",
-          "gorev_usd": 6.05,
+          "gorev_usd": 7.398,
           "dk": 15.8,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 59.6,
-            "fc2": 43.8,
-            "briefcase": 1761,
-            "omni": 43,
-            "gdp_pdf": 26.6,
+            "fc2": 44.2,
+            "briefcase": 1753,
+            "gdp_pdf": 41.8,
             "critpt": 67.5,
-            "tbs": 61.9
+            "tbs": 61.9,
+            "automationbench": 60.4,
+            "hle_diamond": 64.0,
+            "omni": 43.1
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "max": {
-          "z": 59,
+          "z": 55.1,
           "z_kaynak": "aa",
-          "gorev_usd": 10.04,
+          "gorev_usd": 12.222,
           "dk": 25.4,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 59.6,
-            "fc2": 46.4,
-            "briefcase": 1801,
-            "omni": 48,
-            "gdp_pdf": 26.2,
+            "tb4": 59.1,
+            "fc2": 46.9,
+            "briefcase": 1788.6,
+            "gdp_pdf": 39.4,
             "critpt": 68.0,
-            "tbs": 59.0
+            "tbs": 59.0,
+            "automationbench": 64.7,
+            "hle_diamond": 67.9,
+            "healthbench_pro": 59.9,
+            "omni": 48.1
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
       "alanlar": {
-        "zor_ajan": {
-          "puan": 58.2,
-          "olcut": "aa:coding_agent",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/agents/coding-agents",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "not": "harness: Claude Code"
-        },
         "gunluk": {
-          "puan": 90.3,
+          "puan": 78.49,
           "olcut": "vals:vibe-code",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/vibe-code",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "terminal": {
-          "puan": 65.2,
+          "puan": 62.12,
           "olcut": "vals:terminal-bench",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/terminal-bench-4",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "sre": {
           "puan": 33.6,
@@ -328,42 +327,30 @@
           "guven": "B"
         },
         "ekran_hata": {
-          "puan": 70.2,
+          "puan": 70.21,
           "olcut": "vals:swebench-multimodal",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ekran_kod": {
-          "puan": 70.2,
+          "puan": 70.21,
           "olcut": "vals:swebench-multimodal",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "algoritma": {
-          "puan": 95.1,
+          "puan": 95.06,
           "olcut": "vals:ioi",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/ioi",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
-        },
-        "otomasyon": {
-          "puan": 69.5,
-          "olcut": "aa:automationbench",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations",
-          "okuma": "2026-11-15",
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
           "guven": "B"
         },
         "web": {
@@ -378,32 +365,12 @@
           "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
         },
         "sentez": {
-          "puan": 58.7,
+          "puan": 59.6,
           "olcut": "vals:science_index",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/science_index",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "gorev_usd": 8.71,
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
-        },
-        "akil_yurutme": {
-          "puan": 67.9,
-          "olcut": "aa:hle-diamond",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations/hle-diamond",
-          "okuma": "2026-11-15",
-          "guven": "B"
-        },
-        "klinik": {
-          "puan": 36.2,
-          "olcut": "aa:omniscience-saglik",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations/omniscience",
-          "okuma": "2026-11-15",
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
           "guven": "B"
         },
         "uzun_belge": {
@@ -416,25 +383,22 @@
           "guven": "B"
         },
         "finans_hukuk": {
-          "puan": 44.5,
+          "puan": 44.54,
           "olcut": "vals:tax_agent_bench",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/tax_agent_bench",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "not": "Legal Index 72.4",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "tablo": {
-          "puan": 75.8,
+          "puan": 75.84,
           "olcut": "vals:emb",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/emb-v1-1",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ocr_sayma": {
           "puan": 82.0,
@@ -510,6 +474,13 @@
           "tarih": "2026-11-15",
           "olay": "eklendi",
           "onay": "kullanici"
+        },
+        {
+          "tarih": "2026-12-21",
+          "olay": "durum",
+          "not": "yedek (halef ölçülene kadar)",
+          "halef": "claude-opus-5-6",
+          "onay": "otomatik"
         }
       ],
       "fiyat": {
@@ -518,14 +489,15 @@
         "cikti": 20,
         "birim": "USD/1M",
         "kaynak": "[R] liste fiyatı, okuma 2026-11-15 (araştırma §1c)"
-      }
+      },
+      "halef": "claude-opus-5-6"
     },
     "claude-sonnet-5-5": {
       "saglayici": "anthropic",
       "hat": "sonnet",
       "rol": "sonnet",
       "nesil": "5.5",
-      "durum": "aktif",
+      "durum": "eski_nesil",
       "soy": null,
       "cikis": null,
       "kapanis": null,
@@ -554,140 +526,139 @@
       ],
       "varyantlar": {
         "low": {
-          "z": 26,
+          "z": 23.1,
           "z_kaynak": "aa",
-          "gorev_usd": 0.51,
+          "gorev_usd": 0.628,
           "dk": 2.6,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 20.7,
+            "tb4": 20.2,
             "fc2": 7.1,
-            "briefcase": 1268,
-            "omni": 20,
-            "gdp_pdf": 16.0,
+            "briefcase": 1268.0,
+            "gdp_pdf": 25.2,
             "critpt": 26.0,
-            "tbs": 10.5
+            "tbs": 10.5,
+            "automationbench": 39.6,
+            "hle_diamond": 20.6,
+            "omni": 20.3
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: claude-haiku-5-5@high"
         },
         "medium": {
-          "z": 31,
+          "z": 27.9,
           "z_kaynak": "aa",
-          "gorev_usd": 0.78,
+          "gorev_usd": 0.941,
           "dk": 4.1,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 29.8,
+            "tb4": 30.3,
             "fc2": 11.0,
-            "briefcase": 1437,
-            "omni": 19,
-            "gdp_pdf": 20.2,
+            "briefcase": 1433.2,
+            "gdp_pdf": 27.6,
             "critpt": 33.5,
-            "tbs": 16.2
+            "tbs": 16.2,
+            "automationbench": 45.0,
+            "hle_diamond": 23.8,
+            "omni": 18.6
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: claude-haiku-5-5@xhigh"
         },
         "high": {
-          "z": 42,
+          "z": 37.7,
           "z_kaynak": "aa",
-          "gorev_usd": 1.64,
+          "gorev_usd": 1.98,
           "dk": 6.9,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 43.9,
-            "fc2": 25.7,
-            "briefcase": 1634,
-            "omni": 19,
-            "gdp_pdf": 25.2,
+            "fc2": 25.5,
+            "briefcase": 1628.1,
+            "gdp_pdf": 34.8,
             "critpt": 51.5,
-            "tbs": 34.3
+            "tbs": 34.3,
+            "automationbench": 49.6,
+            "hle_diamond": 33.8,
+            "omni": 18.7
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 50,
+          "z": 46.4,
           "z_kaynak": "aa",
-          "gorev_usd": 4.09,
+          "gorev_usd": 4.964,
           "dk": 14.5,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 57.1,
+            "tb4": 56.6,
             "fc2": 35.6,
-            "briefcase": 1740,
-            "omni": 21,
-            "gdp_pdf": 24.6,
+            "briefcase": 1729.8,
+            "gdp_pdf": 41.6,
             "critpt": 57.5,
-            "tbs": 52.4
+            "tbs": 52.4,
+            "automationbench": 57.2,
+            "hle_diamond": 44.1,
+            "omni": 20.6
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: claude-opus-5-5@high"
         },
         "max": {
-          "z": 55,
+          "z": 52.0,
           "z_kaynak": "aa",
-          "gorev_usd": 10.02,
+          "gorev_usd": 12.248,
           "dk": 33.3,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 63.6,
-            "fc2": 41.7,
-            "briefcase": 1816,
-            "omni": 30,
-            "gdp_pdf": 25.8,
+            "tb4": 65.2,
+            "fc2": 41.9,
+            "briefcase": 1804.3,
+            "gdp_pdf": 44.0,
             "critpt": 59.0,
-            "tbs": 53.3
+            "tbs": 53.3,
+            "automationbench": 69.3,
+            "hle_diamond": 53.3,
+            "healthbench_pro": 63.0,
+            "omni": 30.5
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: claude-opus-5-5@xhigh"
         }
       },
       "alanlar": {
-        "zor_ajan": {
-          "puan": 56.3,
-          "olcut": "aa:coding_agent",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/agents/coding-agents",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "not": "harness: Claude Code; Opus ile fark 1.9 (eşit)"
-        },
         "gunluk": {
-          "puan": 92.4,
+          "puan": 80.88,
           "olcut": "vals:vibe-code",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/vibe-code",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "terminal": {
-          "puan": 64.1,
+          "puan": 63.64,
           "olcut": "vals:terminal-bench",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/terminal-bench-4",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "goc": {
           "puan": 86.9,
@@ -718,64 +689,40 @@
           "guven": "B"
         },
         "ekran_hata": {
-          "puan": 58.3,
+          "puan": 58.33,
           "olcut": "vals:swebench-multimodal",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ekran_kod": {
-          "puan": 58.3,
+          "puan": 58.33,
           "olcut": "vals:swebench-multimodal",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "algoritma": {
-          "puan": 83.1,
+          "puan": 83.06,
           "olcut": "vals:ioi",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/ioi",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
-        },
-        "otomasyon": {
-          "puan": 71.8,
-          "olcut": "aa:automationbench",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations",
-          "okuma": "2026-11-15",
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
           "guven": "B"
         },
         "sentez": {
-          "puan": 59.1,
+          "puan": 60.07,
           "olcut": "vals:science_index",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/science_index",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "gorev_usd": 8.5,
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
-        },
-        "klinik": {
-          "puan": 8.9,
-          "olcut": "aa:omniscience-saglik",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations/omniscience",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "not": "HealthBench 62.1 (sohbet kalitesi)"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "uzun_belge": {
           "puan": 41.7,
@@ -787,24 +734,22 @@
           "guven": "B"
         },
         "finans_hukuk": {
-          "puan": 42.0,
+          "puan": 41.96,
           "olcut": "vals:tax_agent_bench",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/tax_agent_bench",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "tablo": {
           "puan": 75.9,
           "olcut": "vals:emb",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/emb-v1-1",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ocr_sayma": {
           "puan": 77.6,
@@ -870,6 +815,13 @@
           "tarih": "2026-11-15",
           "olay": "eklendi",
           "onay": "kullanici"
+        },
+        {
+          "tarih": "2026-12-21",
+          "olay": "durum",
+          "not": "yedek (halef ölçülene kadar)",
+          "halef": "claude-sonnet-5-6",
+          "onay": "otomatik"
         }
       ],
       "fiyat": {
@@ -878,7 +830,8 @@
         "cikti": 10,
         "birim": "USD/1M",
         "kaynak": "[R] liste fiyatı, okuma 2026-11-15 (araştırma §1c)"
-      }
+      },
+      "halef": "claude-sonnet-5-6"
     },
     "claude-haiku-5-5": {
       "saglayici": "anthropic",
@@ -911,116 +864,126 @@
       "modlar": [],
       "varyantlar": {
         "low": {
-          "z": 19,
+          "z": 17.2,
           "z_kaynak": "aa",
-          "gorev_usd": 0.044,
+          "gorev_usd": 0.184,
           "dk": 2.3,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 12.6,
             "fc2": 8.0,
-            "briefcase": 1113,
-            "omni": 2,
-            "gdp_pdf": 11.2,
+            "briefcase": 1109.4,
+            "gdp_pdf": 18.0,
             "critpt": 21.5,
-            "tbs": 1.9
+            "tbs": 1.9,
+            "automationbench": 26.0,
+            "hle_diamond": 14.1,
+            "omni": 2.2
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 25,
+          "z": 22.1,
           "z_kaynak": "aa",
-          "gorev_usd": 0.092,
+          "gorev_usd": 0.463,
           "dk": 4.1,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 15.2,
             "fc2": 16.1,
-            "briefcase": 1366,
-            "omni": 4,
-            "gdp_pdf": 15.2,
+            "briefcase": 1361.1,
+            "gdp_pdf": 22.8,
             "critpt": 30.5,
-            "tbs": 7.1
+            "tbs": 7.1,
+            "automationbench": 28.2,
+            "hle_diamond": 16.8,
+            "omni": 4.2
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 30,
+          "z": 26.3,
           "z_kaynak": "aa",
-          "gorev_usd": 0.16,
+          "gorev_usd": 0.836,
           "dk": 6.6,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 21.7,
+            "tb4": 22.7,
             "fc2": 23.2,
-            "briefcase": 1441,
-            "omni": 5,
-            "gdp_pdf": 17.2,
+            "briefcase": 1434.2,
+            "gdp_pdf": 29.6,
             "critpt": 45.0,
-            "tbs": 10.0
+            "tbs": 10.0,
+            "automationbench": 33.7,
+            "hle_diamond": 23.7,
+            "omni": 5.3
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 35,
+          "z": 31.2,
           "z_kaynak": "aa",
-          "gorev_usd": 0.25,
+          "gorev_usd": 1.329,
           "dk": 9.9,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 29.3,
+            "tb4": 28.8,
             "fc2": 29.9,
-            "briefcase": 1523,
-            "omni": 8,
-            "gdp_pdf": 18.2,
+            "briefcase": 1516.1,
+            "gdp_pdf": 33.6,
             "critpt": 47.5,
-            "tbs": 18.1
+            "tbs": 18.1,
+            "automationbench": 42.0,
+            "hle_diamond": 28.8,
+            "omni": 7.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "max": {
-          "z": 36,
+          "z": 34.1,
           "z_kaynak": "aa",
-          "gorev_usd": 0.41,
+          "gorev_usd": 2.281,
           "dk": 14.8,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 32.8,
+            "tb4": 33.3,
             "fc2": 34.9,
-            "briefcase": 1573,
-            "omni": 12,
-            "gdp_pdf": 20.8,
+            "briefcase": 1567.3,
+            "gdp_pdf": 35.8,
             "critpt": 43.5,
-            "tbs": 20.0
+            "tbs": 20.0,
+            "automationbench": 45.9,
+            "hle_diamond": 29.6,
+            "healthbench_pro": 58.4,
+            "omni": 12.3
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
       "alanlar": {
         "gunluk": {
-          "puan": 90.4,
+          "puan": 76.59,
           "olcut": "vals:vibe-code",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/vibe-code",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ui": {
           "puan": 1593,
@@ -1033,24 +996,22 @@
           "not": "UI işi verme"
         },
         "ekran_hata": {
-          "puan": 44.0,
+          "puan": 43.96,
           "olcut": "vals:swebench-multimodal",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ekran_kod": {
-          "puan": 44.0,
+          "puan": 43.96,
           "olcut": "vals:swebench-multimodal",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5"
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "uzun_belge": {
           "puan": 35.0,
@@ -1087,6 +1048,51 @@
           "kaynak": "https://labs.scale.com/leaderboard/multichallenge",
           "okuma": "2026-11-15",
           "guven": "B"
+        },
+        "terminal": {
+          "puan": 35.86,
+          "olcut": "vals:terminal-bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "algoritma": {
+          "puan": 47.28,
+          "olcut": "vals:ioi",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sentez": {
+          "puan": 38.98,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "finans_hukuk": {
+          "puan": 31.92,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 65.48,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-haiku-5-5",
+          "okuma": "2026-12-21",
+          "guven": "B"
         }
       },
       "nitelik": {
@@ -1118,7 +1124,12 @@
         "onbellek": 0.01,
         "cikti": 0.5,
         "birim": "USD/1M",
-        "kaynak": "[R] liste fiyatı, okuma 2026-11-15 (araştırma §1c)"
+        "kaynak": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "katman": {
+          "istem_ustu": 100000,
+          "carpan": 5
+        },
+        "okuma": "2026-12-21"
       }
     },
     "claude-fable-5-2": {
@@ -1153,104 +1164,119 @@
       "modlar": [],
       "varyantlar": {
         "low": {
-          "z": 54,
+          "z": 50.6,
           "z_kaynak": "aa",
-          "gorev_usd": 3.1,
+          "gorev_usd": 3.74,
           "dk": 5.6,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 54.5,
             "fc2": 38.4,
-            "briefcase": 1563,
-            "omni": 63,
-            "gdp_pdf": 26.8,
+            "briefcase": 1559.1,
+            "gdp_pdf": 39.8,
             "critpt": 60.0,
-            "tbs": 53.8
+            "tbs": 53.8,
+            "automationbench": 64.3,
+            "hle_diamond": 60.8,
+            "healthbench_pro": 66.9,
+            "omni": 62.9
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 56,
+          "z": 53.5,
           "z_kaynak": "aa",
-          "gorev_usd": 3.8,
+          "gorev_usd": 4.612,
           "dk": 7.4,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 55.1,
+            "tb4": 54.5,
             "fc2": 41.3,
-            "briefcase": 1622,
-            "omni": 64,
-            "gdp_pdf": 23.8,
+            "briefcase": 1617.4,
+            "gdp_pdf": 40.4,
             "critpt": 61.5,
-            "tbs": 60.5
+            "tbs": 60.5,
+            "automationbench": 63.4,
+            "hle_diamond": 66.3,
+            "healthbench_pro": 67.0,
+            "omni": 63.5
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 62,
+          "z": 58.1,
           "z_kaynak": "aa",
-          "gorev_usd": 9.08,
+          "gorev_usd": 11.003,
           "dk": 15.5,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 59.6,
+            "tb4": 60.1,
             "fc2": 49.1,
-            "briefcase": 1677,
-            "omni": 64,
-            "gdp_pdf": 21.8,
+            "briefcase": 1672.3,
+            "gdp_pdf": 41.6,
             "critpt": 73.0,
-            "tbs": 70.0
+            "tbs": 70.0,
+            "automationbench": 68.6,
+            "hle_diamond": 73.8,
+            "healthbench_pro": 67.6,
+            "omni": 64.0
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 62,
+          "z": 59.0,
           "z_kaynak": "aa",
-          "gorev_usd": 14.83,
+          "gorev_usd": 18.26,
           "dk": 27.3,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 61.6,
             "fc2": 47.6,
-            "briefcase": 1737,
-            "omni": 65,
-            "gdp_pdf": 21.4,
+            "briefcase": 1730.7,
+            "gdp_pdf": 42.8,
             "critpt": 73.5,
-            "tbs": 67.6
+            "tbs": 67.6,
+            "automationbench": 71.1,
+            "hle_diamond": 75.8,
+            "healthbench_pro": 68.1,
+            "omni": 64.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "max": {
-          "z": 65,
+          "z": 61.6,
           "z_kaynak": "aa",
-          "gorev_usd": 26.54,
+          "gorev_usd": 32.63,
           "dk": 44.5,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 59.6,
+            "tb4": 61.6,
             "fc2": 48.8,
-            "briefcase": 1785,
-            "omni": 67,
-            "gdp_pdf": 24.2,
+            "briefcase": 1776.2,
+            "gdp_pdf": 43.6,
             "critpt": 76.5,
-            "tbs": 73.3
+            "tbs": 73.3,
+            "automationbench": 81.3,
+            "hle_diamond": 80.2,
+            "healthbench_pro": 67.7,
+            "omni": 66.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-haiku-5-5"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
       "alanlar": {
@@ -1373,52 +1399,163 @@
       ],
       "varyantlar": {
         "low": {
-          "z": 41,
+          "z": 35.9,
           "z_kaynak": "aa",
-          "gorev_usd": 0.18,
+          "gorev_usd": 0.22,
           "dk": 1.7,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 37.9,
+            "fc2": 31.4,
+            "briefcase": 1229.9,
+            "gdp_pdf": 40.0,
+            "critpt": 58.0,
+            "tbs": 37.1,
+            "automationbench": 52.8,
+            "hle_diamond": 34.5,
+            "healthbench_pro": 62.3,
+            "omni": 24.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 52,
+          "z": 47.9,
           "z_kaynak": "aa",
-          "gorev_usd": 0.41,
+          "gorev_usd": 0.474,
           "dk": 3.7,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 53.5,
+            "fc2": 41.4,
+            "briefcase": 1492.1,
+            "gdp_pdf": 41.2,
+            "critpt": 64.0,
+            "tbs": 60.5,
+            "automationbench": 64.7,
+            "hle_diamond": 50.7,
+            "healthbench_pro": 63.0,
+            "omni": 34.2
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 55,
+          "z": 51.1,
           "z_kaynak": "aa",
-          "gorev_usd": 0.56,
+          "gorev_usd": 0.648,
           "dk": 5.6,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 58.1,
+            "fc2": 40.2,
+            "briefcase": 1536.1,
+            "gdp_pdf": 42.8,
+            "critpt": 61.5,
+            "tbs": 67.6,
+            "automationbench": 67.4,
+            "hle_diamond": 58.3,
+            "healthbench_pro": 64.2,
+            "omni": 38.3
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 56,
+          "z": 51.8,
           "z_kaynak": "aa",
-          "gorev_usd": 0.65,
+          "gorev_usd": 0.733,
           "dk": 6.5,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 55.1,
+            "fc2": 42.8,
+            "briefcase": 1570.6,
+            "gdp_pdf": 45.2,
+            "critpt": 62.5,
+            "tbs": 66.7,
+            "automationbench": 68.6,
+            "hle_diamond": 61.8,
+            "healthbench_pro": 64.4,
+            "omni": 38.6
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "max": {
-          "z": 57,
+          "z": 53.8,
           "z_kaynak": "aa",
-          "gorev_usd": 1.01,
+          "gorev_usd": 1.142,
           "dk": 10.5,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-sol",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 60.1,
+            "fc2": 44.4,
+            "briefcase": 1606.8,
+            "gdp_pdf": 44.8,
+            "critpt": 62.5,
+            "tbs": 67.6,
+            "automationbench": 68.9,
+            "hle_diamond": 64.0,
+            "healthbench_pro": 65.4,
+            "omni": 40.4
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
-      "alanlar": {},
+      "alanlar": {
+        "terminal": {
+          "puan": 58.08,
+          "olcut": "vals:terminal-bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.2-sol",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "gunluk": {
+          "puan": 79.48,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.2-sol",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sentez": {
+          "puan": 60.62,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.2-sol",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "finans_hukuk": {
+          "puan": 24.84,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.2-sol",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 74.29,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.2-sol",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        }
+      },
       "kanit": [
         {
           "alan": "kimlik",
@@ -1488,49 +1625,54 @@
       ],
       "varyantlar": {
         "low": {
-          "z": 46,
+          "z": 42.4,
           "z_kaynak": "aa",
           "gorev_usd": 0.66,
           "dk": 2.2,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
-          "okuma": "2026-12-01"
+          "okuma": "2026-12-01",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "medium": {
-          "z": 57,
+          "z": 53.1,
           "z_kaynak": "aa",
           "gorev_usd": 1.62,
           "dk": 5.5,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
-          "okuma": "2026-12-01"
+          "okuma": "2026-12-01",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "high": {
-          "z": 60,
+          "z": 56.0,
           "z_kaynak": "aa",
           "gorev_usd": 2.07,
           "dk": 7.5,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
-          "okuma": "2026-12-01"
+          "okuma": "2026-12-01",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "xhigh": {
-          "z": 62,
+          "z": 57.9,
           "z_kaynak": "aa",
           "gorev_usd": 2.52,
           "dk": 9.5,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
-          "okuma": "2026-12-01"
+          "okuma": "2026-12-01",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "max": {
-          "z": 62,
+          "z": 57.9,
           "z_kaynak": "aa",
           "gorev_usd": 4,
           "dk": 17,
           "pareto": "baskin",
           "kaynak": "https://artificialanalysis.ai/models/gpt-6-2-astra",
-          "okuma": "2026-12-01"
+          "okuma": "2026-12-01",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         }
       },
       "alanlar": {},
@@ -1601,43 +1743,141 @@
       ],
       "varyantlar": {
         "low": {
-          "z": 44,
+          "z": 38.8,
           "z_kaynak": "aa",
-          "gorev_usd": 0.88,
+          "gorev_usd": 1.016,
           "dk": 3.8,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 32.8,
+            "fc2": 26.9,
+            "briefcase": 1291.7,
+            "gdp_pdf": 43.6,
+            "critpt": 62.0,
+            "tbs": 27.1,
+            "automationbench": 70.4,
+            "hle_diamond": 54.2,
+            "healthbench_pro": 60.9,
+            "omni": 48.5
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 55,
+          "z": 50.5,
           "z_kaynak": "aa",
-          "gorev_usd": 1.9,
+          "gorev_usd": 2.179,
           "dk": 8.4,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 55.1,
+            "fc2": 36.9,
+            "briefcase": 1517.3,
+            "gdp_pdf": 43.2,
+            "critpt": 61.5,
+            "tbs": 54.8,
+            "automationbench": 78.4,
+            "hle_diamond": 63.6,
+            "healthbench_pro": 63.2,
+            "omni": 51.1
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 60,
+          "z": 56.8,
           "z_kaynak": "aa",
-          "gorev_usd": 3.74,
+          "gorev_usd": 4.389,
           "dk": 15.5,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 63.6,
+            "fc2": 43.3,
+            "briefcase": 1626.8,
+            "gdp_pdf": 42.0,
+            "critpt": 59.0,
+            "tbs": 65.7,
+            "automationbench": 87.3,
+            "hle_diamond": 68.4,
+            "healthbench_pro": 63.0,
+            "omni": 53.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 62,
+          "z": 59.1,
           "z_kaynak": "aa",
-          "gorev_usd": 6.44,
+          "gorev_usd": 7.521,
           "dk": 22.9,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/gemini-4-neon",
-          "okuma": "2026-12-01"
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 65.2,
+            "fc2": 44.4,
+            "briefcase": 1692.4,
+            "gdp_pdf": 41.0,
+            "critpt": 60.5,
+            "tbs": 70.0,
+            "automationbench": 89.3,
+            "hle_diamond": 71.3,
+            "healthbench_pro": 64.1,
+            "omni": 54.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
-      "alanlar": {},
+      "alanlar": {
+        "terminal": {
+          "puan": 63.64,
+          "olcut": "vals:terminal-bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-neon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "gunluk": {
+          "puan": 80.23,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-neon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sentez": {
+          "puan": 64.54,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-neon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "finans_hukuk": {
+          "puan": 54.89,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-neon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 76.46,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-neon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        }
+      },
       "kanit": [
         {
           "alan": "kimlik",
@@ -1696,7 +1936,7 @@
       ],
       "varyantlar": {
         "low": {
-          "z": 35,
+          "z": 31.7,
           "z_kaynak": "aa",
           "gorev_usd": 0.16,
           "dk": 2.0,
@@ -1709,14 +1949,14 @@
             "fc2": 20.2,
             "briefcase": 1115,
             "omni": 38,
-            "gdp_pdf": 27.0,
             "critpt": 62.5,
             "tbs": 11.0
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "medium": {
-          "z": 46,
+          "z": 42.4,
           "z_kaynak": "aa",
           "gorev_usd": 0.36,
           "dk": 4.5,
@@ -1729,14 +1969,14 @@
             "fc2": 33.4,
             "briefcase": 1361,
             "omni": 40,
-            "gdp_pdf": 30.0,
             "critpt": 67.0,
             "tbs": 37.1
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "high": {
-          "z": 50,
+          "z": 46.3,
           "z_kaynak": "aa",
           "gorev_usd": 0.59,
           "dk": 7.8,
@@ -1749,14 +1989,14 @@
             "fc2": 36.7,
             "briefcase": 1469,
             "omni": 41,
-            "gdp_pdf": 32.0,
             "critpt": 68.5,
             "tbs": 46.2
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "xhigh": {
-          "z": 52,
+          "z": 48.2,
           "z_kaynak": "aa",
           "gorev_usd": 0.76,
           "dk": 10.0,
@@ -1769,14 +2009,14 @@
             "fc2": 38.5,
             "briefcase": 1504,
             "omni": 42,
-            "gdp_pdf": 31.8,
             "critpt": 69.5,
             "tbs": 50.5
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "max": {
-          "z": 55,
+          "z": 51.1,
           "z_kaynak": "aa",
           "gorev_usd": 1.27,
           "dk": 22.9,
@@ -1789,11 +2029,11 @@
             "fc2": 40.6,
             "briefcase": 1555,
             "omni": 42,
-            "gdp_pdf": 31.0,
             "critpt": 69.5,
             "tbs": 58.1
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-1-sol",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         }
       },
       "alanlar": {
@@ -2066,141 +2306,143 @@
       ],
       "varyantlar": {
         "none": {
-          "z": 31,
+          "z": 28.2,
           "z_kaynak": "aa",
-          "gorev_usd": 0.23,
+          "gorev_usd": 0.269,
           "dk": 2.4,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 26.8,
+            "tb4": 26.3,
             "fc2": 33.4,
-            "briefcase": 1226,
-            "omni": -5,
-            "gdp_pdf": 23.2,
+            "briefcase": 1222.9,
+            "gdp_pdf": 37.8,
             "critpt": 33.5,
-            "tbs": 24.3
+            "tbs": 24.3,
+            "automationbench": 51.0,
+            "hle_diamond": 14.5,
+            "omni": -5.0
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "not": "düşünmesiz",
           "pareto_not": "baskın: gpt-6.1-sol@low"
         },
         "low": {
-          "z": 29,
+          "z": 25.0,
           "z_kaynak": "aa",
-          "gorev_usd": 0.071,
+          "gorev_usd": 0.078,
           "dk": 1.2,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 15.2,
             "fc2": 24.5,
-            "briefcase": 1032,
-            "omni": 23,
-            "gdp_pdf": 25.6,
+            "briefcase": 1031.6,
+            "gdp_pdf": 37.0,
             "critpt": 50.5,
-            "tbs": 7.6
+            "tbs": 7.6,
+            "automationbench": 52.9,
+            "hle_diamond": 24.9,
+            "omni": 22.9
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 38,
+          "z": 33.7,
           "z_kaynak": "aa",
-          "gorev_usd": 0.17,
+          "gorev_usd": 0.204,
           "dk": 2.8,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 32.3,
+            "tb4": 31.8,
             "fc2": 34.5,
-            "briefcase": 1191,
-            "omni": 27,
-            "gdp_pdf": 28.4,
+            "briefcase": 1193.2,
+            "gdp_pdf": 41.8,
             "critpt": 56.5,
-            "tbs": 24.8
+            "tbs": 24.8,
+            "automationbench": 56.8,
+            "hle_diamond": 31.3,
+            "omni": 26.6
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 42,
+          "z": 37.9,
           "z_kaynak": "aa",
-          "gorev_usd": 0.26,
+          "gorev_usd": 0.312,
           "dk": 4.3,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 41.9,
+            "tb4": 42.9,
             "fc2": 37.5,
-            "briefcase": 1265,
-            "omni": 28,
-            "gdp_pdf": 28.0,
+            "briefcase": 1264.3,
+            "gdp_pdf": 42.0,
             "critpt": 61.5,
-            "tbs": 33.3
+            "tbs": 33.3,
+            "automationbench": 60.3,
+            "hle_diamond": 35.4,
+            "omni": 27.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 45,
+          "z": 41.1,
           "z_kaynak": "aa",
-          "gorev_usd": 0.4,
+          "gorev_usd": 0.459,
           "dk": 6.4,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 46.5,
             "fc2": 36.9,
-            "briefcase": 1334,
-            "omni": 29,
-            "gdp_pdf": 26.6,
+            "briefcase": 1331.8,
+            "gdp_pdf": 41.0,
             "critpt": 60.5,
-            "tbs": 41.9
+            "tbs": 41.9,
+            "automationbench": 62.5,
+            "hle_diamond": 42.3,
+            "omni": 28.9
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: gpt-6.1-sol@medium"
         },
         "max": {
-          "z": 51,
+          "z": 47.0,
           "z_kaynak": "aa",
-          "gorev_usd": 0.96,
+          "gorev_usd": 1.082,
           "dk": 14.1,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 55.6,
-            "fc2": 42.3,
-            "briefcase": 1401,
-            "omni": 30,
-            "gdp_pdf": 28.6,
+            "tb4": 56.6,
+            "fc2": 42.1,
+            "briefcase": 1396.2,
+            "gdp_pdf": 42.6,
             "critpt": 68.0,
-            "tbs": 57.6
+            "tbs": 57.6,
+            "automationbench": 64.0,
+            "hle_diamond": 47.3,
+            "omni": 29.6
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: gpt-6.1-sol@xhigh"
         }
       },
       "alanlar": {
-        "zor_ajan": {
-          "puan": 48.6,
-          "olcut": "aa:coding_agent",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/agents/coding-agents",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "not": "harness: Codex"
-        },
         "ocr_sayma": {
           "puan": 85.8,
           "olcut": "roboflow:vision",
@@ -2221,14 +2463,13 @@
           "guven": "Ü"
         },
         "tablo": {
-          "puan": 73.3,
+          "puan": 73.33,
           "olcut": "vals:emb",
           "efor": "medium",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/emb-v1-1",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "gorev_usd": 0.56
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.1-terra",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "talimat_izleme": {
           "puan": 74.2,
@@ -2237,6 +2478,33 @@
           "ci": null,
           "kaynak": "https://labs.scale.com/leaderboard/multichallenge",
           "okuma": "2026-11-15",
+          "guven": "B"
+        },
+        "terminal": {
+          "puan": 51.01,
+          "olcut": "vals:terminal-bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.1-terra",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "gunluk": {
+          "puan": 75.52,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.1-terra",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "finans_hukuk": {
+          "puan": 17.08,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6.1-terra",
+          "okuma": "2026-12-21",
           "guven": "B"
         }
       },
@@ -2303,110 +2571,185 @@
       "modlar": [],
       "varyantlar": {
         "low": {
-          "z": 10,
+          "z": 8.9,
           "z_kaynak": "aa",
           "gorev_usd": 0.005,
           "dk": 0.6,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 0.0,
+            "tb4": 0,
             "fc2": 2.2,
-            "briefcase": 740,
-            "omni": -18,
-            "gdp_pdf": 9.0,
+            "briefcase": 744.2,
+            "gdp_pdf": 11.2,
             "critpt": 9.5,
-            "tbs": 1.0
+            "tbs": 1.0,
+            "automationbench": 14.0,
+            "hle_diamond": 10.2,
+            "omni": -18.1
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 18,
+          "z": 16.3,
           "z_kaynak": "aa",
-          "gorev_usd": 0.042,
+          "gorev_usd": 0.052,
           "dk": 3.6,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 2.5,
             "fc2": 12.8,
-            "briefcase": 1096,
-            "omni": -14,
-            "gdp_pdf": 13.8,
+            "briefcase": 1095.7,
+            "gdp_pdf": 26.6,
             "critpt": 27.5,
-            "tbs": 1.4
+            "tbs": 1.4,
+            "automationbench": 35.4,
+            "hle_diamond": 15.1,
+            "omni": -13.6
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 21,
+          "z": 18.8,
           "z_kaynak": "aa",
-          "gorev_usd": 0.073,
+          "gorev_usd": 0.106,
           "dk": 5.8,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 4.5,
+            "tb4": 5.1,
             "fc2": 18.6,
-            "briefcase": 1186,
-            "omni": -13,
-            "gdp_pdf": 18.2,
+            "briefcase": 1182.6,
+            "gdp_pdf": 29.8,
             "critpt": 31.0,
-            "tbs": 2.9
+            "tbs": 2.9,
+            "automationbench": 38.6,
+            "hle_diamond": 15.6,
+            "omni": -12.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: gpt-6.1-terra@low"
         },
         "xhigh": {
-          "z": 23,
+          "z": 20.6,
           "z_kaynak": "aa",
-          "gorev_usd": 0.1,
+          "gorev_usd": 0.16,
           "dk": 7.5,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 8.1,
             "fc2": 18.4,
-            "briefcase": 1235,
-            "omni": -13,
-            "gdp_pdf": 18.6,
+            "briefcase": 1232.8,
+            "gdp_pdf": 35.2,
             "critpt": 37.0,
-            "tbs": 5.2
+            "tbs": 5.2,
+            "automationbench": 41.6,
+            "hle_diamond": 18.9,
+            "omni": -13.0
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: gpt-6.1-terra@low"
         },
         "max": {
-          "z": 28,
+          "z": 24.4,
           "z_kaynak": "aa",
-          "gorev_usd": 0.15,
+          "gorev_usd": 0.27,
           "dk": 12.2,
           "tok_s": null,
           "pareto": "baskin",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 12.6,
             "fc2": 25.2,
-            "briefcase": 1337,
-            "omni": -8,
-            "gdp_pdf": 22.8,
+            "briefcase": 1334.9,
+            "gdp_pdf": 39.4,
             "critpt": 42.5,
-            "tbs": 8.6
+            "tbs": 8.6,
+            "automationbench": 45.9,
+            "hle_diamond": 22.2,
+            "healthbench_pro": 61.9,
+            "omni": -8.3
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "pareto_not": "baskın: gpt-6.1-terra@low"
         }
       },
-      "alanlar": {},
+      "alanlar": {
+        "gunluk": {
+          "puan": 65.31,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6-luna",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "algoritma": {
+          "puan": 55.56,
+          "olcut": "vals:ioi",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6-luna",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sentez": {
+          "puan": 28.38,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6-luna",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "finans_hukuk": {
+          "puan": 19.95,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6-luna",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 69.95,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6-luna",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ekran_hata": {
+          "puan": 37.5,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6-luna",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ekran_kod": {
+          "puan": 37.5,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/openai_gpt-6-luna",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        }
+      },
       "nitelik": {
         "yanlis_payi": 0.79,
         "izinsiz_eylem": null,
@@ -2472,7 +2815,7 @@
       ],
       "varyantlar": {
         "low": {
-          "z": 43,
+          "z": 39.5,
           "z_kaynak": "aa",
           "gorev_usd": 1.42,
           "dk": 3.5,
@@ -2485,14 +2828,14 @@
             "fc2": 26.2,
             "briefcase": 1256,
             "omni": 40,
-            "gdp_pdf": 30.4,
             "critpt": 63.0,
             "tbs": 37.1
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "medium": {
-          "z": 52,
+          "z": 48.2,
           "z_kaynak": "aa",
           "gorev_usd": 2.73,
           "dk": 7.3,
@@ -2505,14 +2848,14 @@
             "fc2": 36.6,
             "briefcase": 1462,
             "omni": 41,
-            "gdp_pdf": 30.4,
             "critpt": 72.0,
             "tbs": 53.3
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "high": {
-          "z": 55,
+          "z": 51.1,
           "z_kaynak": "aa",
           "gorev_usd": 3.24,
           "dk": 9.2,
@@ -2525,14 +2868,14 @@
             "fc2": 40.1,
             "briefcase": 1503,
             "omni": 45,
-            "gdp_pdf": 31.0,
             "critpt": 71.5,
             "tbs": 59.5
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "xhigh": {
-          "z": 55,
+          "z": 51.1,
           "z_kaynak": "aa",
           "gorev_usd": 3.66,
           "dk": 11.7,
@@ -2545,14 +2888,14 @@
             "fc2": 41.4,
             "briefcase": 1543,
             "omni": 44,
-            "gdp_pdf": 32.2,
             "critpt": 71.0,
             "tbs": 54.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "max": {
-          "z": 57,
+          "z": 53.1,
           "z_kaynak": "aa",
           "gorev_usd": 6.24,
           "dk": 21.8,
@@ -2565,11 +2908,11 @@
             "fc2": 42.4,
             "briefcase": 1569,
             "omni": 42,
-            "gdp_pdf": 31.0,
             "critpt": 70.5,
             "tbs": 63.3
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-astra",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         }
       },
       "alanlar": {
@@ -2656,9 +2999,9 @@
     "gemini-4-hydrogen": {
       "saglayici": "google",
       "hat": "hydrogen",
-      "rol": "hydrogen",
+      "rol": "helium",
       "nesil": "4",
-      "durum": "aktif",
+      "durum": "eski_nesil",
       "soy": {
         "tur": "soy_yakin",
         "yuva": "flash",
@@ -2694,84 +3037,96 @@
       "modlar": [],
       "varyantlar": {
         "low": {
-          "z": 27,
+          "z": 22.0,
           "z_kaynak": "aa",
-          "gorev_usd": 0.29,
+          "gorev_usd": 0.41,
           "dk": 1.4,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
             "tb4": 6.6,
             "fc2": 9.3,
-            "briefcase": 947,
-            "omni": 36,
-            "gdp_pdf": 28.2,
+            "briefcase": 947.2,
+            "gdp_pdf": 32.0,
             "critpt": 48.0,
-            "tbs": 2.4
+            "tbs": 2.4,
+            "automationbench": 52.6,
+            "hle_diamond": 32.2,
+            "healthbench_pro": 50.1,
+            "omni": 36.1
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 41,
+          "z": 36.0,
           "z_kaynak": "aa",
-          "gorev_usd": 0.8,
+          "gorev_usd": 0.903,
           "dk": 3.8,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 29.3,
+            "tb4": 28.3,
             "fc2": 31.5,
-            "briefcase": 1296,
-            "omni": 42,
-            "gdp_pdf": 32.8,
+            "briefcase": 1295.0,
+            "gdp_pdf": 41.8,
             "critpt": 61.0,
-            "tbs": 15.2
+            "tbs": 15.2,
+            "automationbench": 68.7,
+            "hle_diamond": 47.7,
+            "healthbench_pro": 56.5,
+            "omni": 41.9
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 51,
+          "z": 46.8,
           "z_kaynak": "aa",
-          "gorev_usd": 1.87,
+          "gorev_usd": 2.165,
           "dk": 8.4,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 54.0,
+            "tb4": 56.1,
             "fc2": 36.3,
-            "briefcase": 1497,
-            "omni": 44,
-            "gdp_pdf": 30.0,
+            "briefcase": 1495.9,
+            "gdp_pdf": 41.8,
             "critpt": 61.5,
-            "tbs": 41.4
+            "tbs": 41.4,
+            "automationbench": 78.6,
+            "hle_diamond": 54.9,
+            "healthbench_pro": 60.1,
+            "omni": 43.7
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "xhigh": {
-          "z": 54,
+          "z": 49.9,
           "z_kaynak": "aa",
-          "gorev_usd": 3.16,
+          "gorev_usd": 3.606,
           "dk": 14.8,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 53.5,
+            "tb4": 55.1,
             "fc2": 39.0,
-            "briefcase": 1568,
-            "omni": 46,
-            "gdp_pdf": 27.6,
+            "briefcase": 1562.8,
+            "gdp_pdf": 38.0,
             "critpt": 66.0,
-            "tbs": 49.5
+            "tbs": 49.5,
+            "automationbench": 85.4,
+            "hle_diamond": 58.8,
+            "healthbench_pro": 60.6,
+            "omni": 46.3
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gemini-4-hydrogen"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
       "alanlar": {
@@ -2795,33 +3150,6 @@
           "okuma": "2026-11-15",
           "guven": "B",
           "not": "ön sonuç (preliminary)"
-        },
-        "otomasyon": {
-          "puan": 76.1,
-          "olcut": "aa:automationbench",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations",
-          "okuma": "2026-11-15",
-          "guven": "B"
-        },
-        "akil_yurutme": {
-          "puan": 58.8,
-          "olcut": "aa:hle-diamond",
-          "efor": "xhigh",
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations/hle-diamond",
-          "okuma": "2026-11-15",
-          "guven": "B"
-        },
-        "klinik": {
-          "puan": 32.9,
-          "olcut": "aa:omniscience-saglik",
-          "efor": null,
-          "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations/omniscience",
-          "okuma": "2026-11-15",
-          "guven": "B"
         },
         "finans_hukuk": {
           "puan": 52.3,
@@ -2901,7 +3229,8 @@
           167,
           174
         ],
-        "token_verimi": "eşit Z'de Sonnet kadar token; ucuzluk fiyattan; xhigh'ta aşırı token"
+        "token_verimi": "eşit Z'de Sonnet kadar token; ucuzluk fiyattan; xhigh'ta aşırı token",
+        "kisit": "eski nesil (2026-12-20): yerini Helium aldı; seçilmez, kayıt silinmez; orkestra yönlendiricisinin uygulayıcısı Antigravity'de hâlâ Hydrogen olabilir"
       },
       "erisim_bayraklari": {
         "yazma_izinli_ajan": true,
@@ -2929,6 +3258,20 @@
           "tarih": "2026-11-15",
           "olay": "eklendi",
           "onay": "kullanici"
+        },
+        {
+          "tarih": "2026-12-20",
+          "olay": "durum",
+          "not": "yedek (halef ölçülene kadar)",
+          "halef": "gemini-helium",
+          "onay": "otomatik"
+        },
+        {
+          "tarih": "2026-12-20",
+          "olay": "durum",
+          "halef": "gemini-helium",
+          "onay": "kullanici",
+          "not": "eski nesil: Helium halefi aldı (seçilmez)"
         }
       ],
       "fiyat": {
@@ -2937,7 +3280,8 @@
         "cikti": 7.5,
         "birim": "USD/1M",
         "kaynak": "[R] liste fiyatı, okuma 2026-11-15 (araştırma §1c)"
-      }
+      },
+      "halef": "gemini-helium"
     },
     "gemini-4-argon": {
       "saglayici": "google",
@@ -2976,7 +3320,7 @@
       "modlar": [],
       "varyantlar": {
         "medium": {
-          "z": 48,
+          "z": 44.3,
           "z_kaynak": "aa",
           "gorev_usd": 4.31,
           "dk": 28.5,
@@ -2989,14 +3333,14 @@
             "fc2": 25.0,
             "briefcase": 1467,
             "omni": 41,
-            "gdp_pdf": 25.6,
             "critpt": 53.5,
             "tbs": 48.6
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "high": {
-          "z": 50,
+          "z": 46.3,
           "z_kaynak": "aa",
           "gorev_usd": 4.97,
           "dk": 30.9,
@@ -3009,11 +3353,11 @@
             "fc2": 25.7,
             "briefcase": 1485,
             "omni": 46,
-            "gdp_pdf": 21.8,
             "critpt": 52.5,
             "tbs": 52.9
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon"
+          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gemini-4-argon",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         }
       },
       "alanlar": {
@@ -3066,32 +3410,30 @@
           "guven": "B"
         },
         "ekran_hata": {
-          "puan": 56.0,
+          "puan": 56.04,
           "olcut": "vals:swebench-multimodal",
           "efor": "high",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/google_gemini-4-argon"
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-argon",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ekran_kod": {
-          "puan": 56.0,
+          "puan": 56.04,
           "olcut": "vals:swebench-multimodal",
           "efor": "high",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/swebench-multimodal",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/google_gemini-4-argon"
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-argon",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "algoritma": {
           "puan": 100.0,
           "olcut": "vals:ioi",
           "efor": "high",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/ioi",
-          "okuma": "2026-11-15",
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-argon",
+          "okuma": "2026-12-21",
           "guven": "B"
         },
         "otomasyon": {
@@ -3132,15 +3474,13 @@
           "guven": "B"
         },
         "finans_hukuk": {
-          "puan": 49.2,
+          "puan": 49.22,
           "olcut": "vals:tax_agent_bench",
           "efor": "high",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/tax_agent_bench",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "not": "Legal Index 76.8 (1.)",
-          "efor_kaynak": "https://www.vals.ai/models/google_gemini-4-argon"
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-argon",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "ocr_sayma": {
           "puan": 87.5,
@@ -3198,6 +3538,33 @@
           "okuma": "2026-11-19",
           "guven": "B",
           "efor_kaynak": "https://www.vals.ai/models/google_gemini-4-argon"
+        },
+        "gunluk": {
+          "puan": 75.36,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-argon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sentez": {
+          "puan": 56.79,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-argon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 74.83,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-argon",
+          "okuma": "2026-12-21",
+          "guven": "B"
         }
       },
       "nitelik": {
@@ -3289,64 +3656,70 @@
       "modlar": [],
       "varyantlar": {
         "low": {
-          "z": 54,
+          "z": 50.2,
           "z_kaynak": "aa",
-          "gorev_usd": 5.22,
+          "gorev_usd": 8.011,
           "dk": 28.1,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 62.6,
+            "tb4": 62.1,
             "fc2": 29.6,
-            "briefcase": 1567,
-            "omni": 39,
-            "gdp_pdf": 28.6,
+            "briefcase": 1567.1,
+            "gdp_pdf": 43.4,
             "critpt": 65.0,
-            "tbs": 61.9
+            "tbs": 61.9,
+            "automationbench": 75.6,
+            "hle_diamond": 61.9,
+            "omni": 39.2
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "medium": {
-          "z": 58,
+          "z": 53.4,
           "z_kaynak": "aa",
-          "gorev_usd": 4.68,
+          "gorev_usd": 7.526,
           "dk": 28.8,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 60.6,
+            "tb4": 61.6,
             "fc2": 39.5,
-            "briefcase": 1602,
-            "omni": 47,
-            "gdp_pdf": 29.6,
+            "briefcase": 1601.7,
+            "gdp_pdf": 38.0,
             "critpt": 69.0,
-            "tbs": 62.4
+            "tbs": 62.4,
+            "automationbench": 76.7,
+            "hle_diamond": 67.4,
+            "omni": 46.8
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "high": {
-          "z": 60,
+          "z": 55.1,
           "z_kaynak": "aa",
-          "gorev_usd": 5.48,
+          "gorev_usd": 8.8,
           "dk": 33.8,
           "tok_s": null,
           "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash",
-          "okuma": "2026-11-15",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
           "alt": {
-            "tb4": 65.2,
+            "tb4": 66.2,
             "fc2": 40.6,
-            "briefcase": 1611,
-            "omni": 54,
-            "gdp_pdf": 28.4,
+            "briefcase": 1610.6,
+            "gdp_pdf": 41.2,
             "critpt": 69.0,
-            "tbs": 64.8
+            "tbs": 64.8,
+            "automationbench": 77.5,
+            "hle_diamond": 69.1,
+            "omni": 53.5
           },
-          "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash"
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
       "alanlar": {
@@ -3357,6 +3730,42 @@
           "ci": null,
           "kaynak": "https://arena.ai/leaderboard/webdev",
           "okuma": "2026-11-15",
+          "guven": "B"
+        },
+        "terminal": {
+          "puan": 64.14,
+          "olcut": "vals:terminal-bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-carbon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "gunluk": {
+          "puan": 75.77,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-carbon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "finans_hukuk": {
+          "puan": 51.78,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-carbon",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 76.47,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-4-carbon",
+          "okuma": "2026-12-21",
           "guven": "B"
         }
       },
@@ -3420,7 +3829,7 @@
       "modlar": [],
       "varyantlar": {
         "low": {
-          "z": 23,
+          "z": 20.0,
           "z_kaynak": "aa",
           "gorev_usd": null,
           "dk": null,
@@ -3433,15 +3842,15 @@
             "fc2": 8.1,
             "briefcase": 1062,
             "omni": 13,
-            "gdp_pdf": 18.6,
             "critpt": 33.5,
             "tbs": 8.1
           },
           "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash",
-          "pareto_not": "Hydrogen low daha yüksek Z ve daha az token (bilgi tabanı 4b)"
+          "pareto_not": "Hydrogen low daha yüksek Z ve daha az token (bilgi tabanı 4b)",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "medium": {
-          "z": 30,
+          "z": 26.8,
           "z_kaynak": "aa",
           "gorev_usd": 6.26,
           "dk": 12.2,
@@ -3454,17 +3863,16 @@
             "fc2": 16.5,
             "briefcase": 1183,
             "omni": 24,
-            "gdp_pdf": 22.8,
             "critpt": 45.0,
             "tbs": 10.5
           },
           "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash",
           "pareto_not": "baskın: gemini-4-hydrogen@medium",
           "gorev_usd_dy": true,
-          "not": "görev $ değeri şüpheli (AA'da başka modelle birebir aynı; Pro'dan pahalı): doğrulanana kadar seçici temkinli maliyet kullanır"
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "high": {
-          "z": 31,
+          "z": 27.8,
           "z_kaynak": "aa",
           "gorev_usd": 7.77,
           "dk": 14.9,
@@ -3477,12 +3885,11 @@
             "fc2": 18.7,
             "briefcase": 1204,
             "omni": 23,
-            "gdp_pdf": 21.0,
             "critpt": 46.5,
             "tbs": 10.0
           },
           "alt_kaynak": "https://artificialanalysis.ai/models/comparisons/gemini-4-carbon-vs-gemini-3-8-flash",
-          "not": "görev $ değeri şüpheli (AA'da başka modelle birebir aynı; Pro'dan pahalı): doğrulanana kadar seçici temkinli maliyet kullanır",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)",
           "pareto_not": "baskın: gemini-4-hydrogen@medium",
           "gorev_usd_dy": true
         }
@@ -3509,7 +3916,7 @@
         }
       },
       "nitelik": {
-        "kisit": "yalnız Hydrogen erişilemezse ya da tekrarlayan MALFORMED_FUNCTION_CALL/ret görülürse; aynı havuz"
+        "kisit": "yalnız Helium erişilemezse ya da tekrarlayan MALFORMED_FUNCTION_CALL/ret görülürse; aynı havuz"
       },
       "erisim_bayraklari": {
         "yazma_izinli_ajan": true,
@@ -3581,47 +3988,72 @@
       "modlar": [],
       "varyantlar": {
         "none": {
-          "z": 19,
+          "z": 16.1,
           "z_kaynak": "aa",
           "gorev_usd": null,
           "dk": null,
           "tok_s": null,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "okuma": "2026-11-15"
+          "okuma": "2026-11-15",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "high": {
-          "z": 29,
+          "z": 35.6,
           "z_kaynak": "aa",
-          "gorev_usd": 0.46,
+          "gorev_usd": 0.959,
           "dk": null,
           "tok_s": null,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "okuma": "2026-11-15"
+          "okuma": "2026-12-21",
+          "not": "DeepSeek-V4.1-Flash-1214 (AA v5=41; high tam akil yurutme eforudur, ayri max bulunmayan uclarda en yuksek akil yurutme kademesi)",
+          "alt": {
+            "tb4": 52.5,
+            "fc2": 26.9,
+            "briefcase": 1622.1,
+            "gdp_pdf": 35.0,
+            "critpt": 42.5,
+            "tbs": 23.3,
+            "automationbench": 74.4,
+            "hle_diamond": 28.6,
+            "omni": 0.7
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         },
         "max": {
-          "z": 33,
+          "z": 37.7,
           "z_kaynak": "aa",
-          "gorev_usd": 0.6,
+          "gorev_usd": 0.975,
           "dk": null,
           "tok_s": null,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "okuma": "2026-11-15",
-          "not": "max efor kabulü platforma göre doğrulanmadı"
+          "okuma": "2026-12-21",
+          "not": "DeepSeek V4.1 Flash 1214 (Max); max efor kabulü platforma göre doğrulanmadı",
+          "alt": {
+            "tb4": 53.0,
+            "fc2": 28.4,
+            "briefcase": 1633.8,
+            "gdp_pdf": 38.8,
+            "critpt": 42.0,
+            "tbs": 30.5,
+            "automationbench": 75.8,
+            "hle_diamond": 33.1,
+            "omni": -0.5
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
         }
       },
       "alanlar": {
         "gunluk": {
-          "puan": 87.7,
+          "puan": 67.42,
           "olcut": "vals:vibe-code",
           "efor": "max",
           "ci": null,
-          "kaynak": "https://www.vals.ai/benchmarks/vibe-code",
-          "okuma": "2026-11-15",
-          "guven": "B",
-          "efor_kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash"
+          "kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash",
+          "okuma": "2026-12-21",
+          "guven": "B"
         },
         "goc": {
           "puan": 67.5,
@@ -3634,20 +4066,65 @@
           "not": "testli mekanik parça",
           "efor_kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash"
         },
-        "otomasyon": {
-          "puan": 68.5,
-          "olcut": "aa:automationbench",
-          "efor": null,
+        "algoritma": {
+          "puan": 40.28,
+          "olcut": "vals:ioi",
+          "efor": "max",
           "ci": null,
-          "kaynak": "https://artificialanalysis.ai/evaluations",
-          "okuma": "2026-11-15",
+          "kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sentez": {
+          "puan": 30.13,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "finans_hukuk": {
+          "puan": 26.63,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 67.76,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ekran_hata": {
+          "puan": 46.46,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ekran_kod": {
+          "puan": 46.46,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/deepseek_deepseek-v4.1-flash",
+          "okuma": "2026-12-21",
           "guven": "B"
         }
       },
       "nitelik": {
         "yanlis_payi": 0.641,
         "kisit": "snapshot belirsiz",
-        "not": "adındaki 'flash' küçük model demek değil (toplam ~763B parametre, açık ağırlıklı listede üst sıra; AA 2026-12-06): eleme isimden değil Z/Q'dan yapılır"
+        "not": "adındaki 'flash' küçük model demek değil (552B-763B toplam / ~16B aktif MoE, 1M bağlam, MIT, ~200 tok/s); 2026-12-14 güncellemesi AA v5=41, GPQA Diamond ~%91-92, LiveBench Coding ~%80; eleme isimden değil Z/Q'dan yapılır"
       },
       "erisim_bayraklari": {
         "yazma_izinli_ajan": true,
@@ -3717,40 +4194,43 @@
       "modlar": [],
       "varyantlar": {
         "low": {
-          "z": 23,
+          "z": 20.0,
           "z_kaynak": "aa",
-          "gorev_usd": null,
-          "dk": null,
-          "tok_s": null,
-          "pareto": "aktif",
-          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "okuma": "2026-11-15"
-        },
-        "high": {
-          "z": 28,
-          "z_kaynak": "tahmin",
           "gorev_usd": null,
           "dk": null,
           "tok_s": null,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/leaderboards/models",
           "okuma": "2026-11-15",
-          "not": "low ile max arası interpolasyon"
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
-        "max": {
-          "z": 32,
+        "high": {
+          "z": 36.5,
           "z_kaynak": "aa",
           "gorev_usd": 5.01,
           "dk": null,
           "tok_s": null,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "okuma": "2026-11-15"
+          "okuma": "2026-12-17",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
+        },
+        "max": {
+          "z": 38.5,
+          "z_kaynak": "aa",
+          "gorev_usd": 5.01,
+          "dk": null,
+          "tok_s": null,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-17",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         }
       },
       "alanlar": {},
       "nitelik": {
-        "kisit": "düşünme kapatılamaz"
+        "kisit": "düşünme kapatılamaz",
+        "not": "2026-12-17 doğrulaması: AA v5 yapılandırmaya göre 32-60 (flash ~28, tam ~753B MoE yüksek efor 60); 16K çıktı tavanı ve kırılgan kapasite nedeniyle temkinli 32 tutulur"
       },
       "erisim_bayraklari": {
         "yazma_izinli_ajan": true,
@@ -3816,37 +4296,41 @@
       "modlar": [],
       "varyantlar": {
         "xhigh": {
-          "z": 29,
-          "z_kaynak": "tahmin",
+          "z": 36.5,
+          "z_kaynak": "aa",
           "gorev_usd": 0.57,
           "dk": null,
           "tok_s": null,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "okuma": "2026-11-15",
-          "not": "AA tek puan; efor eşlemesi doğrulanmadı"
+          "okuma": "2026-12-17",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "low": {
-          "z": 26,
+          "z": 22.9,
           "z_kaynak": "tahmin",
           "gorev_usd": null,
           "dk": 1.0,
           "kaynak": "[Y] 10/10 yoklama, AA yok",
           "okuma": "2026-11-15",
-          "pareto": "aktif"
+          "pareto": "aktif",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         },
         "medium": {
-          "z": 27,
+          "z": 23.9,
           "z_kaynak": "tahmin",
           "gorev_usd": null,
           "dk": 1.5,
           "kaynak": "[T] low ile xhigh arası",
           "okuma": "2026-11-15",
-          "pareto": "aktif"
+          "pareto": "aktif",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         }
       },
       "alanlar": {},
-      "nitelik": {},
+      "nitelik": {
+        "not": "seyrek ~6B aktif MoE, 256K bağlam; araç çağrısı ve JSON schema çıkarımında güçlü; varsayılan xhigh düşünme tuzağına dikkat"
+      },
       "erisim_bayraklari": {
         "yazma_izinli_ajan": true,
         "olgu_isi": true
@@ -3906,14 +4390,15 @@
       "eforlar": [],
       "varyantlar": {
         "varsayilan": {
-          "z": 4,
+          "z": 1.6,
           "z_kaynak": "aa",
           "gorev_usd": null,
           "dk": null,
           "tok_s": null,
           "pareto": "aktif",
           "kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "okuma": "2026-11-15"
+          "okuma": "2026-11-15",
+          "not": "v5.1 ölçeğine doğrusal çevrildi (AA güncel tabloda yok)"
         }
       },
       "alanlar": {},
@@ -4116,6 +4601,1046 @@
           "onay": "otomatik"
         }
       ]
+    },
+    "gemini-helium": {
+      "saglayici": "google",
+      "hat": "helium",
+      "rol": "helium",
+      "nesil": null,
+      "durum": "aktif",
+      "soy": {
+        "tur": "resmi_halef",
+        "yuva": "helium",
+        "puan": null
+      },
+      "cikis": {
+        "deger": "2026-12-18",
+        "kaynak": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+        "okuma": "2026-12-20"
+      },
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel",
+          "ses",
+          "video",
+          "pdf"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": 1048576,
+      "cikti_tavan": 65536,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "modlar": [],
+      "varyantlar": {
+        "low": {
+          "z": 25.1,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.209,
+          "dk": 1.4,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 9.6,
+            "fc2": 9.6,
+            "briefcase": 1197.4,
+            "gdp_pdf": 38.0,
+            "critpt": 56.0,
+            "tbs": 2.4,
+            "automationbench": 60.7,
+            "hle_diamond": 33.7,
+            "omni": 36.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
+        },
+        "medium": {
+          "z": 39.9,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.909,
+          "dk": 3.8,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 39.4,
+            "fc2": 23.8,
+            "briefcase": 1518.1,
+            "gdp_pdf": 42.0,
+            "critpt": 62.5,
+            "tbs": 31.4,
+            "automationbench": 69.8,
+            "hle_diamond": 45.0,
+            "omni": 43.5
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
+        },
+        "high": {
+          "z": 49.8,
+          "z_kaynak": "aa",
+          "gorev_usd": 2.28,
+          "dk": 8.4,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 58.1,
+            "fc2": 37.1,
+            "briefcase": 1652.5,
+            "gdp_pdf": 36.4,
+            "critpt": 63.5,
+            "tbs": 50.0,
+            "automationbench": 80.5,
+            "hle_diamond": 57.1,
+            "omni": 46.5
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
+        },
+        "xhigh": {
+          "z": 54.8,
+          "z_kaynak": "aa",
+          "gorev_usd": 3.8,
+          "dk": 14.8,
+          "pareto": "aktif",
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 61.6,
+            "fc2": 40.2,
+            "briefcase": 1752.8,
+            "gdp_pdf": 37.4,
+            "critpt": 63.0,
+            "tbs": 59.0,
+            "automationbench": 85.2,
+            "hle_diamond": 64.7,
+            "omni": 48.0
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models"
+        }
+      },
+      "alanlar": {
+        "terminal": {
+          "puan": 46.97,
+          "olcut": "vals:terminal-bench",
+          "efor": "xhigh",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-helium",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ui": {
+          "puan": 1704,
+          "olcut": "arena:webdev",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://arena.ai/leaderboard/webdev",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "not": "ön sonuç (preliminary)",
+          "devralinan": "gemini-4-hydrogen"
+        },
+        "finans_hukuk": {
+          "puan": 44.47,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "high",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-helium",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 73.87,
+          "olcut": "vals:emb",
+          "efor": "xhigh",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-helium",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ocr_sayma": {
+          "puan": 87.3,
+          "olcut": "roboflow:vision",
+          "efor": "medium",
+          "ci": null,
+          "kaynak": "https://playground.roboflow.com/leaderboard",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "gemini-4-hydrogen"
+        },
+        "grafik": {
+          "puan": 66.6,
+          "olcut": "uretici:chartography",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://deepmind.google/models/model-cards/gemini-4-hydrogen/",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "gemini-4-hydrogen"
+        },
+        "bilgisayar_kontrol": {
+          "puan": 77.6,
+          "olcut": "uretici:osworld",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://deepmind.google/models/model-cards/gemini-4-hydrogen/",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "gemini-4-hydrogen"
+        },
+        "yaratici": {
+          "puan": 1492,
+          "olcut": "arena:creative",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://arena.ai/leaderboard/text/creative-writing",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "not": "ön sonuç",
+          "devralinan": "gemini-4-hydrogen"
+        },
+        "gunluk": {
+          "puan": 74.88,
+          "olcut": "vals:vibe-code",
+          "efor": "xhigh",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/google_gemini-helium",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        }
+      },
+      "nitelik": {
+        "yanlis_payi": 0.18,
+        "izinsiz_eylem": null,
+        "ilk_token_sn": {
+          "medium": 6.3,
+          "high": 14.3,
+          "xhigh": 27.7
+        },
+        "tok_s": [
+          245,
+          245
+        ],
+        "token_verimi": "Hydrogen XHigh Z'sine High'ta ulaşır, %37 ucuz; AA kod ajanı XHigh: 6,4M token ve %61 ucuz, ama endeks 50 (Hydrogen 52); XHigh endeks görevi %5 pahalı (AA, 2026-12-20)",
+        "kisit": "halüsinasyon %18 (AA-Omniscience, Hydrogen %8): olgu ve araştırma işinde dış kanıt kapısı şart, Q yükseltilmez; PDF'de gömülü metin gerekiyorsa content_layers page_text ekle"
+      },
+      "erisim_bayraklari": {
+        "yazma_izinli_ajan": true,
+        "olgu_isi": true
+      },
+      "kanit": [
+        {
+          "alan": "durum",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+          "okuma": "2026-12-20"
+        },
+        {
+          "alan": "soy",
+          "url": "https://aistudio.google.com/docs/deprecations",
+          "okuma": "2026-12-20"
+        },
+        {
+          "alan": "kipler",
+          "url": "https://aistudio.google.com/docs/models/gemini-helium",
+          "okuma": "2026-12-20"
+        },
+        {
+          "alan": "z",
+          "url": "https://artificialanalysis.ai/models/comparisons/gemini-helium-vs-gemini-4-hydrogen",
+          "okuma": "2026-12-20"
+        },
+        {
+          "alan": "fiyat",
+          "url": "https://aistudio.google.com/docs/models/gemini-helium#pricing",
+          "okuma": "2026-12-20"
+        },
+        {
+          "alan": "efor",
+          "url": "https://antigravity.google/docs/cli/headless/",
+          "okuma": "2026-12-20"
+        },
+        {
+          "alan": "nitelik",
+          "url": "https://artificialanalysis.ai/articles/gemini-helium",
+          "okuma": "2026-12-20"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-12-20",
+          "olay": "eklendi",
+          "onay": "kullanici",
+          "not": "yeni_hat olarak eklendi (guncelle uygula)"
+        },
+        {
+          "tarih": "2026-12-20",
+          "olay": "halef",
+          "onceki": "gemini-4-hydrogen",
+          "onay": "kullanici",
+          "not": "kullanıcı onayı 2026-12-20: Hydrogen yerine Helium"
+        }
+      ],
+      "fiyat": {
+        "girdi": 1.5,
+        "onbellek": 0.075,
+        "cikti": 7.5,
+        "birim": "USD/1M",
+        "kaynak": "https://aistudio.google.com/docs/models/gemini-helium#pricing",
+        "okuma": "2026-12-20"
+      },
+      "efor_taramasi_gerekli": true
+    },
+    "claude-opus-5-6": {
+      "saglayici": "anthropic",
+      "hat": "opus",
+      "rol": "opus",
+      "nesil": "5.6",
+      "durum": "aktif",
+      "soy": {
+        "tur": "resmi_halef",
+        "yuva": "opus",
+        "puan": null
+      },
+      "cikis": {
+        "deger": "2026-12-21",
+        "kaynak": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+        "okuma": "2026-12-21"
+      },
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel",
+          "pdf"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": 1000000,
+      "cikti_tavan": 128000,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "modlar": [
+        "ultracode"
+      ],
+      "varyantlar": {
+        "low": {
+          "z": 58.7,
+          "z_kaynak": "aa",
+          "gorev_usd": 1.417,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 64.6,
+            "fc2": 54.3,
+            "briefcase": 1615.6,
+            "gdp_pdf": 42.0,
+            "critpt": 72.5,
+            "tbs": 65.7,
+            "automationbench": 79.4,
+            "hle_diamond": 68.6,
+            "healthbench_pro": 73.0,
+            "omni": 64.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "medium": {
+          "z": 58.9,
+          "z_kaynak": "aa",
+          "gorev_usd": 1.577,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 66.2,
+            "fc2": 52.9,
+            "briefcase": 1646.7,
+            "gdp_pdf": 41.0,
+            "critpt": 72.0,
+            "tbs": 62.4,
+            "automationbench": 82.1,
+            "hle_diamond": 70.9,
+            "healthbench_pro": 74.3,
+            "omni": 65.1
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "high": {
+          "z": 61.2,
+          "z_kaynak": "aa",
+          "gorev_usd": 2.122,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 67.7,
+            "fc2": 53.2,
+            "briefcase": 1678.3,
+            "gdp_pdf": 42.2,
+            "critpt": 70.5,
+            "tbs": 71.9,
+            "automationbench": 83.7,
+            "hle_diamond": 73.4,
+            "healthbench_pro": 72.3,
+            "omni": 66.2
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "xhigh": {
+          "z": 62.0,
+          "z_kaynak": "aa",
+          "gorev_usd": 3.35,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 68.7,
+            "fc2": 53.2,
+            "briefcase": 1701.7,
+            "gdp_pdf": 41.8,
+            "critpt": 73.5,
+            "tbs": 72.9,
+            "automationbench": 85.7,
+            "hle_diamond": 74.8,
+            "healthbench_pro": 73.0,
+            "omni": 67.5
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "max": {
+          "z": 64.8,
+          "z_kaynak": "aa",
+          "gorev_usd": 11.371,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 73.2,
+            "fc2": 50.9,
+            "briefcase": 1758.2,
+            "gdp_pdf": 42.0,
+            "critpt": 70.5,
+            "tbs": 77.6,
+            "automationbench": 91.8,
+            "hle_diamond": 75.9,
+            "healthbench_pro": 73.9,
+            "omni": 68.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        }
+      },
+      "alanlar": {
+        "gunluk": {
+          "puan": 80.47,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "terminal": {
+          "puan": 67.17,
+          "olcut": "vals:terminal-bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sre": {
+          "puan": 33.6,
+          "olcut": "vals:srebench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/benchmarks/srebench",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "gorev_usd": 26.48,
+          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "devralinan": "claude-opus-5-5"
+        },
+        "goc": {
+          "puan": 81.0,
+          "olcut": "vals:code-migration",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/benchmarks/code-migration-v1-1",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "not": "en pahalı ($72.40/test)",
+          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "devralinan": "claude-opus-5-5"
+        },
+        "refaktor": {
+          "puan": 77.1,
+          "olcut": "scale:swe-atlas-refactoring",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://labs.scale.com/leaderboard/swe-atlas",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-opus-5-5"
+        },
+        "ui": {
+          "puan": 1815,
+          "olcut": "arena:webdev",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://arena.ai/leaderboard/webdev",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-opus-5-5"
+        },
+        "ekran_hata": {
+          "puan": 61.67,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ekran_kod": {
+          "puan": 61.67,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "algoritma": {
+          "puan": 94.44,
+          "olcut": "vals:ioi",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "web": {
+          "puan": 57.5,
+          "olcut": "vals:web_search",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/benchmarks/web_search",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "not": "Vals'ta yalnız Opus ölçülü",
+          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "devralinan": "claude-opus-5-5"
+        },
+        "sentez": {
+          "puan": 68.44,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "uzun_belge": {
+          "puan": 27.8,
+          "olcut": "aa:mlcr",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://artificialanalysis.ai/evaluations/mlcr-aa",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-opus-5-5"
+        },
+        "finans_hukuk": {
+          "puan": 38.29,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 76.48,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-opus-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ocr_sayma": {
+          "puan": 82.0,
+          "olcut": "roboflow:vision",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://playground.roboflow.com/leaderboard",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-opus-5-5"
+        },
+        "grafik": {
+          "puan": 66.3,
+          "olcut": "uretici:chartography",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://deepmind.google/models/model-cards/gemini-4-argon/",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "not": "Anthropic beyanı 64.4",
+          "devralinan": "claude-opus-5-5"
+        },
+        "yaratici": {
+          "puan": 1517,
+          "olcut": "arena:creative",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://arena.ai/leaderboard/text/creative-writing",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-opus-5-5"
+        },
+        "uzun_turkce": {
+          "puan": 1517,
+          "olcut": "arena:creative",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://arena.ai/leaderboard/text/creative-writing",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "not": "vekil ölçüt; bağımsız Türkçe ölçüm yok",
+          "devralinan": "claude-opus-5-5"
+        }
+      },
+      "nitelik": {
+        "yanlis_payi": null,
+        "izinsiz_eylem": null,
+        "ilk_token_sn": null,
+        "varsayilan_efor": "medium",
+        "token_verimi": "low eforu önceki neslin max'ına yakın ya da üstünde (AA v5.1)",
+        "kisit": "düşünme kapatılamaz; biyoloji/siber/kriptografi/LLM ön eğitimi isteği eski modele yönlenebilir"
+      },
+      "erisim_bayraklari": {
+        "yazma_izinli_ajan": true,
+        "olgu_isi": true
+      },
+      "kanit": [
+        {
+          "alan": "durum",
+          "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "okuma": "2026-12-21"
+        },
+        {
+          "alan": "z",
+          "url": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21"
+        },
+        {
+          "alan": "fiyat",
+          "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "okuma": "2026-12-21"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-11-15",
+          "olay": "eklendi",
+          "onay": "kullanici"
+        },
+        {
+          "tarih": "2026-12-21",
+          "olay": "halef",
+          "onceki": "claude-opus-5-5",
+          "onay": "otomatik"
+        }
+      ],
+      "fiyat": {
+        "girdi": 4,
+        "onbellek": 0.2,
+        "cikti": 20,
+        "birim": "USD/1M",
+        "kaynak": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "okuma": "2026-12-21"
+      }
+    },
+    "claude-sonnet-5-6": {
+      "saglayici": "anthropic",
+      "hat": "sonnet",
+      "rol": "sonnet",
+      "nesil": "5.6",
+      "durum": "aktif",
+      "soy": {
+        "tur": "resmi_halef",
+        "yuva": "sonnet",
+        "puan": null
+      },
+      "cikis": {
+        "deger": "2026-12-21",
+        "kaynak": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+        "okuma": "2026-12-21"
+      },
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel",
+          "pdf"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": 1000000,
+      "cikti_tavan": 128000,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "modlar": [
+        "ultracode"
+      ],
+      "varyantlar": {
+        "low": {
+          "z": 45.9,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.553,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 46.0,
+            "fc2": 44.6,
+            "briefcase": 1427.6,
+            "gdp_pdf": 39.6,
+            "critpt": 57.5,
+            "tbs": 38.1,
+            "automationbench": 73.6,
+            "hle_diamond": 51.0,
+            "healthbench_pro": 73.7,
+            "omni": 56.2
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "medium": {
+          "z": 49.1,
+          "z_kaynak": "aa",
+          "gorev_usd": 0.73,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 52.0,
+            "fc2": 48.2,
+            "briefcase": 1496.4,
+            "gdp_pdf": 40.2,
+            "critpt": 60.0,
+            "tbs": 43.3,
+            "automationbench": 74.1,
+            "hle_diamond": 53.8,
+            "healthbench_pro": 72.8,
+            "omni": 56.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "high": {
+          "z": 54.2,
+          "z_kaynak": "aa",
+          "gorev_usd": 1.404,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 57.1,
+            "fc2": 52.4,
+            "briefcase": 1605.1,
+            "gdp_pdf": 38.8,
+            "critpt": 62.5,
+            "tbs": 55.2,
+            "automationbench": 79.0,
+            "hle_diamond": 60.5,
+            "healthbench_pro": 73.4,
+            "omni": 59.0
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "xhigh": {
+          "z": 57.4,
+          "z_kaynak": "aa",
+          "gorev_usd": 2.795,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 61.6,
+            "fc2": 51.1,
+            "briefcase": 1665.8,
+            "gdp_pdf": 40.2,
+            "critpt": 63.5,
+            "tbs": 65.2,
+            "automationbench": 80.0,
+            "hle_diamond": 63.9,
+            "healthbench_pro": 73.3,
+            "omni": 59.9
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        },
+        "max": {
+          "z": 59.1,
+          "z_kaynak": "aa",
+          "gorev_usd": 7.818,
+          "dk": null,
+          "kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21",
+          "alt": {
+            "tb4": 62.6,
+            "fc2": 48.9,
+            "briefcase": 1732.3,
+            "gdp_pdf": 39.2,
+            "critpt": 66.0,
+            "tbs": 70.5,
+            "automationbench": 83.4,
+            "hle_diamond": 65.7,
+            "healthbench_pro": 73.6,
+            "omni": 61.8
+          },
+          "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
+          "pareto": "aktif"
+        }
+      },
+      "alanlar": {
+        "gunluk": {
+          "puan": 83.29,
+          "olcut": "vals:vibe-code",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "terminal": {
+          "puan": 62.63,
+          "olcut": "vals:terminal-bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "goc": {
+          "puan": 86.9,
+          "olcut": "vals:code-migration",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/benchmarks/code-migration-v1-1",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "efor_kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-5",
+          "devralinan": "claude-sonnet-5-5"
+        },
+        "refaktor": {
+          "puan": 62.9,
+          "olcut": "scale:swe-atlas-refactoring",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://labs.scale.com/leaderboard/swe-atlas",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-sonnet-5-5"
+        },
+        "ui": {
+          "puan": 1772,
+          "olcut": "arena:webdev",
+          "efor": "xhigh",
+          "ci": null,
+          "kaynak": "https://arena.ai/leaderboard/webdev",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-sonnet-5-5"
+        },
+        "ekran_hata": {
+          "puan": 50.0,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ekran_kod": {
+          "puan": 50.0,
+          "olcut": "vals:swebench-multimodal",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "algoritma": {
+          "puan": 89.5,
+          "olcut": "vals:ioi",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "sentez": {
+          "puan": 66.14,
+          "olcut": "vals:science_index",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "uzun_belge": {
+          "puan": 41.7,
+          "olcut": "aa:mlcr",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://artificialanalysis.ai/evaluations/mlcr-aa",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-sonnet-5-5"
+        },
+        "finans_hukuk": {
+          "puan": 30.99,
+          "olcut": "vals:tax_agent_bench",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "tablo": {
+          "puan": 76.0,
+          "olcut": "vals:emb",
+          "efor": "max",
+          "ci": null,
+          "kaynak": "https://www.vals.ai/models/anthropic_claude-sonnet-5-6",
+          "okuma": "2026-12-21",
+          "guven": "B"
+        },
+        "ocr_sayma": {
+          "puan": 77.6,
+          "olcut": "roboflow:vision",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://playground.roboflow.com/leaderboard",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-sonnet-5-5"
+        },
+        "grafik": {
+          "puan": 61.6,
+          "olcut": "uretici:chartography",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://deepmind.google/models/model-cards/gemini-4-argon/",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-sonnet-5-5"
+        },
+        "bilgisayar_kontrol": {
+          "puan": 83.9,
+          "olcut": "uretici:osworld",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://www.anthropic.com/news/claude-sonnet-5-5",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "not": "alt kümeler farklı",
+          "devralinan": "claude-sonnet-5-5"
+        },
+        "yaratici": {
+          "puan": 1464,
+          "olcut": "arena:creative",
+          "efor": null,
+          "ci": null,
+          "kaynak": "https://arena.ai/leaderboard/text/creative-writing",
+          "okuma": "2026-11-15",
+          "guven": "T",
+          "devralinan": "claude-sonnet-5-5"
+        }
+      },
+      "nitelik": {
+        "yanlis_payi": null,
+        "izinsiz_eylem": null,
+        "ilk_token_sn": null,
+        "varsayilan_efor": "medium",
+        "token_verimi": "low eforu Haiku high'dan ucuz ve çok daha zeki (AA v5.1)",
+        "kisit": "düşünme kapatılamaz; biyoloji/siber/kriptografi/LLM ön eğitimi isteği eski modele yönlenebilir"
+      },
+      "erisim_bayraklari": {
+        "yazma_izinli_ajan": true,
+        "olgu_isi": true
+      },
+      "kanit": [
+        {
+          "alan": "durum",
+          "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "okuma": "2026-12-21"
+        },
+        {
+          "alan": "z",
+          "url": "https://artificialanalysis.ai/leaderboards/models",
+          "okuma": "2026-12-21"
+        },
+        {
+          "alan": "fiyat",
+          "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "okuma": "2026-12-21"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-11-15",
+          "olay": "eklendi",
+          "onay": "kullanici"
+        },
+        {
+          "tarih": "2026-12-21",
+          "olay": "halef",
+          "onceki": "claude-sonnet-5-5",
+          "onay": "otomatik"
+        }
+      ],
+      "fiyat": {
+        "girdi": 2,
+        "onbellek": 0.1,
+        "cikti": 10,
+        "birim": "USD/1M",
+        "kaynak": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "okuma": "2026-12-21"
+      }
     }
   },
   "liderler": {
@@ -4609,7 +6134,7 @@
       },
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
+        "rol": "helium",
         "efor": "high",
         "ne": "video+ses analizi, ikinci görüş",
         "kosul": "Neon sonucu yetersizse"
@@ -4662,7 +6187,7 @@
       },
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
+        "rol": "helium",
         "efor": "high",
         "ne": "uzun video",
         "kosul": "Neon sonucu yetersizse"
@@ -4689,7 +6214,7 @@
       },
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
+        "rol": "helium",
         "efor": "low",
         "ne": "konuşma anlama"
       },
@@ -4756,7 +6281,7 @@
       },
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
+        "rol": "helium",
         "efor": "high",
         "ne": "4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz)",
         "kosul": "Neon sonucu yetersizse"
@@ -4785,7 +6310,7 @@
       },
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
+        "rol": "helium",
         "efor": "high",
         "ne": "4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz)",
         "kosul": "Neon sonucu yetersizse"
@@ -4814,7 +6339,7 @@
       },
       {
         "yol": "agy-elle",
-        "rol": "hydrogen",
+        "rol": "helium",
         "efor": "high",
         "ne": "4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz)",
         "kosul": "Neon sonucu yetersizse"

@@ -258,6 +258,73 @@ class Agy(unittest.TestCase):
         self.assertEqual(oz["sayac"]["ok"], 5)
         self.assertEqual((cik / "m3.md").read_text(encoding="utf-8"), "yanıt 3")
 
+    def test_web_arama_ogesi_accept_edits_kipinde_calisir_toplu_cagriya_girmez(self):
+        """agy başsız web araması yalnız accept-edits kipinde çalışır (platformlar.json web_arama_kosul); plan kipinde
+        araç onayı sessizce reddedilir. Web'li mikro öğe toplu (plan kipi) çağrıya girmez."""
+        kipler = []
+
+        def surec(a, s):
+            kipler.append(a[a.index("--mode") + 1])
+            return 0, _agy_js(), ""
+        tas = SahteTasiyici(surec=surec)
+        oz = _kos([self._o("w", web_arama="live"), self._o("d")], tas).calistir()
+        self.assertEqual(oz["sayac"]["ok"], 2)
+        self.assertEqual(sorted(kipler), ["accept-edits", "plan"])        # yalnız web'li öğe accept-edits
+        kipler.clear()
+        yan = "\n".join(f"### ÖĞE m{n}\nyanıt {n}" for n in range(3))
+        tas = SahteTasiyici(surec=lambda a, s: (kipler.append(a[a.index("--mode") + 1]) or 0, _agy_js(yan), ""))
+        cik = Path(durum_dizini()) / "mikro-web"
+        _kos([self._o("m0", boyut="mikro", cikti=str(cik / "m0.md")),
+              self._o("m1", boyut="mikro", cikti=str(cik / "m1.md")),
+              self._o("mw", boyut="mikro", web_arama="cached", cikti=str(cik / "mw.md"))], tas).calistir()
+        self.assertEqual(sorted(kipler), ["accept-edits", "plan"])        # 2 mikro tek çağrıda (plan) + web'li ayrı çağrı
+
+    # ---- 2026-12-20 (düzeltme 2): web koşulu kodda bağlı; alan unutulursa sessiz plan-kipi reddi yok
+    @staticmethod
+    def _web_veri():
+        v = _veri()
+        v.siniflar.setdefault("alan_olcutleri", {})["web"] = {"birincil": "vals:web_search", "kapsam": "model",
+                                                              "gerekli_yetenek": ["web_arama"]}
+        return v
+
+    def _web_kos(self, o, surec=None):
+        kipler = []
+
+        def sr(a, s):
+            kipler.append(a[a.index("--mode") + 1])
+            return (surec or (lambda a_, s_: (0, _agy_js(), "")))(a, s)
+        tas = SahteTasiyici(surec=sr)
+        ks = _kos([o], tas, veri=self._web_veri())
+        return ks, ks.calistir(), kipler
+
+    def test_web_alt_alani_agy_ogesinde_web_arama_yoksa_live_ile_tamamlanir_ve_not_basilir(self):
+        o = self._o("w", alt_alan="web")
+        ks, oz, kipler = self._web_kos(o)
+        self.assertEqual(oz["sayac"]["ok"], 1)
+        self.assertEqual(kipler, ["accept-edits"])                        # eski davranış: "plan" (web sessizce reddedilirdi)
+        self.assertTrue(any("UYARI w: web gerektiren iş" in n and "web_arama=live ile tamamlandı" in n for n in ks.notlar),
+                        ks.notlar)
+
+    def test_web_olmayan_alt_alanda_ve_acik_degerde_dokunulmaz(self):
+        _, _, kipler = self._web_kos(self._o("d", alt_alan="rapor"))
+        self.assertEqual(kipler, ["plan"])                                # web gerektirmeyen iş plan kipinde kalır
+        ks, _, kipler = self._web_kos(self._o("c", alt_alan="web", web_arama="cached"))
+        self.assertEqual(kipler, ["accept-edits"])
+        self.assertFalse(any("UYARI c" in n for n in ks.notlar))          # açık değer: not da yok
+
+    def test_web_disabled_acik_tercihtir_degismez_ama_uyari_basilir(self):
+        ks, _, kipler = self._web_kos(self._o("x", alt_alan="web", web_arama="disabled"))
+        self.assertEqual(kipler, ["plan"])
+        self.assertTrue(any("UYARI x" in n and "disabled" in n for n in ks.notlar), ks.notlar)
+
+    def test_web_ogesi_accept_edits_reddedilirse_plan_kipine_dusulmez(self):
+        # eski davranış: reddedilince plan kipinde yeniden dener ve (web çalışmadığı için) kaynaksız 'ok' çıktı verirdi
+        ret = (0, _agy_js("", denied_actions=["search_web"]), "")
+        ks, oz, kipler = self._web_kos(self._o("r", alt_alan="web"), surec=lambda a, s: ret)
+        self.assertEqual(kipler, ["accept-edits"])                        # ikinci (plan) çağrı yok
+        self.assertEqual(oz["isler"][0]["durum"], "hata")
+        self.assertIn("plan kipine düşülmedi", oz["isler"][0].get("ozet") or "")
+
     def test_bos_yanit_ve_ret_tek_onekli_tekrar(self):
         cevaplar = [(0, _agy_js("", denied_actions=["write_file"]), ""), (0, _agy_js("ÖZET: ikinci"), "")]
         tas = SahteTasiyici(surec=lambda a, s: cevaplar.pop(0))
@@ -326,6 +393,8 @@ class Yardimcilar(unittest.TestCase):
     def test_toplu_ayristir_sema_ve_metin(self):
         self.assertEqual(suru.toplu_ayristir({"structured": {"ogeler": [{"id": "a", "yanit": "1"}]}}, ["a"]),
                          {"a": "1"})
+        self.assertEqual(suru.toplu_ayristir({"structured_output": {"ogeler": [{"id": "a", "yanit": "2"}]}}, ["a"]),
+                         {"a": "2"})                                # agy 1.6.1 zarf alanı adı
         self.assertEqual(suru.toplu_ayristir({"response": "### ÖĞE a\nx\n### ÖĞE b\ny"}, ["a", "b"]),
                          {"a": "x", "b": "y"})
 

@@ -121,7 +121,7 @@
           },
           "web_arama": {
             "enum": ["live", "cached", "disabled"],
-            "description": "Codex web arama kipi; alan yoksa çağrı yapılandırması geçerli"
+            "description": "Codex web arama kipi; alan yoksa çağrı yapılandırması geçerli. agy-oto yolunda live/cached: öğe accept-edits kipinde çalışır ve search_web kullanabilir (brife yalnız search_web, dosya yazma yok yaz). Alt alanı web gerektiren agy öğesinde alan yoksa koşucu live ile tamamlar ve UYARI basar (alan unutulursa plan kipinde web sessizce reddedilirdi); disabled açık tercihtir"
           },
           "zaman_asimi_sn": {
             "type": "number"

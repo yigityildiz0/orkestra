@@ -628,7 +628,7 @@ VARSAYILAN_YASAKLAR = ("yıkıcı git (reset --hard, clean -f, checkout -- ., pu
 
 # ------------------------------------------------------------------ brif düzeyleri (plan 2026-12-13 §3; brief-rehberi §6)
 # B1 Opus/Astra: amaç, sınır, numaralı bitti (yol çizilmez). B2 Sonnet/Sol/Terra: + durma koşulu, işaretçiler, çıktı
-# biçimi. B3 Haiku/Luna: + 9 alan (durma koşulu dahil 10 zorunlu). Gemini-B2 Neon/Hydrogen: B2 + şema (bağlam önce).
+# biçimi. B3 Haiku/Luna: + 9 alan (durma koşulu dahil 10 zorunlu). Gemini-B2 Neon/Helium: B2 + şema (bağlam önce).
 DUZEY_ALANLARI = {"B1": ("HEDEF ve NEDEN", "KAPSAM DIŞI", "BİTTİ ÖLÇÜTÜ")}
 DUZEY_ALANLARI["B2"] = DUZEY_ALANLARI["B1"] + ("DURMA KOŞULU", "İŞARETÇİLER", "ÇIKTI BİÇİMİ")
 DUZEY_ALANLARI["B3"] = DUZEY_ALANLARI["B2"] + ("ARAÇ / KAYNAK REHBERİ", "JSON ŞEMA", "ÖRNEKLER", "KAYNAK BİÇİMİ",
@@ -796,7 +796,7 @@ def aile_cumleleri(veri, hedef, efor=None, tarih=None, deneme=False):
         ef = (x.get("kosul") or {}).get("efor")
         if ef and efor not in ef:
             continue
-        out.append(str(x.get("cumle", "")).replace("{tarih}", tarih or simdi_utc().date().isoformat()))
+        out.append(str(x.get("cumle", "")).replace("{tarih}", tarih or simdi_utc().astimezone().date().isoformat()))
     return out
 
 
@@ -826,7 +826,7 @@ def brief_uret(sablon, veri, hedef, efor=None, hafif=False, deneme=False, is_tur
         d["ARAÇLAR / YASAKLAR"] = yas.rstrip(" ;.") + "; " + HARCAMA_YASAGI
     if not hafif:
         d.setdefault("PROJE GRAFİĞİ", GRAFIK_SATIRI)
-    bugun = simdi_utc().date().isoformat()
+    bugun = simdi_utc().astimezone().date().isoformat()
     ek = aile_cumleleri(veri, hedef, efor, tarih=bugun, deneme=deneme)
     ek_a = [x for x in ek if not (is_turu and bugun in x)]          # tarihli cümle A'ya girmez (önbellek öneki)
     if ek_a:
@@ -1503,7 +1503,8 @@ def bedava_main(argv, _post=None, _veri=None):
         print("ENGEL gönderim öncesi tarama: " + ", ".join(sorted({t for t, _ in bul})) + " · istek gönderilmedi")
         return 3
     slug, _, efor = a.model.partition(":")
-    govde = {"model": slug, "messages": [{"role": "user", "content": metin}]}
+    max_tok = int(((bp.get("suru") or {}).get("max_tokens_varsayilan")) or 8000)
+    govde = {"model": slug, "messages": [{"role": "user", "content": metin}], "max_tokens": max_tok}
     if efor:
         govde["reasoning_effort"] = efor
     if a.kuru:
@@ -1547,7 +1548,11 @@ def bedava_main(argv, _post=None, _veri=None):
     else:
         print(icerik)
     u = (yanit or {}).get("usage") or {}
+    onb = u.get("prompt_cache_hit_tokens")
+    if onb is None:
+        onb = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
     olc_kaydet({"is_id": "bedava", "sinif": "basit", "alan": "genel", "model": slug, "efor": efor or "varsayilan",
                 "havuz": b.get("havuz") or b["platform"], "aile": "bedava", "yol": "bedava-api", "durum": "ok",
-                "giris_tok": u.get("prompt_tokens"), "cikis_tok": u.get("completion_tokens")})
+                "giris_tok": u.get("prompt_tokens"), "cikis_tok": u.get("completion_tokens"),
+                "onbellek_tok": onb})
     return 0

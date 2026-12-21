@@ -327,6 +327,10 @@ class Kosucu:
         p = self.veri.platformlar.get(h.get("platform"), {})
         gz = hv.get("gizlilik") or p.get("gizlilik") or "ozel"
         vs = oge.get("veri") or "bilinmiyor"
+        # Kişisel kural gizlilik.saglik_serbest_platformlar: kullanıcının açıkça serbest bıraktığı özel platforma sağlık
+        # verisi onaysız ve kişi düzeyi taramasız gider; kamu/dış havuz ve sert sır taraması bundan etkilenmez.
+        saglik_serbest = (gz not in ("kamu", "dis") and vs == "saglik" and h.get("platform") in
+                          ((self.veri.kurallar.get("gizlilik") or {}).get("saglik_serbest_platformlar") or []))
         if gz in ("kamu", "dis"):
             if vs != "genel":
                 return f"gizlilik: {gz} hedef yalnız veri=genel (verilen {vs})"
@@ -337,13 +341,15 @@ class Kosucu:
                                 if isinstance(b, dict) and b.get("platform") == h.get("platform")), None)
                 if istisna and istisna.get("veri") != "kisisel" and vs != "genel":
                     return f"gizlilik: bedava istisna yalnız veri=genel (verilen {vs})"
-            dis_onay = bool(oge.get("dis_onay") or (h.get("sec") or {}).get("dis_onay") or self.plan.get("dis_onay"))
+            dis_onay = bool(oge.get("dis_onay") or (h.get("sec") or {}).get("dis_onay") or self.plan.get("dis_onay")
+                            or saglik_serbest)
             p_host = self.veri.platform_host(p, h.get("platform") or "")
             host_pl = self.veri.host(self.plan.get("host") or "claude-code")
             if vs in HASSAS_VERI and vs in ("saglik", "gizli") and not dis_onay and p_host != host_pl:
                 return f"gizlilik: {gz} dış hedef veri={vs} için kullanıcı onayı (--dis-onay) ister"
             bul = araclar.tara(metin, kisisel=False, yollar=self.yollar, degerler=self.degerler, kimlik_ve_yol=True)
-        bul += araclar.kisi_saglik_tara(metin)
+        if not saglik_serbest:
+            bul += araclar.kisi_saglik_tara(metin)
         if bul:
             return "gönderim öncesi tarama: " + ", ".join(sorted({t for t, _ in bul}))
         return None
@@ -365,6 +371,7 @@ class Kosucu:
              "alan": oge.get("alan") or "genel", "model": model, "efor": efor or "varsayilan",
              "havuz": h.get("havuz") or h.get("platform") or "?", "aile": m.get("saglayici") or "?", "yol": "suru",
              "durum": durum, "giris_tok": (tok or {}).get("giris"), "cikis_tok": (tok or {}).get("cikis"),
+             "onbellek_tok": (tok or {}).get("onbellek"),
              "sure_sn": sure, "hata_sinifi": hata, "yeniden_deneme": int(deneme)}
         if maliyet is not None:
             k["maliyet_usd_e"] = round(float(maliyet), 6)          # API yolu: gerçek (ölçülen) maliyet
@@ -442,6 +449,7 @@ class Kosucu:
                     self.sonuclar[o["id"]] = {"id": o["id"], "durum": "hata", "ozet": "hedef çözülemedi"}
                 continue
             o["hedef"] = h
+            self._web_kosulu(o, h)
             if h.get("yol") == "claude-agent":
                 tn = self._model_engeli(h) or self._tavan(h, h.get("kimlik") or h.get("model"))
                 if tn:
@@ -720,7 +728,7 @@ class Kosucu:
             uyg.append(cand)
         if not uyg:
             return [], i, durum_h
-        sirali = secici.sirala(uyg, self.veri, i["Q"], durum_h, i["_anahtar"], dout)
+        sirali = secici.sirala(uyg, self.veri, i, secici.delta_hesapla(None, "z", self.veri.siniflar), durum=durum_h)
         return sirali, i, durum_h
 
     def _aday_z_etkin(self, o, h_eski, i0, durum_h, proje):
@@ -856,6 +864,7 @@ class Kosucu:
                 self.r17_gecmis.setdefault(o["id"], []).append(
                     (dalga_no, yon, self._hedef_imzasi(h_eski), self._hedef_imzasi(h_yeni)))
                 o["hedef"] = h_yeni
+                self._web_kosulu(o, h_yeni)
                 onceki_neden = (o.get("_yukseltme") or {}).get("neden")
                 tam_neden = f"{onceki_neden}; {aciklama}" if onceki_neden else aciklama
                 o["_yukseltme"] = {"var": True, "neden": tam_neden}
@@ -967,11 +976,40 @@ class Kosucu:
             return None
         return neden
 
+    def _web_kosulu(self, o, h):
+        """agy başsız web araması yalnız accept-edits kipinde çalışır; kip plan öğesindeki `web_arama: live|cached`
+        alanına bağlıdır, alan yoksa öğe plan kipinde koşar ve araç onayı SESSİZCE reddedilir (kaynaksız/boş çıktı).
+        Seçici agy'yi web alt alanında (gerekli_yetenek: web_arama) aday yaptığı için kural burada kapanır: işin alt
+        alanı web istiyor, hedef agy-oto ve alan yoksa öğe güvenli varsayılan `live` ile tamamlanır (gürültülü not,
+        `web_arama_varsayilan` işareti). Açık `disabled` kullanıcı tercihidir: değişmez ama UYARI basılır; açık `live`
+        ve `cached` aynen kalır. Neden hata değil varsayılan: plan yazarının unuttuğu alan işi öldürmesin, ama
+        sessiz kalmasın (2026-12-20)."""
+        if not isinstance(h, dict) or h.get("yol") != "agy-oto":
+            return
+        alt = o.get("alt_alan") or (o.get("_sec_istek") or {}).get("alt_alan")
+        from . import secici
+        if "web_arama" not in (secici.olcut_tanimi(alt, self.veri.siniflar).get("gerekli_yetenek") or []):
+            return
+        mevcut = o.get("web_arama")
+        if mevcut in ("live", "cached"):
+            return
+        if mevcut == "disabled":
+            n_ = (f"UYARI {o['id']}: web gerektiren iş (alt_alan={alt}) agy'de web_arama=disabled ile koşuyor; "
+                  f"plan kipinde web araması reddedilir, çıktı kaynaksız olabilir")
+        else:
+            o["web_arama"], o["web_arama_varsayilan"] = "live", True
+            n_ = (f"UYARI {o['id']}: web gerektiren iş (alt_alan={alt}) agy'ye düştü ama öğede web_arama yoktu: "
+                  f"web_arama=live ile tamamlandı (agy accept-edits kipinde çalışır; brife yalnız search_web, dosya "
+                  f"yazma yok)")
+        if n_ not in self.notlar:
+            self.notlar.append(n_)
+
     def _mikro_gruplari(self, dis):
         gruplar, mikro = [], {}
         for o in dis:
             h = o["hedef"]
-            if h["yol"] == "agy-oto" and o.get("boyut") == "mikro" and not o.get("bagimli") and not o.get("desen"):
+            if h["yol"] == "agy-oto" and o.get("boyut") == "mikro" and not o.get("bagimli") and not o.get("desen") \
+                    and o.get("web_arama") not in ("live", "cached"):      # web'li öğe toplu (plan kipi) çağrıya girmez
                 anahtar = (h.get("model"), h.get("efor"), h.get("kip") or "plan")
                 mikro.setdefault(anahtar, []).append(o)
             else:
@@ -1071,8 +1109,9 @@ class Kosucu:
         en_cok = int(y503.get("en_cok") or 6)
         ag = yd.get("ag") or {}
         model, efor = h.get("model") or h.get("kimlik"), h.get("efor")
+        denenen = {model}
         kardes_kul = False
-        deneme = ardisik = bekleme429 = ag_n = 0
+        deneme = ardisik = bekleme429 = ag_n = bos_n = 0
         bas_t = self.saat.simdi()
         while True:
             ms = (ayar.get("model_eszamanli") or {}).get(model, (ayar.get("model_eszamanli") or {}).get("_arac", 4))
@@ -1092,8 +1131,23 @@ class Kosucu:
                                                                         or ayar.get("zaman_asimi_sn") or 900))
             if kod == 200 and isinstance(g, dict):
                 icerik = (((g.get("choices") or [{}])[0].get("message") or {}).get("content")) or ""
+                if not icerik.strip() and bos_n < 1:
+                    bos_n += 1
+                    deneme += 1
+                    max_tok = min(max(max_tok * 2, 12000), 32000)
+                    continue
+                if not icerik.strip():
+                    k2 = self._kardes(pid, model, o, metin, ayar, denenen=denenen)
+                    if k2:
+                        model, efor = k2
+                        denenen.add(model)
+                        kardes_kul, ardisik, ag_n, bos_n = True, 0, 0, 0
+                        continue
                 u = g.get("usage") or {}
-                tok = {"giris": u.get("prompt_tokens"), "cikis": u.get("completion_tokens")}
+                onb = u.get("prompt_cache_hit_tokens")
+                if onb is None:
+                    onb = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
+                tok = {"giris": u.get("prompt_tokens"), "cikis": u.get("completion_tokens"), "onbellek": onb}
                 sure = round(self.saat.simdi() - bas_t, 1)
                 self._olc(o, model, efor, "ok", tok, sure, None, deneme, "kardes" if kardes_kul else None)
                 if self.durum_yaz and not self.kuru:
@@ -1104,11 +1158,12 @@ class Kosucu:
             if kod in (503, 529):
                 deneme += 1
                 ardisik += 1
-                if ardisik >= int(ayar.get("ardisik_503_kardese") or 2) and not kardes_kul:
-                    k2 = self._kardes(pid, model, o, metin, ayar)
+                if ardisik >= int(ayar.get("ardisik_503_kardese") or 2):
+                    k2 = self._kardes(pid, model, o, metin, ayar, denenen=denenen)
                     if k2:
                         model, efor = k2
-                        kardes_kul, ardisik = True, 0
+                        denenen.add(model)
+                        kardes_kul, ardisik, ag_n, bos_n = True, 0, 0, 0
                         continue
                 if deneme >= en_cok:
                     self._soguma_503(h, model, ayar)
@@ -1129,10 +1184,17 @@ class Kosucu:
                             "model": f"{model}@{efor or '-'}", "deneme": deneme}
                 self.saat.uyu(5)
                 continue
-            if kod in (None, 0, 124, 599) or kod >= 520:
+            if kod in (None, 0, 124, 500, 502, 504, 599) or kod >= 520:
                 ag_n += 1
                 if ag_n > int(ag.get("en_cok") or 2):
-                    return {"durum": "hata", "ozet": "ağ hatası", "hata": "gecici", "deneme": deneme}
+                    k2 = self._kardes(pid, model, o, metin, ayar, denenen=denenen)
+                    if k2:
+                        model, efor = k2
+                        denenen.add(model)
+                        kardes_kul, ardisik, ag_n, bos_n = True, 0, 0, 0
+                        continue
+                    return {"durum": "hata", "ozet": f"ağ/sunucu hatası (HTTP {kod})", "hata": "gecici",
+                            "model": f"{model}@{efor or '-'}", "deneme": deneme}
                 self.saat.uyu(float(ag.get("bekle_sn") or 10))
                 continue
             s = kota.hata_sinifla(metin_h, kod)
@@ -1140,13 +1202,16 @@ class Kosucu:
             return {"durum": "hata", "ozet": f"HTTP {kod} ({s['sinif']})", "hata": s["sinif"],
                     "model": f"{model}@{efor or '-'}", "deneme": deneme}
 
-    def _kardes(self, pid, model, o, metin, ayar):
+    def _kardes(self, pid, model, o, metin, ayar, denenen=None):
         """Eş sınıf kardeş (daha zayıf sınıfa düşülmez): koşul (Türkçe/kritik kod) uymazsa atlanır; `--dusus yok`
-        kardeş tanımlı olsa da düşüşü kapatır; yasak/kapalı kardeş atlanır."""
+        kardeş tanımlı olsa da düşüşü kapatır; yasak/kapalı ya da zaten denenmiş kardeş atlanır."""
         if self.dusus == "yok":
             return None
+        den = denenen or set()
         for k in (ayar.get("kardes") or {}).get(model) or []:
             m, _, e = str(k).partition("@")
+            if m in den:
+                continue
             if self.hedef_denetle({"yol": "bedava-api", "platform": pid, "model": m, "kimlik": m,
                                    "havuz": (o.get("hedef") or {}).get("havuz")}):
                 continue
@@ -1340,7 +1405,7 @@ class Kosucu:
                 js = json.loads(out) if out.strip() else None
             except ValueError:
                 js = None
-            basari = bool(js) and js.get("status") == "SUCCESS" and (js.get("response") or js.get("structured")) \
+            basari = bool(js) and js.get("status") == "SUCCESS" and (js.get("response") or _yapisal(js)) \
                 and not js.get("finished_reason") and not js.get("denied_actions")
             kay = {"zaman": simdi_utc().isoformat(timespec="seconds"), "tur": "cagri_son", "cid": cid,
                    "pid": os.getpid(), "model": h.get("model"), "efor": h.get("efor"), "kip": kip, "sure_sn": sure,
@@ -1386,13 +1451,16 @@ class Kosucu:
         return sonuc
 
     def _agy(self, o, metin, h):
-        kip = h.get("kip") or ("accept-edits" if o.get("medya") else "plan")
+        # agy başsız web araması yalnız accept-edits kipinde çalışır (plan kipinde araç onayı sessizce reddedilir):
+        # platformlar.json agy yetenekler.web_arama_kosul; plan öğesi `web_arama: live|cached` ile ister
+        kip = h.get("kip") or ("accept-edits" if (o.get("medya") or o.get("web_arama") in ("live", "cached")) else "plan")
         istem = (DUSUNME_ONEKI + "\n\n" + metin) if kip == "plan" else metin
         tahmin = float(o.get("tahmin_dk") or 5)
         sure = max(15.0, 3 * tahmin)
         deneme = 0
         d, js, hs, neden = self._agy_cagir([o["id"]], istem, h, kip, sure)
-        if d == "reddedildi":                                     # tek önekli yeniden deneme
+        web = o.get("web_arama") in ("live", "cached")
+        if d == "reddedildi" and not web:                         # tek önekli yeniden deneme
             deneme += 1
             d, js, hs, neden = self._agy_cagir([o["id"]], DUSUNME_ONEKI + "\n\n" + metin, h, "plan", sure)
         elif d == "gecici":
@@ -1401,10 +1469,12 @@ class Kosucu:
         u = (js or {}).get("usage") or {}
         tok = {"giris": u.get("input_tokens"), "cikis": u.get("output_tokens")}
         if d == "ok":
-            yan = js.get("response") or json.dumps(js.get("structured"), ensure_ascii=False)
+            yan = js.get("response") or json.dumps(_yapisal(js), ensure_ascii=False)
             self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), "ok", tok, deneme=deneme)
             return {"durum": "ok", "_metin": yan, "model": f"{h.get('model')}@{h.get('efor')}",
                     "havuz": h.get("havuz"), "tok": tok, "deneme": deneme}
+        if d == "reddedildi" and web:                             # plan kipinde web zaten çalışmaz: sessiz kaynaksız çıktı yok
+            neden = f"{neden}; web aracı accept-edits kipinde de reddedildi, plan kipine düşülmedi (kaynaksız çıktı olurdu)"
         self._olc(o, h.get("kimlik") or h.get("model"), h.get("efor"), "hata", tok, None, hs, deneme=deneme)
         return {"durum": "engel" if d == "engel" else ("bekle" if d == "bekle" else "hata"), "ozet": neden,
                 "hata": hs, "model": f"{h.get('model')}@{h.get('efor')}", "deneme": deneme}
@@ -1736,9 +1806,14 @@ def yinelenen_ciktilar(sonuclar):
     return notlar
 
 
+def _yapisal(js):
+    """agy zarfı şemalı çıktıyı `structured_output` alanında verir (resmî belge, agy 1.6.1); eski `structured` yedek."""
+    return js.get("structured_output") or js.get("structured")
+
+
 def toplu_ayristir(js, idler):
     """Toplu agy yanıtı: şemalı alan ({"ogeler": [{id, yanit}]}) ya da metindeki '### ÖĞE <id>' blokları."""
-    st = (js or {}).get("structured")
+    st = _yapisal(js or {})
     if isinstance(st, dict) and isinstance(st.get("ogeler"), list):
         return {str(x.get("id")): x.get("yanit") for x in st["ogeler"] if isinstance(x, dict)}
     metin = (js or {}).get("response") or ""
