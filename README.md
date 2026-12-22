@@ -289,7 +289,7 @@ Command-line helpers (`ork <name>`):
 - **Parallel only when nothing collides.** Parts that write the same file, folder, repository or service run one after the other.
 - **"Update Orkestra" works with any assistant.** `UPDATE.md` names the repository and the safe steps; `ork surum` compares versions.
 - **An effort floor.** Sonnet no longer runs below medium effort. Your own floor goes into `efor_tabani`; `max_efor_yasak` switches off maximum effort.
-- **Fewer agents at once, if you want.** `es_zamanli_ajan: 3` keeps Claude agents and external workers together at three.
+- **No fixed agent limit.** The leader picks the number from your remaining quota, the job and what you say. For a hard cap, `es_zamanli_ajan: 3` keeps Claude agents and external workers together at three.
 - **Readable agent names** (`kod: login form`), and model notes that label vendor claims, measurements and user comments separately.
 - **Fixed:** the published model data failed its own schema check without personal settings, two data files were missing from the package, and Turkish letters broke in piped output on Windows.
 
@@ -738,7 +738,7 @@ Komut satırı yardımcıları (`ork <ad>`):
 - **Yalnız çakışmayan parçalar paralel yürür.** Aynı dosyaya, klasöre, depoya ya da hizmete yazan parçalar sıraya girer.
 - **"Orkestra'yı güncelle" her asistanda çalışır.** `UPDATE.md` depoyu ve güvenli adımları söyler; `ork surum` sürümleri karşılaştırır.
 - **Efor tabanı.** Sonnet artık orta eforun altında çalışmaz. Kendi tabanını `efor_tabani` ile koyarsın; `max_efor_yasak` en yüksek eforu kapatır.
-- **İstersen aynı anda daha az ajan.** `es_zamanli_ajan: 3` yazınca Claude ajanları ile dış işçilerin toplamı üçü geçmez.
+- **Ajan sayısında sabit sınır yok.** Lider sayıyı kalan kotana, işe ve sözüne göre seçer. Kesin bir tavan istersen `es_zamanli_ajan: 3` yaz; Claude ajanları ile dış işçilerin toplamı üçü geçmez.
 - **Ajan adları okunur** (`kod: giriş formu`); model notları üretici iddiasını, ölçümü ve kullanıcı yorumunu ayrı etiketler.
 - **Düzeltildi:** Yayımlanan model verisi, kişisel ayar yokken kendi şema denetiminden geçmiyordu. İki veri dosyası pakette eksikti. Windows'ta başka programa aktarılan çıktıda Türkçe harfler bozuluyordu.
 

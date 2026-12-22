@@ -5,7 +5,7 @@ when_to_use: "alt ajan, paralel iş, büyük okuma/yazma/çeviri, görsel/video/
 argument-hint: "[görev | kota | hafif | ultra | neden <model> <sınıf> | rol <rol> <sınıf> | aç | kapat | guncelle [kip | surum]]"
 metadata:
   repository: "https://github.com/yigityildiz0/orkestra"
-  version: "4.1.1"
+  version: "4.1.2"
 ---
 
 Argüman: "$ARGUMENTS"
@@ -68,7 +68,7 @@ Argümanın ilk sözcüğüne göre:
 
 ## Ne zaman devreye girer
 
-**Varsayılan devirdir:** kullanıcı söylemese de okuma, yazma, kod, test ve araştırma işçiye gider; lider planlar, ayırır, birleştirir, doğrular. Liderde kalan: birkaç araç çağrısıyla biten iş ve kullanıcının "alt ajanda yapma" dediği. Devretmek bölmek değildir: iş başına tek yapımcı, gerekirse tek denetçi; çok mercek, jüri, tekrar turu yok. Eşzamanlı ajan sınırı: `es_zamanli_ajan`. Dosyası, deposu ve hizmeti ayrık parçalar paralel; ortak olan ya da birbirinin çıktısını bekleyen sıralı.
+**Varsayılan devirdir:** kullanıcı söylemese de okuma, yazma, kod, test ve araştırma işçiye gider; lider planlar, ayırır, birleştirir, doğrular. Liderde kalan: birkaç araç çağrısıyla biten iş ve kullanıcının "alt ajanda yapma" dediği. **Ajan sınırı sabit değil:** lider limite, işe, riske, kullanıcının sözüne göre seçer (`suru.md`); katkısız ajan, tur yok. Dosyası, deposu ve hizmeti ayrık parçalar paralel; ortak olan ya da birbirinin çıktısını bekleyen sıralı.
 
 ## Akış
 

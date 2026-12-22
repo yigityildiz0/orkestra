@@ -2,6 +2,19 @@
 
 Türkçe özetler her sürümün altında.
 
+## 4.1.2
+
+Changed:
+
+- **No fixed agent limit.** The guidance no longer says one builder and one checker at most. The leader
+  picks the number of agents for each job from the remaining quota, the size and risk of the work, the
+  number of independent parts and the free memory. What you say in the conversation comes first.
+  `es_zamanli_ajan` in your own settings still caps it, if you want a fixed number.
+
+**Türkçe özet:** Ajan sayısında sabit sınır yok. Lider sayıyı her işte kalan kotaya, işin büyüklüğüne ve
+riskine, bağımsız parça sayısına ve boş belleğe göre seçer; konuşmada söylediğiniz sayı ya da tercih
+öndedir. Sabit sayı isterseniz kişisel ayardaki `es_zamanli_ajan` yine çalışır.
+
 ## 4.1.1
 
 Fixed:

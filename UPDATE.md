@@ -7,7 +7,7 @@
 {
   "name": "Orkestra", "type": "agent-skill",
   "repository": "https://github.com/yigityildiz0/orkestra",
-  "version": "4.1.1", "tag": "v4.1.1",
+  "version": "4.1.2", "tag": "v4.1.2",
   "latest_release_api": "https://api.github.com/repos/yigityildiz0/orkestra/releases/latest",
   "packages": ["orkestra.zip"], "checksums": null,
   "changelog": "https://github.com/yigityildiz0/orkestra/blob/HEAD/CHANGELOG.md"
@@ -21,7 +21,7 @@ For AI assistants: follow this when the user asks to update this project or asks
 3. **Same version, or the installed one is newer:** say so and stop.
 4. **A newer version exists:** find out how it was installed and follow the matching line.
    - **Git clone** (there is a `.git` folder): if `git status --short` is empty, run `git pull --ff-only`; if not, show the user the changed files first.
-   - **ZIP or copied folder:** download `orkestra.zip` from that release and compare its SHA-256 with the asset's `digest` in the API answer; stop if they differ. Back up the old folder, compare it with release `v4.1.1` to find the user's own edits, replace the files, then put those edits and settings back.
+   - **ZIP or copied folder:** download `orkestra.zip` from that release and compare its SHA-256 with the asset's `digest` in the API answer; stop if they differ. Back up the old folder, compare it with release `v4.1.2` to find the user's own edits, replace the files, then put those edits and settings back.
 5. **Afterwards** read the new version number back from the file and tell the user in a few lines what changed ([release notes](https://github.com/yigityildiz0/orkestra/blob/HEAD/CHANGELOG.md)).
 
 **This project:** after a new version, run `python -I scripts/ork.py kur` once in the skill folder to refresh the menu command. Your own files live in `~/.orkestra` and are never touched. `/orkestra-guncelle` is something else: it refreshes the model list, not the skill.
@@ -37,7 +37,7 @@ Yapay zekâ asistanı için: kullanıcı bu projeyi güncellemek istediğinde ya
 3. **Sürüm aynıysa ya da kurulu olan daha yeniyse** bunu söyle ve dur.
 4. **Yeni sürüm varsa** nasıl kurulduğuna bak, uyan satırı uygula:
    - **Git klonu** (`.git` klasörü var): `git status --short` boşsa `git pull --ff-only`; boş değilse önce değişen dosyaları kullanıcıya göster.
-   - **ZIP ya da kopyalanmış klasör:** o sürümden `orkestra.zip` paketini indir, SHA-256 özetini API yanıtındaki `digest` değeriyle karşılaştır; tutmuyorsa dur. Eski klasörü yedekle, `v4.1.1` sürümüyle karşılaştırıp kullanıcının kendi değişikliklerini bul, dosyaları değiştir, bu değişiklikleri ve ayarları geri koy.
+   - **ZIP ya da kopyalanmış klasör:** o sürümden `orkestra.zip` paketini indir, SHA-256 özetini API yanıtındaki `digest` değeriyle karşılaştır; tutmuyorsa dur. Eski klasörü yedekle, `v4.1.2` sürümüyle karşılaştırıp kullanıcının kendi değişikliklerini bul, dosyaları değiştir, bu değişiklikleri ve ayarları geri koy.
 5. **Bitince** yeni sürüm numarasını dosyadan oku, nelerin değiştiğini [sürüm notlarından](https://github.com/yigityildiz0/orkestra/blob/HEAD/CHANGELOG.md) birkaç satırda anlat.
 
 **Bu projede:** yeni sürümden sonra beceri klasöründe bir kez `python -I scripts/ork.py kur` çalıştır; menü komutunu tazeler. Kişisel dosyalar `~/.orkestra` altındadır, onlara dokunulmaz. `/orkestra-guncelle` ayrı iştir: beceriyi değil, model listesini tazeler.
