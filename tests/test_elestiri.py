@@ -326,7 +326,7 @@ class CLI(unittest.TestCase):
         # listelerdeki her ad kendisine eşit kalmalı: yoksa geçerli bir ad artık bulunamaz
         from ork.veri import ad_sade
         s = json.loads((O.KOK / "data" / "siniflar.json").read_text(encoding="utf-8"))
-        for x in [*s["alanlar"], *s["q"], *s["sinyaller"], *(y for v in s["alanlar"].values() for y in v or [])]:
+        for x in [*s["alanlar"], *s["q"], *s["zorluk_rubrigi"]["sinyaller"], *(y for v in s["alanlar"].values() for y in v or [])]:
             self.assertEqual(ad_sade(x), x)
         self.assertEqual(ad_sade("ARAŞTIRMA"), "arastirma")
         self.assertEqual(ad_sade("arastırma"), "arastirma")
