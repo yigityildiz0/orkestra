@@ -484,6 +484,11 @@
           "type": "object"
         }
       }
+    },
+    "es_zamanli_ajan": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "Aynı anda en çok bu kadar alt ajan (Claude + dış işçi toplamı); yoksa platform sınırları geçerli. Açık --paralel geçersiz kılar."
     }
   }
 }

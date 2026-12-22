@@ -13,6 +13,7 @@ import fnmatch
 import json
 import os
 import re
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -59,6 +60,15 @@ class VeriHatasi(Exception):
 
 
 # ------------------------------------------------------------------ yollar
+def utf8_cikti():
+    """Windows'ta stdout ve stderr'i UTF-8 yapar (`-I` PYTHONIOENCODING'i yok sayar; NOT satırları stderr'e gider)."""
+    for akis in (sys.stdout, sys.stderr):
+        try:
+            akis.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass                                          # test yakalayıcısı ya da kapalı akış
+
+
 def skill_kok():
     return Path(__file__).resolve().parents[2]
 
@@ -436,7 +446,8 @@ def platform_normalle(pid, p):
                           "tekil_secim": x.get("tekil_secim"), "efor_bayragi": bool(x.get("efor_bayragi")),
                           "durum": x.get("durum"), "turkce_son_metin": x.get("turkce_son_metin"),
                           "ek_havuzlar": x.get("ek_havuzlar"), "kova_zinciri_durum": x.get("kova_zinciri_durum"),
-                          "yalniz_siniflar": x.get("yalniz_siniflar")})
+                          "yalniz_siniflar": x.get("yalniz_siniflar"), "oncelik": x.get("oncelik"),
+                          "kipler_girdi": x.get("kipler_girdi"), "yetenekler": x.get("yetenekler")})
     elif isinstance(e, list):
         for x in e:
             if isinstance(x, dict):
@@ -514,7 +525,8 @@ class Veri:
         self._roller_c = (ham, self.platformlar_ham, out)
         return out
 
-    def _erisilebilir_kimlikler(self):
+    def erisilebilir_kimlikler(self):
+        """Aktif platformların erişim listesindeki kesin kimlikler; okunamazsa None."""
         ks = set()
         try:
             for pid, p in self.platformlar.items():
@@ -534,7 +546,7 @@ class Veri:
             return r
         mk = self.modeller.get("modeller", {})
         hedef = (r.get("saglayici"), r.get("hat"))
-        ks = self._erisilebilir_kimlikler()
+        ks = self.erisilebilir_kimlikler()
         if not ks or not r.get("hat"):
             return r
 

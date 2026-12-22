@@ -220,6 +220,17 @@
                     "type": "string"
                   }
                 },
+                "oncelik": {
+                  "type": "number",
+                  "description": "aynı havuzda dengi modeller arasında sıra (küçük önce); kalitesi gürültü bandı dışında kalan aday öne geçmez"
+                },
+                "kipler_girdi": {
+                  "type": "array",
+                  "description": "bu yolun modele iletebildiği girdi kipleri; yazılmazsa model kaydı geçerlidir",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "fiyat_cr": {
                   "type": "object",
                   "description": "kredili havuzda 1M token başına kredi (CR): girdi, onbellek, cikti; bilgi amaçlı (USD-e hesabına girmez)"

@@ -21,7 +21,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import disk, surec
-from .veri import (EFOR_SIRA, Veri, VeriHatasi, atomik_yaz, efor_sira, durum_dizini, json_oku, kisisel_dizini, simdi_utc,
+from .veri import (EFOR_SIRA, Veri, VeriHatasi, atomik_yaz, efor_sira, durum_dizini, json_oku, kisisel_dizini, simdi_utc, utf8_cikti,
                    veri_dizini,
                    yerel_fark, zaman_coz)
 
@@ -809,7 +809,16 @@ def alanlar_md(veri):
         ad, yol = rol_yol(kimlik)
         if not ad:
             return "(rolsüz model)"
+        ad += onceki_nesil(kimlik)
         return f"{ad} {efor} ({yol})" if efor else f"{ad} ({yol})"
+
+    def onceki_nesil(kimlik):
+        """Sıra eski nesilde ölçüldüyse işaret: rol adı yeni sürümü gösterir, sayı ona ait değildir."""
+        return "°" if (kay.get(kimlik) or {}).get("durum") == "eski_nesil" else ""
+
+    def secilebilir(etiket):
+        kimlik = str(etiket).partition("@")[0]
+        return kimlik.startswith("arac:") or (kay.get(kimlik) or {}).get("durum") != "emekli"
 
     def rota(r):
         parca = []
@@ -831,7 +840,8 @@ def alanlar_md(veri):
          "(`algoritma.md`). Gürültü bandı δ içindekiler eşit kalite sayılır ve kapasiteye göre dağıtılır. "
          "Rol adı her zaman ailenin en son sürümüdür; kesin kimlik `modeller.json` `roller` yuvasından çözülür. "
          "\"elle\" = otomatik çağrı izni olmayan yol (hazır komut satırı üretilir, kullanıcı çalıştırır). "
-         "Bir alan kullanıcının sabit kuralındaysa (ör. görsel üretim) bu tablo değil kural geçerlidir.", "",
+         "Bir alan kullanıcının sabit kuralındaysa (ör. görsel üretim) bu tablo değil kural geçerlidir. "
+         "Yazan efor puanın ölçüldüğü efordur, öneri değildir; eforu seçici verir. `°` = ölçüm o ailenin önceki neslinden; yeni sürümde ölçülmedi, sıra yaklaşıktır.", "",
          f"Kaynak okuma tarihi: veri dosyasındaki `okuma` alanları. Ölçek kilidi: `z_olcek` = `{m.get('z_olcek')}`.",
          ""]
     s += kademe_tablosu_md(veri)
@@ -845,10 +855,10 @@ def alanlar_md(veri):
             s += ["| Alt alan | Lider | Sıra | Bant içi eşitlik / not | Kaynak |", "|---|---|---|---|---|"]
             for x in tablo:
                 L = lid[x]
-                sira = " > ".join(aday(y) for y in L.get("sira") or [])
+                sira = " > ".join(aday(y) for y in L.get("sira") or [] if secilebilir(y))
                 if L.get("lider"):
                     ad, yol = rol_yol(L["lider"])
-                    ld = f"{ad} ({yol})" if ad else "(rolsüz model)"
+                    ld = f"{ad}{onceki_nesil(L['lider'])} ({yol})" if ad else "(rolsüz model)"
                 else:
                     ld = "araç"
                 esit = "ayrışık (lider bandın dışında)" if L.get("ci_ayrisik") else "bant içinde: kapasiteye göre"
@@ -1209,7 +1219,7 @@ GUNCELLE_ISCILERI = ("T toplayıcı: ucuz kademe, B3 brif + arastirma_toplama mo
                      "D doğrulayıcı: Sol medium (farklı aile, salt okunur), önemli iddiaların kaynağını açar",
                      "L kural kararı: lider Opus high; kullanıcı kuralına dokunan bulgu tek soru")
 GUNCELLE_KAPANIS = ("ork guncelle uygula --web sonuc.json --kuru (fark) -> --kuru'suz yaz (yedek + test + geri alma) -> "
-                    "ork kontrol (karmaşıklık bütçesi dahil) -> Beyin 'Orkestra Geçmişi' satırı + makbuz önerisi -> kısa "
+                    "ork kontrol (karmaşıklık bütçesi dahil) -> varsa kişisel kapanış adımı (`kapanis_kancasi`) -> kısa "
                     "Türkçe rapor + DEFTER satırı")
 KAYNAK_TURLERI = ("resmî değişiklik günlüğü", "resmî blog/duyuru", "model kartı", "sağlayıcı yardım/limit sayfası",
                   "bağımsız benchmark", "güvenilir haber", "yerel CLI kataloğu (canlı)")
@@ -2171,7 +2181,7 @@ def defter_denetle(veri, yol=None):
             continue
         karsi += 1
         for ref in _DEFTER_YOL.findall(satir):
-            # yalnız skill dosyalarına işaret eden kanıt denetlenir (kod, veri, belge, test); kişisel/Beyin yolları değil
+            # yalnız skill dosyalarına işaret eden kanıt denetlenir (kod, veri, belge, test); kişisel yollar değil
             if "<" in ref or "*" in ref or ref.startswith(("~", "/")) or "orkestra" in ref.lower():
                 continue
             if not ((ref.endswith(".py") and "/" not in ref) or ref.startswith(("data/", "references/", "tests/",
@@ -2347,10 +2357,27 @@ def rapor_metni(r):
     return "\n".join(s)
 
 
+def alanlar_bayat(dizin=None, veri=None):
+    """Kişisel alan tablosu (~/.orkestra/alanlar.md) kataloğun ölçeğinden eskiyse uyarı satırları; tablo yoksa boş."""
+    p = Path(dizin or durum_dizini()) / "alanlar.md"
+    if not p.is_file():
+        return []
+    m = re.search(r"`z_olcek` = `([^`]*)`", p.read_text(encoding="utf-8", errors="replace"))
+    simdiki = str((veri or Veri.yukle()).modeller.get("z_olcek"))
+    if m and m.group(1) == simdiki:
+        return []
+    return [f"kişisel alan tablosu eski ölçekte ({m.group(1) if m else 'ölçek yazmıyor'}; katalog {simdiki}): "
+            "`ork guncelle hizli` yeniden üretir"]
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["surum"]:                      # `guncelle surum`: becerinin kendi sürümü, model kaydı değil
+        from . import surum
+        return surum.main(argv[1:])
     ap = argparse.ArgumentParser(prog="ork guncelle", description="Orkestra model/platform kaydını yerel veriyle günceller.")
     ap.add_argument("kip", nargs="?", default="hizli",
-                    help="hizli | tam | platform | platform-ekle <ad> | model <ad> | uygula | serbest metin "
+                    help="surum | hizli | tam | platform | platform-ekle <ad> | model <ad> | uygula | serbest metin "
                          "('X platformunu ekledim')")
     ap.add_argument("ad", nargs="*", help="model / platform-ekle kipinde ad")
     ap.add_argument("--kuru", action="store_true", help="yazmadan rapor")
@@ -2365,10 +2392,7 @@ def main(argv=None):
                     help="platform-ekle: kullanıcı girişi yaptığını söyledi (otomatik doğrulanamayan platform)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+    utf8_cikti()
     kip, ad = a.kip, " ".join(a.ad).strip()
     if kip == "platform" and ad:                   # "platform ekle X", "platform X ekledim" -> ad X
         k2, ad2 = serbest_metin_coz(" ".join([kip] + list(a.ad)))

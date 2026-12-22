@@ -1264,7 +1264,7 @@ class Belgeler(unittest.TestCase):
             self.assertIn(parca, t, parca)
 
     def test_skill_md_tek_satir_ve_sinir(self):
-        t = (O.KOK / "SKILL.md").read_bytes()
+        t = (O.KOK / "SKILL.md").read_bytes().replace(b"\r\n", b"\n")
         self.assertLessEqual(len(t), 12000)
         self.assertIn(b"claude_api", t)
 

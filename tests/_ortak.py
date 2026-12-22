@@ -42,11 +42,14 @@ SIMDI = datetime(2026, 11, 15, 12, 0, tzinfo=timezone.utc)
 
 
 def _kisisel_var():
+    """Kullanıcının kendi doldurduğu kişisel dosyalar var mı. `ork kur`un örnekten ürettiği dosya sayılmaz: duman testleri
+    gerçek platform ve havuz ister, örnek dosyada hepsi kapalıdır."""
     import json as _j
     for ad in ("kullanici-kurallari", "platformlar"):
         f = KISISEL / f"{ad}.json"
         try:
-            if int((_j.loads(f.read_text(encoding="utf-8-sig")) or {}).get("sema") or 0) < 7:
+            d = _j.loads(f.read_text(encoding="utf-8-sig")) or {}
+            if int(d.get("sema") or 0) < 7 or str(d.get("aciklama") or "").startswith("örnekten üretildi"):
                 return False
         except (OSError, ValueError):
             return False

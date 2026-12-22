@@ -878,6 +878,9 @@ def main(argv=None):
         return 3
     plan = plan_olustur(kok, yalniz=set(a.kural) if a.kural else None)
     kapsam = "yedekler" if a.yedekler else "normal"
+    if not disk.politika(yeniden=True):
+        print("UYARI politika dosyası yok ya da okunamadı (data/temizlik.json): yaş ve sayı kuralları uygulanamaz; "
+              "beceriyi yeniden kur (UPDATE.md)", file=sys.stderr)
     sonuc = None
     if a.uygula:
         try:

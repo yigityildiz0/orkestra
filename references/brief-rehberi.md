@@ -9,14 +9,14 @@ Kanıt düzeyi: **A** bağımsız/akademik ölçüm, **B** satıcı iç testi, *
 | Kural | Kanıt |
 |---|---|
 | Bağımsız, ayrıştırılabilir genişlik işi paralel; sıralı ya da bağımlı zincir bölünmez (aynı ölçümde etki büyük artıdan büyük eksiye kadar oynadı) | Kim 2025 (A) |
-| Çok ajan kaliteyi token harcayarak alır (ajan ~4x, çok ajan ~15x sohbet token'ı); çoğu kodlama işinde bölme varsayılan değil | Anthropic 2025 (B) |
+| Çok ajan kaliteyi token harcayarak alır (ajan ~4x, çok ajan ~15x sohbet token'ı): devretmek varsayılandır, bölmek değil. Tek konuluk işi tek işçiye ver; yalnız dosyası ayrık parçaları paralel aç | Anthropic 2025 (B) |
 | Lider doğrular; işçi çıktısı doğrudan birleştirilmez (merkezi doğrulamasız mimari hatayı yayar) | Kim 2025 (A) |
 | Paralel yazmada kilit değil sahiplik manifesti + ayrı çalışma ağacı; ortak dosyalar (kilit dosyası, yapılandırma, göç numaraları) yalnız liderde | Cursor 2026, CC belgeleri (B) |
 | 3-5 işçiyle başla; büyük fan-out (`siniflar.json` `fan_out.sondaj_esigi` üstü) öncesi tek işçiyle sondaj, kalanı P90 × `p90_carpani` ile planla | literatür (A) |
 | Yeni iş türünde önce güçlü modelle taban kur, ölç, sonra ucuza in | OpenAI ajan rehberi (C) |
 | Planlayıcı yazmaz, işçi planlamaz, yargıç yazmaz; ayrı entegratör ajanı darboğazdır | Cursor 2026 (B) |
 
-Küçük işi bölme: her işçi bir brief, bağlam yüklemesi ve doğrulama maliyeti getirir.
+**Çakışma ayrımı brief'ten önce yapılır:** her parçaya yazacağı dosyaları (`cikti`, `yazar`) ve beklediği parçaları (`bagimli`) yaz; `ORK sec --plan` parçaları dalgalara dizer. Aynı dosyaya, depoya (kilit dosyası, göç numarası) ya da hizmete dokunan parçalar aynı dalgada yürümez. Birkaç araç çağrısıyla biten iş liderde kalır: her işçi bir brief, bağlam yüklemesi ve doğrulama maliyeti getirir.
 
 ## 2. Brief şablonu (üç katman, önbellek dostu)
 
@@ -67,6 +67,8 @@ Ağır çıktı (günlük, tam diff, tablo) dosyaya yazılır; yanıtta yalnız 
 | Brief'e "iki kez kontrol et" ya da "alt ajanla doğrula" yazma; ayrı inceleyici yalnız kullanıcının göreceği ya da riskli işte, en çok 2 tur | Anthropic deneyi 2026-12 (B) |
 | Bağımsız araç çağrıları tek seferde paralel; tasarımda örnek görsel ver, kaçınılacak kalıbı adıyla yaz, render edip bak, en çok 2 tur | Anthropic rehberi (B) |
 | Opus lider altında: okuma, tarama, dar kod Sonnet ya da Haiku; tasarım, zor kod, sentez Opus. Bağlamı dolu ajanı yeniden açma, SendMessage ile sürdür | kullanıcı 2026-12-22 |
+| **Az ajan:** iş başına tek yapımcı, gerekiyorsa taze gözlü tek denetçi. Aynı konuya çok mercek, jüri ve tekrar turu varsayılan değildir; yalnız kullanıcı isterse ya da geri dönüşü pahalı kararda açılır. Aynı anda kaç ajan: kişisel `es_zamanli_ajan` | Claude Code belgesi: aynı işi alt ajana vermek yanıtı iyileştirmez, taze denetçi iyileştirir (B) |
+| **Çağrı < 4 dk, uzun işi arka planda:** alt ajanın önbelleği 5 dakika yaşar; tek araç çağrısı bunu aşarsa bütün bağlam yeniden yazılır ve maliyet katlanır (yavaş makinede en sık israf). `ork brief` cümleyi Claude işçilerine kendisi ekler | Claude Code belgesi (B), yerel ölçüm 2026-12-22 |
 | Ayrıntılı ve doğrulanabilir brief toplam token'ı düşürür | Smékal 2026 (A) |
 | Zayıf yürütücüye **hedef düzeyinde kısa plan**; uzun, koşullu "nasıl" yönergesi zayıf modeli bozar | COPE 2025-26 (A-) |
 | Güçlü planı zayıf işçiye enjekte etmek işçinin kendi planından iyidir; aynı ailede kazanç büyüktür | CUDA 2026 (A-) |
@@ -137,7 +139,7 @@ Bütçe öngörü değil devre kesicidir: aynı görevin koşuları arasında to
 | Gemini-B2 | Neon, Helium | B2 + JSON ŞEMA; bağlam önce, MM:SS, `uncertain` |
 
 - Sabit alanlar (durma, kaynak biçimi, şema, öz denetim, yasak, teslim) otomatik dolar ve A katmanında kalır; kardeş briflerde A bayt bayt aynıdır. Tarih B'dedir. İşe özgü alanları (hedef, sınır, bitti, işaretçi, örnek) lider yazar.
-- `ork brief --rol <rol> --denetle <dosya>`: eksik (yok ya da `<doldur>`) zorunlu alanları sayar; eksik varsa brif bir düzey aşağı sayılır. Haiku brifinde "düşünce zincirini yaz" reddedilir (`reasoning_extraction`); yerine "önce araç, sonra JSON" ve "karar ve gerekçe özeti" (`aile-cumleleri.json`). claude-api yolunda `budget_tokens` verilmez. Haiku'nun efor tavanı high: xhigh/max gerekiyorsa merdivende bir üst basamak (Sonnet medium).
+- `ork brief --rol <rol> --denetle <dosya>`: eksik (yok ya da `<doldur>`) zorunlu alanları sayar; eksik varsa brif bir düzey aşağı sayılır. Bütün Claude rollerinde (Opus, Sonnet, Haiku) düşünce sürecini isteyen satır ve `reasoning`/`thinking`/`trace` gibi çıktı alanları reddedilir (`reasoning_extraction`; ret işin düşmesi demektir); yerine "karar ve kısa gerekçe özeti" iste (`aile-cumleleri.json`). claude-api yolunda `budget_tokens` verilmez. Haiku'nun efor tavanı high: xhigh/max gerekiyorsa merdivende bir üst basamak (Sonnet medium).
 - **İş türü modülleri** (`araclar.IS_TURU_MODULLERI`; her birinde bölme kuralı, kapı, birebir çıktı şablonu, yasaklar): `arastirma_toplama`, `sayim_envanter`, `cikarma_siniflama`, `kod_insa`, `hata_bulucu`, `medya_analiz`.
 - **Doğrulayıcı derslerinden zorunlu kurallar** (araştırma modülü): açılmayan sayfaya URL yazılmaz; her sayıya birebir alıntı; karşılaştırma tabanı kaynaktaki gibi kopyalanır; "bulunamadı" demeden önce iki arama yolu denenir ve ikisi de yazılır; okunmayan kaynak hakkında olumsuz hüküm verilmez; sayımlar komutla yeniden yapılır.
 

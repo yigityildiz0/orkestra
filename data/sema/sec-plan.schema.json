@@ -10,6 +10,13 @@
     "is_id": {
       "type": "string"
     },
+    "tamamlanan": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Liderin bitirdiği parçalar: bunlara bağlı olanlar beklemez"
+    },
     "sef": {
       "type": [
         "string",
@@ -95,6 +102,24 @@
             "items": {
               "type": "string"
             }
+          },
+          "sonra_basla": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Yalnız sıra: bu parçalar bitince başlar, sonuçlarına bakmaz. Aynı yere yazan parçalarda kendiliğinden eklenir"
+          },
+          "yazar": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "cikti dışında yazılan dosya, klasör ya da kaynak adı (repo:site, servis:takvim); çakışan parçalar sırayla yürür"
+          },
+          "zorla": {
+            "type": "string",
+            "description": "rol[:efor] ya da kesin kimlik; --zorla yalnız bu alanı boş parçalara uygulanır"
           },
           "sinyaller": {
             "type": "array",

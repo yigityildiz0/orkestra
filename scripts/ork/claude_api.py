@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import surec
-from .veri import VeriHatasi, durum_dizini, json_oku, simdi_utc, zaman_coz
+from .veri import VeriHatasi, durum_dizini, json_oku, simdi_utc, utf8_cikti, zaman_coz
 
 ANAHTAR_ENV = "ORKESTRA_CLAUDE_API_KEY"          # yalnız bu havuzun anahtarı (kullanıcı ortam değişkeni)
 CIPLAK_ANAHTAR_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")      # küresel olarak KULLANILMAZ (uyarı)
@@ -950,10 +950,7 @@ def main(argv=None):
     f.add_argument("--kilit-ac", dest="kilit_ac", action="store_true")
     alt.add_parser("bayrak", help="ikilinin --help'ten doğrulanan bayrakları")
     a = ap.parse_args(argv)
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+    utf8_cikti()
     if a.eylem == "durum":
         return _durum_komutu(a)
     veri = Veri.yukle()

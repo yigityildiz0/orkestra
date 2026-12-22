@@ -56,12 +56,32 @@ class EnYeniSurum(unittest.TestCase):
         self.assertEqual(r["secim"]["kimlik"], "gpt-6.2-sol")
         self.assertTrue(any("eski sürüm" in x for x in r["elenen"].values()))
 
-    def test_yeni_elenirse_eski_yedek_olarak_kalir(self):
+    def _yeni_elenmis(self, durum_eski=None):
         v = self._veri_62()
-        v.modeller["modeller"]["gpt-6.2-sol"]["kapanis"] = {"deger": "2026-11-16", "kapsam": "api", "tur": "en_erken"}
+        M = v.modeller["modeller"]
+        M["gpt-6.2-sol"]["kapanis"] = {"deger": "2026-11-16", "kapsam": "api", "tur": "en_erken"}
+        if durum_eski:
+            M["gpt-6.1-sol"]["durum"] = durum_eski
+        return v
+
+    def test_yeni_elenirse_eskiye_sessiz_dusulmez(self):
+        r = secici.sec({"sinif": "normal"}, self._yeni_elenmis(), O.kota(), {}, O.SIMDI)
+        self.assertNotEqual((r.get("secim") or {}).get("kimlik"), "gpt-6.1-sol")
+        self.assertTrue(any("sessiz düşüş yok" in x for x in r["elenen"].values()))
+
+    def test_zorla_yeni_elenirse_eskiye_sessiz_dusulmez(self):
+        r = secici.sec({"sinif": "normal", "zorla": "sol:high"}, self._yeni_elenmis(), O.kota(), {}, O.SIMDI)
+        self.assertEqual(r["durum"], "hata")
+        self.assertIn("sessizce başka modele düşülmedi", r["gerekce"])
+
+    def test_yedek_isaretli_onceki_nesil_uyariyla_acilir(self):
+        v = self._yeni_elenmis("yedek")
+        for p in v.platformlar_ham["platformlar"].values():      # ailede yalnız Sol kalsın
+            if isinstance(p.get("erisim"), dict):
+                p["erisim"] = {k: x for k, x in p["erisim"].items() if "-sol" in k}
         r = secici.sec({"sinif": "normal"}, v, O.kota(), {}, O.SIMDI)
-        self.assertEqual(r["durum"], "secildi")
-        self.assertEqual(r["secim"]["kimlik"], "gpt-6.1-sol")
+        self.assertEqual((r.get("secim") or {}).get("kimlik"), "gpt-6.1-sol")
+        self.assertTrue(any("yedek modeller açıldı" in u for u in r["uyarilar"]))
 
     def test_filtre_ile_kesin_sabitleme_dokunulmaz(self):
         r = secici.sec({"sinif": "normal", "zorla": "gpt-6.1-sol:high"}, self._veri_62(), O.kota(), {}, O.SIMDI)
@@ -142,18 +162,19 @@ class IkiliVeModelGuncelligi(unittest.TestCase):
         self.assertIn("gpt-6.1-sol", g["en_yeni"].values())
 
     def test_gercek_katalog_en_yeniyi_isaretler(self):
-        # gerçek genel veri: agy listesinde argon yok -> kayıp; codex en yeni sol 6.2
+        # gerçek genel veri: agy listesinde carbon yok -> kayıp; emekli argon zaten biliniyor, kayıp sayılmaz
         from ork.veri import Veri
         v = Veri.yukle(O.KOK / "data", O.GECICI)
         sonuc = {"modeller": {"codex": [{"slug": s, "gorunurluk": "list"} for s in
-                                        ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna", "gpt-6.1-sol")],
+                                        ("gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna",
+                                         "gpt-6.1-sol")],
                               "agy": [{"slug": f"gemini-4-{h}-high", "model": f"gemini-4-{h}"}
-                                      for h in ("neon", "carbon", "hydrogen")]}}
+                                      for h in ("neon", "hydrogen")]}}
         g = kesif.model_guncelligi(v, sonuc)
         self.assertEqual(g["en_yeni"]["sol"], "gpt-6.2-sol")
-        self.assertEqual(g["en_yeni"]["astra"], "gpt-6.2-astra")
-        self.assertIn("gemini-4-argon", g["kayip"])
-        self.assertNotIn("gemini-4-carbon", g["kayip"])
+        self.assertEqual(g["en_yeni"]["astra"], "gpt-6.3-astra")
+        self.assertIn("gemini-4-carbon", g["kayip"])
+        self.assertNotIn("gemini-4-argon", g["kayip"])
 
 
 if __name__ == "__main__":

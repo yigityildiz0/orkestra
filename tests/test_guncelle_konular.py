@@ -58,7 +58,8 @@ class Kapanis(unittest.TestCase):
             r = G.calistir("hizli", vdir=d, kaynaklar=_kaynak(), simdi=S, test_fn=lambda: True, kuru=True)
             m = G.rapor_metni(r)
         satir = next(s for s in m.splitlines() if s.startswith("KAPANIŞ"))
-        for parca in ("uygula --web", "--kuru", "ork kontrol", "Orkestra Geçmişi", "makbuz"):
+        # kapanış adımı kişiye özgüdür: genel pakette yalnız kişisel kancaya gönderme durur
+        for parca in ("uygula --web", "--kuru", "ork kontrol", "kapanis_kancasi"):
             self.assertIn(parca, satir)
 
 

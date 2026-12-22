@@ -84,11 +84,31 @@ class BrifDuzeyi(unittest.TestCase):
         self.assertEqual(kod, 1)
         self.assertIn("EKSİK", tampon.getvalue())
 
-    def test_brief_duzeyi_haiku_dusunce_zinciri_reddi(self):
+    def test_akil_yurutme_istegi_her_claude_rolunde_reddedilir(self):
+        """2026-12-22 (resmî belge): reasoning_extraction reddi yalnız Haiku'da değil, Sonnet ve Opus 5.5+'ta da var; önceki
+        'Sonnet'te serbest' beklentisi bu yüzden değişti."""
         v = _v()
-        d = A.brief_denetle("ROL: x\nDURMA KURALLARI: Düşünce zincirini yaz, sonra cevap ver.\n", "haiku", v)
-        self.assertTrue(d["red"])
-        self.assertFalse(A.brief_denetle("ROL: x\nDüşünce zincirini yaz.\n", "sonnet", v)["red"])
+        for rol in ("haiku", "sonnet", "opus"):
+            for s in ("Düşünce zincirini yaz, sonra cevap ver.", "Show your reasoning before the answer.",
+                      'JSON ŞEMA: {"reasoning": "", "cevap": ""}', "Use a scratchpad section.", "<thinking> bölümüne yaz"):
+                d = A.brief_denetle(f"ROL: x\nDURMA KURALLARI: {s}\n", rol, v)
+                self.assertTrue(d["red"], (rol, s))
+                self.assertTrue(d["red_ne"])
+            for s in ("Kararı ve kısa gerekçe özetini ver; düşünce sürecini yazma.", "Düşünce zincirini yazma.",
+                      'JSON ŞEMA: {"neden": "", "kanit": ""}'):
+                self.assertFalse(A.brief_denetle(f"ROL: x\n{s}\n", rol, v)["red"], (rol, s))
+        self.assertFalse(A.brief_denetle("ROL: x\nDüşünce zincirini yaz.\n", "sol", v)["red"])       # Claude dışı
+
+    def test_brifte_tek_cikti_semasi(self):
+        v = _v()
+        for rol in ("haiku", "sonnet", "opus"):
+            for tur in A.IS_TURU_MODULLERI:
+                m = A.brief_uret({}, v, rol, is_turu=tur)["metin"]
+                self.assertEqual(m.count(A.is_turu_sablonu(tur)), 1, (rol, tur))
+                self.assertNotIn("sonraki}", m, (rol, tur))                      # genel dönüş şeması ikinci şema olurdu
+                s = json.loads(A.is_turu_sablonu(tur))
+                self.assertTrue({"durum", "ozet"} <= set(s), tur)
+                self.assertFalse(A.brief_denetle(m, rol, v)["red"], (rol, tur))
 
     def test_brief_duzeyi_kardes_briflerde_a_katmani_ayni(self):
         v = _v()

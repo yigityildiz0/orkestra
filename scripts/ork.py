@@ -1,4 +1,4 @@
-"""Orkestra v7 tek giriş noktası. Yalnız Python standart kitaplığı (3.10+; 3.12'de doğrulandı); model çağırmaz.
+"""Orkestra tek giriş noktası. Yalnız Python standart kitaplığı (3.10+; 3.12'de doğrulandı); model çağırmaz.
 Kısaltma: `ork` = `python -I "<skill klasörü>/scripts/ork.py"` (Claude Code'da "${CLAUDE_SKILL_DIR}/scripts/ork.py").
 
   ork sec --sinif kod --alan kod --alt-alan gunluk --veri genel [--boyut mikro..cok_buyuk] [--kipler metin,gorsel]
@@ -28,6 +28,7 @@ Kısaltma: `ork` = `python -I "<skill klasörü>/scripts/ork.py"` (Claude Code'd
   ork guncelle [hizli|tam|platform|model <ad>] [--kuru] [--agy] [--json]  |  ork guncelle uygula --web sonuc.json
   ork guncelle platform-ekle <ad> [--kuru]  |  ork guncelle "<ad> platformunu ekledim"  |  uygula --platform f.json
   ork platform yoksay|kabul <id>   (yeni platform sinyali kararı)
+  ork surum [--json]               (bu becerinin sürümü ile GitHub'daki son sürüm; yalnız okur. `ork guncelle surum` aynısıdır)
   ork rol <rol> <sinif> --dogrulayici <üreten rol|kimlik> [--veri ..] [--sef rol:efor] [--tavan-yok]
   ork olc kaydet [--taslak <sec çıktısındaki olc_taslak JSON>] --durum ok ...  |  ork olc ozet
   ork brief --rol <hedef rol> [--sablon brief.json] [--hafif] [--efor high] [--is-turu T] | --denetle <brif dosyası>
@@ -42,7 +43,7 @@ Kısaltma: `ork` = `python -I "<skill klasörü>/scripts/ork.py"` (Claude Code'd
                         (kaynak koruma: Orkestra'nın kendi ürettiği günlük/iş/özet/geçici dosyaları data/temizlik.json
                         politikasına göre döndürür; VARSAYILAN KURU: ne silineceğini ve kazancı gösterir. Yedek,
                         kişisel kural, defter, platformlar asla silinmez. Günde bir kez otomatik ucuz rotasyon çalışır)
-  ork kontrol                      (tüm testler + veri denetimi + temizlik politikası)
+  ork kontrol                      (tüm testler + veri denetimi + temizlik politikası; yaklaşık 3 dk, arka planda çalıştır)
 """
 import sys
 
@@ -58,15 +59,8 @@ from pathlib import Path  # noqa: E402
 BURASI = Path(__file__).resolve().parent
 sys.path.insert(0, str(BURASI))
 
-from ork import araclar, claude_api, devam, guncelle, kapi, kesif, kota, secici, suru, temizle  # noqa: E402
-from ork.veri import Veri, VeriHatasi, skill_kok  # noqa: E402
-
-
-def _utf8():
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+from ork import araclar, claude_api, devam, guncelle, kapi, kesif, kota, secici, surum, suru, temizle  # noqa: E402
+from ork.veri import Veri, VeriHatasi, skill_kok, utf8_cikti  # noqa: E402
 
 
 def _istek_ekle(ap):
@@ -273,7 +267,7 @@ def k_sec(argv):
             print(eng)
             return 2
         _sef_coz(a, veri, durum)
-        return _sec_plan(a, veri, anlik, durum)
+        return _sec_plan(a, veri, anlik, durum, ap)
     hata = _ad_dogrula(a, veri)
     if hata or eng:
         for h in hata + ([eng] if eng else []):
@@ -318,12 +312,37 @@ def k_sec(argv):
     return secici.CIKIS_KODU.get(r.get("durum"), 3)
 
 
-def _sec_plan(a, veri, anlik, durum):
+PLAN_VARSAYILAN = ("zorla", "kip", "dis_onay", "ciddi")            # --plan ile verilirse alanı boş her parçaya uygulanır
+PLAN_KENDI = ("plan", "suru_plani", "json", "kuru", "claude", "taze", "ornek_kabul", "sef", "tavan_yok", "kullanici_yok", "dizin")
+
+
+def _plan_bayraklari(a, ap, plan):
+    """Tek iş bayrakları planda sessizce kaybolmasın: geneli etkileyenler parçalara varsayılan olur, kalanlar söylenir."""
+    cikis = sys.stderr if a.json else sys.stdout
+    verilen = [x.dest for x in ap._actions if x.dest != "help" and getattr(a, x.dest, None) != ap.get_default(x.dest)]
+    for k in [k for k in verilen if k in PLAN_VARSAYILAN]:
+        n = 0
+        for p_ in plan["parcalar"]:
+            if isinstance(p_, dict) and p_.get(k) in (None, ""):
+                p_[k], n = getattr(a, k), n + 1
+        print(f"NOT --{k.replace('_', '-')} {n} parçaya uygulandı (alanı dolu parça kendi değerini korur)", file=cikis)
+    kalan = [k for k in verilen if k not in PLAN_VARSAYILAN + PLAN_KENDI]
+    if kalan:
+        print("NOT --plan ile şu bayraklar kullanılmadı, parçanın kendisine yaz: "
+              + ", ".join("--" + k.replace("_", "-") for k in kalan), file=cikis)
+
+
+def _sec_plan(a, veri, anlik, durum, ap):
     from ork.veri import json_oku
     plan = json_oku(a.plan)
     if not isinstance(plan, dict) or not isinstance(plan.get("parcalar"), list):
         print("HATA plan okunamadı (beklenen: {is_id, parcalar: [...]})")
         return 3
+    _plan_bayraklari(a, ap, plan)
+    if kullanici_yok_mu(durum) or a.kullanici_yok:
+        for p_ in plan["parcalar"]:
+            if isinstance(p_, dict):
+                p_["kullanici_yok"] = True
     # parça adları tekil yolla aynı denetimden geçer (bilinmeyen alan sessizce genel Z'ye düşmez)
     import types
     for p_ in plan["parcalar"]:
@@ -374,8 +393,14 @@ def _sec_plan(a, veri, anlik, durum):
                     print(f"{p['id']}: {u}")
         print(f"PLAN {r['ozet']} · Claude tasarrufu ≈ {r['tasarruf']['tasarruf_usd_e']} USD-e"
               + (f" (%{r['tasarruf']['oran'] * 100:.0f})" if r["tasarruf"].get("oran") is not None else ""))
+        for u in r["uyarilar"]:
+            print(f"NOT {u}")
+        if len(r["dalgalar"]) > 1:
+            print("DALGA " + " -> ".join(", ".join(d) for d in r["dalgalar"]) + " (dalga içi paralel, sonraki öncekini bekler"
+                  + (f"; aynı anda en çok {r['ajan_payi']['toplam']} ajan" if r.get("ajan_payi") else "") + ")")
         for c in r["claude_isleri"]:
-            print(f"CLAUDE {c['id']}: {c['cagri']} · {c['sozlesme']}")
+            print(f"CLAUDE {c['id']}: {c['cagri']} · {c['sozlesme']}"
+                  + (f" · DALGA {c['dalga']}" if len(r["dalgalar"]) > 1 and c.get("dalga") else "") + (f" · ÖNCE {', '.join(c['once'])}" if c["once"] else ""))
         if r.get("sor"):
             print("SOR " + json.dumps(r["sor"], ensure_ascii=False))
         if a.suru_plani:
@@ -412,7 +437,8 @@ def k_plan(argv):
     print(f"{'havuz':16s} {'kalan':>6s} {'taban':>6s} {'R(t)':>6s} {'gün':>5s} {'hedef/gün':>10s} {'ρ':>6s} "
           f"{'o·ρ':>6s} durum")
     for x in p["havuzlar"]:
-        print(f"{x['havuz']:16s} {x['kalan']:6.2f} {x['taban']:6.2f} {x['R']:6.3f} {x['gun']:5.1f} "
+        kalan = "     ?" if x["kalan"] is None else f"{x['kalan']:6.2f}"
+        print(f"{x['havuz']:16s} {kalan} {x['taban']:6.2f} {x['R']:6.3f} {x['gun']:5.1f} "
               f"{x['hedef_pp_gun']:9.1f}pp {x['rho']:6.2f} {x['o_rho']:6.2f} {x['durum']}")
     print("SIRA bugün: " + " -> ".join(p["sira"]))
     for n in p["notlar"]:
@@ -575,6 +601,8 @@ def _atlananlar(sonuc):
 
 
 def k_kontrol(argv):
+    argparse.ArgumentParser(prog="ork kontrol", description="Bütün testler, veri denetimi ve temizlik politikası. Model "
+                            "çağırmaz; yaklaşık 3 dakika sürer: arka planda ya da en az 300 sn sınırla çalıştır.").parse_args(argv)
     testler = skill_kok() / "tests"
     ortam = {k: os.environ.get(k) for k in ("ORKESTRA_DIR", "ORKESTRA_KISISEL", "ORKESTRA_KOTA_KAYNAGI",
                                                   "ORKESTRA_KOTA_ANLIK")}
@@ -608,6 +636,11 @@ def k_kontrol(argv):
     th = temizle.politika_denetle()                  # kaynak koruma politikası (data/temizlik.json) tutarlı mı
     for h in th[:30]:
         print(f"TEMİZLİK {h}")
+    try:
+        for u in guncelle.alanlar_bayat():
+            print(f"UYARI {u}")
+    except Exception as e:                           # noqa: BLE001 (uyarı kontrolü asla düşürmez)
+        print(f"UYARI alan tablosu denetlenemedi ({type(e).__name__})")
     try:                                             # Claude API kredisi politikası: yalnız UYARI (çıkış kodunu bozmaz)
         for u in claude_api.denetle(Veri.yukle()):
             print(f"UYARI {u}")
@@ -622,10 +655,10 @@ KOMUTLAR = {"sec": k_sec, "neden": k_neden, "alanlar": k_alanlar, "kota": kota.m
             "ajanlar": araclar.ajanlar_main, "kur": araclar.kur_main, "disa-aktar": araclar.disa_aktar_main,
             "bedava": araclar.bedava_main, "suru": suru.main, "plan": k_plan, "gizlilik": k_gizlilik,
             "devam": devam.main, "yok": k_yok, "temizle": temizle.main, "claude-api": claude_api.main,
-            "agy-sabitle": k_agy_sabitle, "kapi": kapi.main}
+            "agy-sabitle": k_agy_sabitle, "kapi": kapi.main, "surum": surum.main}
 
 # Günlük otomatik rotasyonu tetiklemeyen komutlar (kendisi temizlik, test koşusu ya da dosya yazmayan yardımcı)
-OTOMATIK_TEMIZLIK_ATLA = {"temizle", "kontrol", "kur", "disa-aktar", "gizlilik", "alanlar"}
+OTOMATIK_TEMIZLIK_ATLA = {"surum", "temizle", "kontrol", "kur", "disa-aktar", "gizlilik", "alanlar"}
 
 
 def _otomatik_temizlik(komut):
@@ -639,7 +672,7 @@ def _otomatik_temizlik(komut):
 
 
 def main(argv=None):
-    _utf8()
+    utf8_cikti()
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help") or argv[0] not in KOMUTLAR:
         print(__doc__)

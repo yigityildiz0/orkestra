@@ -29,6 +29,10 @@
     "acik": true,
     "_aciklama": "R16 şef tavanı (işçi liderin model x eforunu aşmaz). false: kural kapalı, model seçimi lidere bağlı değil (beklenen maliyet)."
   },
+  "efor_tabani": {
+    "_aciklama": "İsteğe bağlı kişisel efor tabanı {rol: efor}, ör. {\"opus\": \"medium\"}. Yalnız yükseltir; genel tablo siniflar.json efor_kurallari."
+  },
+  "max_efor_yasak": false,
   "tabanlar": {
     "_aciklama": "Kalan oran tabanları. Sorulmadan delinmez: gerekirse SOR T1 (plan, tahmini pay, iş sonrası kalan, harcama hızıyla tahmini bitiş, sıfırlanma; yanıt bu_is / sifirlanana_kadar / baska_havuz / efor_dusur / bekle). Kullanıcı yoksa delinmez.",
     "claude_max": {

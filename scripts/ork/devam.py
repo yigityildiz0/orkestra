@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 from . import disk
-from .veri import atomik_yaz, durum_dizini, json_oku, simdi_utc, zaman_coz
+from .veri import atomik_yaz, durum_dizini, json_oku, simdi_utc, utf8_cikti, zaman_coz
 
 SEMA = 1
 BITTI = {"bitti", "kapandi"}
@@ -376,10 +376,7 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--kapat", help="işi kapandı say (artık listelenmez)")
     a = ap.parse_args(argv)
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+    utf8_cikti()
     if a.kapat:
         print("KAPANDI " + a.kapat if kapat(a.kapat) else f"HATA iş kaydı yok: {a.kapat}")
         return 0

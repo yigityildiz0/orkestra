@@ -13,6 +13,13 @@
         "null"
       ]
     },
+    "tamamlanan": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Liderin bitirdiği parçalar: bunlara bağlı olanlar beklemez"
+    },
     "sef": {
       "type": [
         "string",
@@ -115,12 +122,30 @@
               "type": "string"
             }
           },
+          "sonra_basla": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Yalnız sıra: bu parçalar bitince başlar, sonuçlarına bakmaz. Aynı yere yazan parçalarda kendiliğinden eklenir"
+          },
+          "yazar": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "cikti dışında yazılan dosya, klasör ya da kaynak adı (repo:site, servis:takvim); çakışan parçalar sırayla yürür"
+          },
           "max_tokens": {
             "type": "integer",
             "minimum": 1
           },
           "web_arama": {
-            "enum": ["live", "cached", "disabled"],
+            "enum": [
+              "live",
+              "cached",
+              "disabled"
+            ],
             "description": "Codex web arama kipi; alan yoksa çağrı yapılandırması geçerli. agy-oto yolunda live/cached: öğe accept-edits kipinde çalışır ve search_web kullanabilir (brife yalnız search_web, dosya yazma yok yaz). Alt alanı web gerektiren agy öğesinde alan yoksa koşucu live ile tamamlar ve UYARI basar (alan unutulursa plan kipinde web sessizce reddedilirdi); disabled açık tercihtir"
           },
           "zaman_asimi_sn": {
@@ -132,7 +157,12 @@
             "description": "olc kaydına geçer (kalibrasyon hücresi: model@efor × iş türü × brif düzeyi)"
           },
           "brif_duzeyi": {
-            "enum": ["B1", "B2", "B3", "Gemini-B2"]
+            "enum": [
+              "B1",
+              "B2",
+              "B3",
+              "Gemini-B2"
+            ]
           },
           "deneme": {
             "type": "integer",
@@ -197,6 +227,11 @@
           }
         }
       }
+    },
+    "es_zamanli": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "ork sec --plan yazar: es_zamanli_ajan sınırının dış işçi payı"
     }
   }
 }

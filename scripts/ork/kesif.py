@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from . import surec
-from .veri import Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc
+from .veri import Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, utf8_cikti
 
 ORTAM_DESENLERI = (re.compile(r".+_API_KEY$"), re.compile(r".+_BASE_URL$"), re.compile(r"^(OPENAI|ANTHROPIC|GEMINI|GOOGLE_AI)_"))
 VARSAYILAN_PORTLAR = (11434, 1234, 8080, 8000, 5000, 7860, 8188)
@@ -768,10 +768,7 @@ def main(argv=None):
     ap.add_argument("--giris", action="store_true", help="giriş komutlarını çalıştır (yalnız var/yok)")
     ap.add_argument("--surum", action="store_true", help="sürümü --version ile doğrula")
     a = ap.parse_args(argv)
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+    utf8_cikti()
     veri = Veri.yukle()
     r = kesif_yap(veri, port=a.port, agy=a.agy, giris=a.giris, surum=a.surum)
     if a.yaz:

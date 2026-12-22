@@ -62,7 +62,7 @@
     "belirsizse": "bir_ust"
   },
   "alan_sinyalleri": {
-    "_aciklama": "Alan sınıf değildir (kullanıcı kararı 2026-12-13): klinik ve finans/hukuk için ayrı Q tabanı ya da kategori yok. Alt alan yalnız genel zorluk sinyali taşır; sınıfı zorluk_rubrigi belirler (0-1 basit, 2 normal ya da araştırma, 3 zor, 4+ kritik). Hata maliyeti sinyal sayısıdır, doğrulanabilirlik test_yok: dış kanıt (--dis-kanit, --dogrulayici-var) ya da mekanik sınıf varsa test_yok eklenmez ve iş araştırma ya da normal kalır; yoksa test_yok eklenir ve iş zora çıkar (Opus >= high, farklı aileden doğrulama). Kritik yalnız sinyaller üst üste binince (geri alınamaz, belirsiz hedef, uzun otonom...).",
+    "_aciklama": "Alan sınıf değildir (kullanıcı kararı 2026-12-13): klinik ve finans/hukuk için ayrı Q tabanı ya da kategori yok. Alt alan yalnız genel zorluk sinyali taşır; sınıfı zorluk_rubrigi belirler (0-1 basit, 2 normal ya da araştırma, 3 zor, 4+ kritik). Hata maliyeti sinyal sayısıdır, doğrulanabilirlik test_yok: dış kanıt (--dis-kanit, --dogrulayici-var) ya da mekanik sınıf varsa test_yok eklenmez ve iş araştırma ya da normal kalır; yoksa test_yok eklenir ve iş zora çıkar (Opus kapısı, farklı aileden doğrulama). Kritik yalnız sinyaller üst üste binince (geri alınamaz, belirsiz hedef, uzun otonom...).",
     "kanitsiz_sinyal": "test_yok",
     "alt_alan": {
       "klinik": [
@@ -459,8 +459,22 @@
     "kaynak": "AA güven aralığı yayımlamıyor: ±2 Z eşdeğer; Vals ±4; arena CI örtüşmesi (WebDev CI ±10-14); doymuş ölçütte tüm adaylar eşit. aa_elo, diger, uretici ve arena_ci_yoksa [T] tasarım parametresi; olc ile ayarlanır"
   },
   "efor_kurallari": {
-    "_aciklama": "Alt alan -> rol -> {taban, tavan, kullanma}; yalnız ölçümle görülen çöküş ve zararlar. Opus ve Sonnet 5.6'da satır yok: düşük efor bile önceki neslin en üstüne yakın, eforu beklenen maliyet seçer. ultra kipinde tavan yok.",
+    "_aciklama": "Alt alan -> rol -> {taban, tavan, kullanma}; yalnız ölçümle görülen çöküş ve zararlar. Opus 5.6'da satır yok: düşük efor bile önceki neslin en üstüne yakın, eforu beklenen maliyet seçer. _ultra: ultra kipinde (en iyi kalite istendi) efor tabanı; bu kipte tavan yok. Kişisel taban: kullanici-kurallari.json efor_tabani {rol: efor}.",
+    "uzun_turkce": {
+      "sonnet": {
+        "taban": "high",
+        "not": "yerel kör ölçüm (2026-12-21, Sonnet 5.5, farklı aile yargıç): 12 sıralamanın 9'unda high birinci, medium 1; 5.6'da tekrarlanmadı"
+      }
+    },
+    "_ultra": {
+      "opus": "xhigh",
+      "sonnet": "high"
+    },
     "_genel": {
+      "sonnet": {
+        "taban": "medium",
+        "not": "üretici varsayılanı ve kartlardaki öneri; low'da çok adımlı işte araç kullanımı ve kontrol azalır"
+      },
       "haiku": {
         "taban": "medium",
         "not": "low uzun ajan isteminde arama/kontrolü atlar"
@@ -768,7 +782,6 @@
     "claude": [
       "haiku@medium",
       "haiku@high",
-      "sonnet@low",
       "sonnet@medium",
       "opus@low",
       "opus@high"
@@ -835,6 +848,13 @@
     "oy_en_cok": 3,
     "basabas": "p_yukselt < 1 - (c_ucuz + c_dogrulama) / c_guclu",
     "kaynak": "Dekoninck 2024, Rajput 2026, Brown 2024 (bilgi tabanı 7c)"
+  },
+  "gorev_adlari": {
+    "_aciklama": "Alt ajan açıklaması (Agent `description`) bu adlardan biriyle başlar: `kod: giriş formu`. Tek sözlük burasıdır; `ork sec` alanı ada çevirir, `test`, `denetim` ve `plan` adını lider parçanın `ad` alanında verir (`denetim: giriş formu`).",
+    "adlar": ["kod", "test", "denetim", "plan", "araştırma", "tasarım", "yazı", "görsel", "video", "ses", "iş"],
+    "alan": {"kod": "kod", "arastirma": "araştırma", "gorsel_analiz": "görsel", "gorsel_uretim": "görsel", "video_analiz": "video", "video_uretim": "video", "ses": "ses", "yazim": "yazı", "mekanik": "iş"},
+    "alt_alan": {"ui": "tasarım", "dogrulayici": "denetim"},
+    "varsayilan": "iş"
   },
   "fan_out": {
     "baslangic": [
@@ -956,7 +976,8 @@
   },
   "opus_kapisi": {
     "siniflar": [
-      "zor"
+      "zor",
+      "kritik"
     ],
     "sinyaller": [
       "geri_alinamaz",

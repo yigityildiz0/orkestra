@@ -197,7 +197,7 @@ class EkNotVeMerdiven(unittest.TestCase):
         v = _v()
         r = secici.sec({"sinif": "normal", "alan": "yazim", "veri": "genel", "yalniz_havuz": ["claude_max"]}, v,
                        O.kota(), {}, S)
-        for rol, efor, bas in (("opus", "low", ["opus@low", "opus@high"]), ("haiku", "high", ["haiku@high", "sonnet@low"])):
+        for rol, efor, bas in (("opus", "low", ["opus@low", "opus@high"]), ("haiku", "high", ["haiku@high", "sonnet@medium"])):
             self.assertEqual(secici.kaskad_merdiveni(v, "claude", dict(r["secim"], rol=rol, efor=efor))[:2], bas)
 
 

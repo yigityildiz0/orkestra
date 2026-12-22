@@ -14,11 +14,11 @@ A Claude Code skill that picks the model, effort and platform for sub-agent and 
 
 [![Download orkestra.zip](https://img.shields.io/badge/Download-orkestra.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/yigityildiz0/orkestra/releases/latest/download/orkestra.zip)
 [![Releases](https://img.shields.io/badge/Releases-all%20versions-555?style=for-the-badge&logo=github)](https://github.com/yigityildiz0/orkestra/releases)
-[![Changelog](https://img.shields.io/badge/Changelog-what%20changed-8250df?style=for-the-badge)](#what-changed-in-this-release)
+[![Changelog](https://img.shields.io/badge/Changelog-what%20changed-8250df?style=for-the-badge)](CHANGELOG.md)
 
 Orkestra helps Claude Code choose which AI model and service to use for each part of a larger task.  
 It looks at what the task needs and how much usage you have left. If no suitable model has enough usage left, the task waits.  
-Parts that can be done separately run in parallel.  
+Parts that can be done separately run in parallel; parts that would collide run one after the other.  
 The work is checked against tests or sources where possible, then reviewed by a different kind of AI model.
 
 ```mermaid
@@ -70,22 +70,24 @@ Windows (PowerShell), the ZIP route and the remaining setup steps are under [Ins
 | 📊 | **Capacity aware** | Reads what is left in each subscription pool (Claude, Codex, Gemini/Antigravity), plus optional free APIs and local models. Never spends below your per-pool floors and keeps a last share for critical work. |
 | 🧭 | **Leader ceiling** | Workers never exceed the leader's own model and effort. If a task needs more, it asks you instead of quietly downgrading. |
 | ✅ | **Verification that can fail** | Output is checked by external evidence first (tests, schemas, link lookups, the research gate `ork kapi`), then by a different model family. The leader never grades its own work. |
+| 🤝 | **Sub-agents by default** | Substantial work goes to workers without you asking; the leader plans, merges and verifies. Parts that write the same file, repository or service never run at the same time. Say "do not use sub-agents" to keep the work in the chat. |
 | 📝 | **Briefs sized to the worker** | Every model role has a brief level (B1 to B3). A small model gets a stricter brief: fixed fields, a done criterion, a copy-exactly output template. `ork brief --denetle` lints a brief before it is sent. |
 | 🪜 | **Escalation ladder** | A failed result is retried once on the same model, then moved up one step (at most two), then handed back to the leader. Every step records why. |
 | 🧱 | **Cheap workers, fenced in** | Small models (Haiku, Luna, Terra, Hydrogen) never take clinical, legal, code or health-data work and never verify someone else's output. Starting cheap and promoting after measured success are **off by default** (`ucuz_isci.acik` in `data/siniflar.json`). |
 | 🔒 | **Privacy by default** | Data with no declared class counts as unknown. Health and secret data stays on the host provider and local models unless you explicitly approve otherwise. |
-| 🔄 | **Self-updating registry** | `/orkestra-guncelle` finds new models, successors and retirements, and records every score with its source link. |
+| 🔄 | **Self-updating registry** | The skill knows its own repository (`UPDATE.md`, `ork surum`). `/orkestra-guncelle` finds new models, successors and retirements, and records every score with its source link. |
 | 🪶 | **Cheap to run** | The scripts use only the Python standard library and call no model themselves; reading quota and choosing a model cost zero tokens. |
 
 ## How a task is routed
 
 ```mermaid
 flowchart TD
-    T["Your task"] --> C["Classify: class, domain, data class, size"]
+    T["Your task"] --> P["Split: what each part writes and waits for"]
+    P --> C["Classify: class, domain, data class, size"]
     C --> Q["Read quota per pool"]
     Q --> S["ork sec: model, effort, platform"]
     S --> B["Brief at level B1 / B2 / B3 for the target family"]
-    B --> W["Workers run, in parallel when independent"]
+    B --> W["Workers run: independent parts in parallel, colliding parts in turn"]
     W --> G{"Gate: schema, tests, sources, counts"}
     G -->|"pass"| V["Cross-family check"]
     G -->|"fail"| L["Ladder: retry once, then one step up"]
@@ -93,14 +95,15 @@ flowchart TD
     V --> R["Leader reports the choice and every worker"]
 ```
 
-1. **Classify**: task class (mechanical, simple, research, normal, code, hard, critical), domain, data class, size.
-2. **Read quota**: remaining share per pool; unreadable pools count as unknown and are never preferred.
-3. **Select**: `ork sec` ranks every model that clears the quality bar by expected cost and returns the model, effort, platform, a ready call line, fallbacks and, for every model it did not pick, the reason.
-4. **Split and brief**: independent parts run in parallel, each with a brief written for the target model family and level.
-5. **Run, gate and verify**: workers return; a deterministic gate checks what can be checked mechanically, then a different family checks the rest.
-6. **Report**: the leader states the choice up front and lists every worker at the end.
+1. **Split**: each part lists what it writes and which part it waits for. One topic stays one part.
+2. **Classify**: task class (mechanical, simple, research, normal, code, hard, critical), domain, data class, size.
+3. **Read quota**: remaining share per pool; unreadable pools count as unknown and are never preferred.
+4. **Select**: `ork sec` ranks every model that clears the quality bar by expected cost and returns the model, effort, platform, a ready call line, fallbacks and, for every model it did not pick, the reason.
+5. **Brief**: each part gets a brief written for the target model family and level.
+6. **Run, gate and verify**: `ork sec --plan` sorts the parts into waves; each wave runs in parallel. Workers return; a deterministic gate checks what can be checked mechanically, then a different family checks the rest.
+7. **Report**: the leader states the choice up front and lists every worker at the end.
 
-Small tasks are not split: the leader just does them.
+Work that takes only a few tool calls is not handed over: the leader just does it.
 
 **What `ork sec` can answer** (exit codes):
 
@@ -214,13 +217,14 @@ flowchart LR
 | `/orkestra neden <model> <class>` | Why a model was chosen or ruled out. |
 | `/orkestra plan` | Weekly plan: target per day for each pool. |
 | `/orkestra aç` / `kapat` | Orchestrate every substantial task in this session, or stop. |
-| `/orkestra-guncelle [hizli \| tam \| platform \| platform-ekle <name> \| model <name>]` | Update the model and platform registry. `tam` plans source-backed web research for the platforms you own. |
+| `/orkestra-guncelle [hizli \| tam \| surum \| platform \| platform-ekle <name> \| model <name>]` | Update the model and platform registry. `surum` compares the skill itself with the latest release. `tam` plans source-backed web research for the platforms you own. |
 
 The keywords are Turkish (`hafif` = light, `kota` = quota, `neden` = why, `aç`/`kapat` = on/off, `guncelle` = update). You can also steer in plain words:
 
 | You say | Orkestra does |
 |---|---|
 | "use 4 agents" | Sets the worker count. |
+| "do not use sub-agents" | Keeps the whole task in this chat. |
 | "run this on Codex" | Forces that platform (`--zorla`), still inside privacy rules. |
 | "do not spend Claude" | Runs in light mode. |
 | "do it with the best" | Runs in ultra mode. |
@@ -230,6 +234,7 @@ Command-line helpers (`ork <name>`):
 | Command | What it does |
 |---|---|
 | `ork sec --sinif … --alan …` | The selector on its own: model, effort, platform and the reason for every model left out. |
+| `ork sec --plan <parts.json>` | Chooses for every part and prints the waves: what runs in parallel, what waits. |
 | `ork brief --rol <role> --is-turu <type>` | A brief at the role's level; `--denetle <file>` lints one you wrote. |
 | `ork kapi --tur arastirma --dosya <report>` | The research gate: unsourced numbers, missing quotes, inconsistent bases, "not found" without two search routes. Exit 0 verified, 1 refuted, 5 could not be verified. |
 | `ork olc ozet --brif` | Per model, effort, job type and brief level: first-attempt acceptance, promotions and demotions. |
@@ -240,6 +245,7 @@ Command-line helpers (`ork <name>`):
 
 | Command | What it does |
 |---|---|
+| `ork surum` | Compares this copy with the latest release on GitHub. Read-only; exits 5 if GitHub cannot be reached. |
 | `ork kota [--havuz <pool>] [--claude hafta=<left>,5s=<left>]` | Quota read on its own; `--claude` passes Claude's share by hand. |
 | `ork plan` | Weekly plan: target per pool per day, ahead or behind. |
 | `ork kesif --giris` | Which platform CLIs are installed and signed in. |
@@ -257,7 +263,8 @@ Command-line helpers (`ork <name>`):
 
 ## Update
 
-- **The skill:** `git -C ~/.claude/skills/orkestra pull`, then `ork kur` once more to refresh the menu command. If you installed from the ZIP, download the [latest orkestra.zip](https://github.com/yigityildiz0/orkestra/releases/latest/download/orkestra.zip) and unpack it over the old folder; your personal files in `~/.orkestra` are not touched.
+- **Let your AI assistant do it:** say "update Orkestra". [UPDATE.md](UPDATE.md) in the folder names this repository, the installed version and the safe steps. `ork surum` only checks and changes nothing.
+- **By hand:** `git -C ~/.claude/skills/orkestra pull`, then `ork kur` once more to refresh the menu command. If you installed from the ZIP, download the [latest orkestra.zip](https://github.com/yigityildiz0/orkestra/releases/latest/download/orkestra.zip) and unpack it over the old folder; your personal files in `~/.orkestra` are not touched.
 - **Models and platforms:** `/orkestra-guncelle`. Run it when a new model ships, or about once a month.
 
 ## New models: keep it current
@@ -267,19 +274,36 @@ Command-line helpers (`ork <name>`):
 
 ## What changed in this release
 
-**4.0.0: one equation decides.** Every model that clears the quality bar now competes on *expected cost*: what the run costs, priced by how scarce that quota is, plus what a wrong answer would cost you. When a weekly limit runs low its price rises, so work moves to a smaller model or another subscription on its own.
+**4.1.0: sub-agents by default, and a skill that can update itself.**
+
+- **Substantial work goes to sub-agents** without you asking. The leader plans, merges and verifies; short work stays in the chat.
+- **Parallel only when nothing collides.** Parts that write the same file, folder, repository or service run one after the other.
+- **"Update Orkestra" works with any assistant.** `UPDATE.md` names the repository and the safe steps; `ork surum` compares versions.
+- **An effort floor.** Sonnet no longer runs below medium effort. Your own floor goes into `efor_tabani`; `max_efor_yasak` switches off maximum effort.
+- **Fewer agents at once, if you want.** `es_zamanli_ajan: 3` keeps Claude agents and external workers together at three.
+- **Readable agent names** (`kod: login form`), and model notes that label vendor claims, measurements and user comments separately.
+- **Fixed:** the published model data failed its own schema check without personal settings, two data files were missing from the package, and Turkish letters broke in piped output on Windows.
+
+Full list: [CHANGELOG.md](CHANGELOG.md).
+
+<details>
+<summary><b>4.0.0 changes</b></summary>
+
+**One equation decides.** Every model that clears the quality bar now competes on *expected cost*: what the run costs, priced by how scarce that quota is, plus what a wrong answer would cost you. When a weekly limit runs low its price rises, so work moves to a smaller model or another subscription on its own.
 
 | Task (plenty of Claude quota left) | 3.0 picked | 4.0 picks |
 |---|---|---|
 | Everyday code | Opus, high effort | Sonnet, medium effort |
 | Hard task | Opus, high effort | Opus, low effort |
-| Critical task | Opus, xhigh effort | Opus, high effort |
+| Critical task | Opus, xhigh effort | Opus, low to high effort, depending on the area |
 
 - **Claude Opus 5.6 and Sonnet 5.6** replace the 5.5 versions in the model data.
 - **No silent downgrade.** If a model refuses a task or is unavailable, Orkestra stops and tells you. It never slips to an older model.
 - **Prompt rules rewritten** from Anthropic's guides for Opus 5.6 and Sonnet 5.6: a goal and a definition of done instead of step-by-step recipes, no "double-check" lines, one test run for the change and one full run at the end.
 - **Opus can work under Opus.** Reading and narrow code go to Sonnet or Haiku; design, hard code and synthesis can go to Opus.
 - **Fixed:** briefs used the UTC date, so around midnight they could carry the wrong day.
+
+</details>
 
 <details>
 <summary><b>3.0.x changes</b></summary>
@@ -353,6 +377,9 @@ Precedence when rules conflict, highest first:
 | Personal folder | `ORKESTRA_DIR` environment variable | Default `~/.orkestra`. |
 | Platforms and pools | `~/.orkestra/platformlar.json` | `"durum": "aktif"` or `"kapali"`; each pool has a privacy label. |
 | Cheap workers | `ucuz_isci.acik` in `data/siniflar.json` | Off by default. |
+| Effort floor | `efor_tabani` in your rules | For example `{"opus": "medium"}`. It only raises the general floor. |
+| No maximum effort | `max_efor_yasak` in your rules | `true` keeps `max` out of every automatic choice. |
+| Order inside a pool | `oncelik` on a model in `platformlar.json` | Smaller goes first among models of equal quality. |
 | Claude API credit | `claude_api.acik` in your rules + `ORKESTRA_CLAUDE_API_KEY` | Off by default; the key is read only from the environment variable, never from a file. |
 
 Numbers and thresholds live in `data/`, not in the code; `references/algoritma.md` explains the formula.
@@ -400,6 +427,7 @@ Full rules (in Turkish): [references/gizlilik.md](references/gizlilik.md).
 | `references/komut-sablonlari/` | The `/orkestra-guncelle` menu command template that `ork kur` installs. |
 | `scripts/ork.py`, `scripts/ork/` | The command-line tool: selector, quota reader, discovery, updater, research gate. |
 | `data/` | Public model data, schemas and `*.ornek.json` examples of the personal files. |
+| `UPDATE.md`, `CHANGELOG.md` | Where this copy came from and how to update it; what changed. |
 | `docs/img/` | Pixel Office screenshots used in this README. |
 | `tests/` | Test suite, run by `ork kontrol`. |
 
@@ -413,6 +441,8 @@ Run `ork kontrol` before every change and add a test for new behavior. Before pu
 
 [MIT](LICENSE). Third-party scores and licensing notes: [NOTICE.md](NOTICE.md). Claude, Codex, Antigravity and Gemini are named only as platform labels; this project is not affiliated with or endorsed by their owners.
 
+Some working methods are adapted from Avenox's [avenoxskills](https://github.com/avenoxai/avenoxskills) repository (MIT) and public content; Avenox is not affiliated with this project and has not endorsed it.
+
 ---
 
 <a id="turkce"></a>
@@ -425,11 +455,11 @@ Alt ajanlı ve çok adımlı işlerde model, efor ve platformu seçen bir Claude
 
 [![orkestra.zip indir](https://img.shields.io/badge/%C4%B0ndir-orkestra.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/yigityildiz0/orkestra/releases/latest/download/orkestra.zip)
 [![Sürümler](https://img.shields.io/badge/S%C3%BCr%C3%BCmler-t%C3%BCm%C3%BC-555?style=for-the-badge&logo=github)](https://github.com/yigityildiz0/orkestra/releases)
-[![Değişiklik günlüğü](https://img.shields.io/badge/De%C4%9Fi%C5%9Fiklik%20g%C3%BCnl%C3%BC%C4%9F%C3%BC-ne%20de%C4%9Fi%C5%9Fti-8250df?style=for-the-badge)](#bu-sürümde-ne-değişti)
+[![Değişiklik günlüğü](https://img.shields.io/badge/De%C4%9Fi%C5%9Fiklik%20g%C3%BCnl%C3%BC%C4%9F%C3%BC-ne%20de%C4%9Fi%C5%9Fti-8250df?style=for-the-badge)](CHANGELOG.md)
 
 Orkestra, Claude Code'da büyük bir işin hangi parçasını hangi yapay zekâ modelinin ve hizmetin üstleneceğini belirler.  
 İşin gerektirdiklerine ve kalan kullanım hakkına bakar. Uygun modellerin kullanım hakkı yetmezse iş bekler.  
-Birbirine bağlı olmayan parçalar aynı anda yürür.  
+Birbirine bağlı olmayan parçalar aynı anda, çakışacak parçalar sırayla yürür.  
 Sonuç, mümkünse testlerle veya kaynaklarla kontrol edilir. Ardından başka bir model ailesinden bir yapay zekâ sonucu inceler.
 
 ```mermaid
@@ -481,22 +511,24 @@ Windows (PowerShell), ZIP yolu ve kalan adımlar [Kurulum](#kurulum) bölümünd
 | 📊 | **Kapasiteye duyarlı** | Abonelik havuzlarının (Claude, Codex, Gemini/Antigravity), isteğe bağlı ücretsiz API'lerin ve yerel modellerin kalanını okur. Havuz başına koyduğun tabanların altına inmez, son payı kritik işe ayırır. |
 | 🧭 | **Şef tavanı** | İşçi, liderin kendi model ve eforunu aşmaz. İş daha fazlasını gerektiriyorsa sessizce düşürmez, sana sorar. |
 | ✅ | **Kalabilen doğrulama** | Çıktıyı önce dış kanıt (test, şema, bağlantı sorgusu, araştırma kapısı `ork kapi`), sonra farklı bir model ailesi denetler. Lider kendi işine not vermez. |
+| 🤝 | **Varsayılan olarak alt ajan** | Esaslı iş, sen söylemeden işçilere gider; lider planlar, birleştirir ve doğrular. Aynı dosyaya, depoya ya da hizmete yazan parçalar hiçbir zaman aynı anda çalışmaz. "Alt ajanda yapma" dersen iş sohbette kalır. |
 | 📝 | **İşçiye göre brief** | Her model rolünün bir brief düzeyi vardır (B1-B3). Küçük model daha sıkı brief alır: sabit alanlar, bitti ölçütü, birebir çıktı şablonu. `ork brief --denetle` brief'i göndermeden önce denetler. |
 | 🪜 | **Yükseltme merdiveni** | Başarısız sonuç önce aynı modelde bir kez denenir, sonra bir basamak yukarı çıkar (en çok iki basamak), sonra lidere döner. Her basamak gerekçesini kaydeder. |
 | 🧱 | **Ucuz işçi, çitin içinde** | Küçük modeller (Haiku, Luna, Terra, Hydrogen) klinik, hukuk, kod ya da sağlık verisi işine girmez, başkasının çıktısını doğrulamaz. Ucuz başlamak ve ölçülmüş başarıdan sonra terfi **varsayılan olarak kapalıdır** (`data/siniflar.json` içinde `ucuz_isci.acik`). |
 | 🔒 | **Varsayılan olarak gizlilik** | Veri sınıfı belirtilmemişse "bilinmiyor" sayılır. Sağlık ve gizli veri, sen açıkça onaylamadıkça yalnız host sağlayıcıda ve yerel modellerde kalır. |
-| 🔄 | **Kendini güncelleyen kayıt** | `/orkestra-guncelle` yeni modelleri, halefleri ve emeklilikleri bulur; her puanı kaynak bağlantısıyla yazar. |
+| 🔄 | **Kendini güncelleyen kayıt** | Beceri kendi deposunu bilir (`UPDATE.md`, `ork surum`). `/orkestra-guncelle` yeni modelleri, halefleri ve emeklilikleri bulur; her puanı kaynak bağlantısıyla yazar. |
 | 🪶 | **Ucuz çalışır** | Betikler yalnız Python standart kitaplığını kullanır, kendileri model çağırmaz; kota okumak ve model seçmek sıfır token harcar. |
 
 ## Bir iş nasıl yönlendirilir
 
 ```mermaid
 flowchart TD
-    T["Görevin"] --> C["Sınıfla: sınıf, alan, veri sınıfı, boyut"]
+    T["Görevin"] --> P["Böl: her parça ne yazar, neyi bekler"]
+    P --> C["Sınıfla: sınıf, alan, veri sınıfı, boyut"]
     C --> Q["Havuz başına kotayı oku"]
     Q --> S["ork sec: model, efor, platform"]
     S --> B["Hedef aileye göre B1 / B2 / B3 brief"]
-    B --> W["İşçiler koşar, bağımsızsa paralel"]
+    B --> W["İşçiler koşar: bağımsızlar paralel, çakışanlar sırayla"]
     W --> G{"Kapı: şema, test, kaynak, sayım"}
     G -->|"geçti"| V["Farklı aile denetimi"]
     G -->|"kaldı"| L["Merdiven: bir kez tekrar, sonra bir basamak yukarı"]
@@ -504,14 +536,15 @@ flowchart TD
     V --> R["Lider seçimi ve her işçiyi bildirir"]
 ```
 
-1. **Sınıflama:** iş sınıfı (mekanik, basit, araştırma, normal, kod, zor, kritik), alan, veri sınıfı, boyut.
-2. **Kota okuma:** havuz başına kalan pay; okunamayan havuz "bilinmiyor" sayılır ve öne geçmez.
-3. **Seçim:** `ork sec`, kalite sınırını geçen modelleri beklenen maliyete göre sıralar; modeli, eforu, platformu, hazır çağrı satırını, yedekleri ve seçilmeyen her model için nedeni verir.
-4. **Bölme ve brief:** bağımsız parçalar paralel koşar; her birine hedef model ailesine ve düzeye göre yazılmış bir brief gider.
-5. **Yürütme, kapı ve doğrulama:** işçiler döner; mekanik olarak denetlenebilen şeyi deterministik bir kapı denetler, kalanını farklı bir aile.
-6. **Bildirim:** lider seçimi başta söyler, sonda her işçiyi listeler.
+1. **Bölme:** her parçanın ne yazdığı ve hangi parçayı beklediği yazılır. Tek konuluk iş tek parça kalır.
+2. **Sınıflama:** iş sınıfı (mekanik, basit, araştırma, normal, kod, zor, kritik), alan, veri sınıfı, boyut.
+3. **Kota okuma:** havuz başına kalan pay; okunamayan havuz "bilinmiyor" sayılır ve öne geçmez.
+4. **Seçim:** `ork sec`, kalite sınırını geçen modelleri beklenen maliyete göre sıralar; modeli, eforu, platformu, hazır çağrı satırını, yedekleri ve seçilmeyen her model için nedeni verir.
+5. **Brief:** her parçaya hedef model ailesine ve düzeye göre yazılmış bir brief gider.
+6. **Yürütme, kapı ve doğrulama:** `ork sec --plan` parçaları dalgalara dizer; aynı dalgadakiler paralel koşar. İşçiler döner; mekanik olarak denetlenebilen şeyi deterministik bir kapı denetler, kalanını farklı bir aile.
+7. **Bildirim:** lider seçimi başta söyler, sonda her işçiyi listeler.
 
-Küçük işi bölmez: lider kendisi yapar.
+Birkaç araç çağrısıyla biten iş devredilmez: lider kendisi yapar.
 
 **`ork sec` ne yanıt verebilir** (çıkış kodları):
 
@@ -625,13 +658,14 @@ flowchart LR
 | `/orkestra neden <model> <sınıf>` | Bir modelin neden seçildiğini ya da elendiğini gösterir. |
 | `/orkestra plan` | Hafta planı: havuz başına günlük hedef. |
 | `/orkestra aç` / `kapat` | Bu oturumda her esaslı işi orkestrayla yürütür ya da bırakır. |
-| `/orkestra-guncelle [hizli \| tam \| platform \| platform-ekle <ad> \| model <ad>]` | Model ve platform kaydını günceller. `tam` kipi, sahip olduğun platformlar için kaynaklı web araştırması planlar. |
+| `/orkestra-guncelle [hizli \| tam \| surum \| platform \| platform-ekle <ad> \| model <ad>]` | Model ve platform kaydını günceller. `surum`, becerinin kendisini son sürümle karşılaştırır. `tam` kipi, sahip olduğun platformlar için kaynaklı web araştırması planlar. |
 
 Düz sözle de yönlendirebilirsin:
 
 | Sen dersin | Orkestra yapar |
 |---|---|
 | "4 ajan çalıştır" | İşçi sayısını ayarlar. |
+| "alt ajanda yapma" | İşin tamamını bu sohbette tutar. |
 | "bunu Codex'e yaptır" | O platformu zorlar (`--zorla`); gizlilik kuralları yine geçerlidir. |
 | "Claude harcama" | Hafif kipte yürütür. |
 | "en iyisiyle yap" | Ultra kipte yürütür. |
@@ -641,6 +675,7 @@ Komut satırı yardımcıları (`ork <ad>`):
 | Komut | Ne yapar |
 |---|---|
 | `ork sec --sinif … --alan …` | Tek başına seçici: model, efor, platform ve elenen her model için neden. |
+| `ork sec --plan <parcalar.json>` | Her parça için seçim yapar ve dalgaları yazar: hangisi paralel yürür, hangisi bekler. |
 | `ork brief --rol <rol> --is-turu <tür>` | Rolün düzeyinde brief; `--denetle <dosya>` kendi yazdığını denetler. |
 | `ork kapi --tur arastirma --dosya <rapor>` | Araştırma kapısı: kaynaksız sayı, eksik alıntı, tutarsız taban, iki arama yolu denenmeden "bulunamadı". Çıkış 0 doğrulandı, 1 çürütüldü, 5 doğrulanamadı. |
 | `ork olc ozet --brif` | Model, efor, iş türü ve brief düzeyi başına: ilk denemede kabul, terfi ve indirmeler. |
@@ -651,6 +686,7 @@ Komut satırı yardımcıları (`ork <ad>`):
 
 | Komut | Ne yapar |
 |---|---|
+| `ork surum` | Bu kopyayı GitHub'daki son sürümle karşılaştırır. Yalnız okur; GitHub'a ulaşılamazsa 5 koduyla çıkar. |
 | `ork kota [--havuz <havuz>] [--claude hafta=<kalan>,5s=<kalan>]` | Tek başına kota okuma; `--claude` Claude payını elle verir. |
 | `ork plan` | Hafta planı: havuz başına günlük hedef, önde mi geride mi. |
 | `ork kesif --giris` | Hangi platform CLI'larının kurulu ve girişli olduğu. |
@@ -668,7 +704,8 @@ Komut satırı yardımcıları (`ork <ad>`):
 
 ## Güncelleme
 
-- **Skill:** `git -C ~/.claude/skills/orkestra pull`, ardından menü komutunu tazelemek için bir kez daha `ork kur`. ZIP ile kurduysan [son orkestra.zip](https://github.com/yigityildiz0/orkestra/releases/latest/download/orkestra.zip) dosyasını indirip eski klasörün üstüne aç; `~/.orkestra` altındaki kişisel dosyalarına dokunulmaz.
+- **Yapay zekâ asistanına yaptır:** "Orkestra'yı güncelle" de. Klasördeki [UPDATE.md](UPDATE.md) bu depoyu, kurulu sürümü ve güvenli adımları söyler. `ork surum` yalnız denetler, bir şey değiştirmez.
+- **Elle:** `git -C ~/.claude/skills/orkestra pull`, ardından menü komutunu tazelemek için bir kez daha `ork kur`. ZIP ile kurduysan [son orkestra.zip](https://github.com/yigityildiz0/orkestra/releases/latest/download/orkestra.zip) dosyasını indirip eski klasörün üstüne aç; `~/.orkestra` altındaki kişisel dosyalarına dokunulmaz.
 - **Model ve platformlar:** `/orkestra-guncelle`. Yeni model çıkınca ya da ayda bir çalıştır.
 
 ## Yeni modeller: güncel tutun
@@ -678,19 +715,36 @@ Komut satırı yardımcıları (`ork <ad>`):
 
 ## Bu sürümde ne değişti
 
-**4.0.0: seçimi tek denklem yapıyor.** Kalite sınırını geçen bütün modeller artık *beklenen maliyetle* yarışıyor: işin harcayacağı kota (azaldıkça pahalanır) ve yanlış yanıtın sana çıkaracağı bedel. Haftalık limit azalınca iş kendiliğinden daha küçük bir modele ya da başka bir aboneliğe geçer.
+**4.1.0: alt ajan artık varsayılan, beceri de kendini güncelleyebiliyor.**
+
+- **Esaslı iş alt ajana gider;** ayrıca söylemen gerekmez. Lider planlar, birleştirir ve doğrular; kısa iş sohbette kalır.
+- **Yalnız çakışmayan parçalar paralel yürür.** Aynı dosyaya, klasöre, depoya ya da hizmete yazan parçalar sıraya girer.
+- **"Orkestra'yı güncelle" her asistanda çalışır.** `UPDATE.md` depoyu ve güvenli adımları söyler; `ork surum` sürümleri karşılaştırır.
+- **Efor tabanı.** Sonnet artık orta eforun altında çalışmaz. Kendi tabanını `efor_tabani` ile koyarsın; `max_efor_yasak` en yüksek eforu kapatır.
+- **İstersen aynı anda daha az ajan.** `es_zamanli_ajan: 3` yazınca Claude ajanları ile dış işçilerin toplamı üçü geçmez.
+- **Ajan adları okunur** (`kod: giriş formu`); model notları üretici iddiasını, ölçümü ve kullanıcı yorumunu ayrı etiketler.
+- **Düzeltildi:** Yayımlanan model verisi, kişisel ayar yokken kendi şema denetiminden geçmiyordu. İki veri dosyası pakette eksikti. Windows'ta başka programa aktarılan çıktıda Türkçe harfler bozuluyordu.
+
+Tam liste: [CHANGELOG.md](CHANGELOG.md).
+
+<details>
+<summary><b>4.0.0 değişiklikleri</b></summary>
+
+**Seçimi tek denklem yapıyor.** Kalite sınırını geçen bütün modeller artık *beklenen maliyetle* yarışıyor: işin harcayacağı kota (azaldıkça pahalanır) ve yanlış yanıtın sana çıkaracağı bedel. Haftalık limit azalınca iş kendiliğinden daha küçük bir modele ya da başka bir aboneliğe geçer.
 
 | İş (Claude kotası bolken) | 3.0'ın seçtiği | 4.0'ın seçtiği |
 |---|---|---|
 | Günlük kod | Opus, yüksek efor | Sonnet, orta efor |
 | Zor iş | Opus, yüksek efor | Opus, düşük efor |
-| Kritik iş | Opus, çok yüksek efor | Opus, yüksek efor |
+| Kritik iş | Opus, çok yüksek efor | Opus, alana göre düşükten yükseğe |
 
 - **Claude Opus 5.6 ve Sonnet 5.6**, model verisinde 5.5 sürümlerinin yerini aldı.
 - **Sessiz geri düşüş yok.** Model işi reddederse ya da erişilemezse Orkestra durur ve söyler; eski bir modele gizlice geçmez.
 - **İstem kuralları yenilendi.** Anthropic'in Opus 5.6 ve Sonnet 5.6 rehberlerine göre: adım adım tarif yerine hedef ve bitti tanımı, "iki kez kontrol et" cümlesi yok, değişikliğin testi bir kez, tam paket sonda bir kez.
 - **Opus'un altında Opus da çalışabilir.** Okuma ve dar kod Sonnet'e ya da Haiku'ya, tasarım, zor kod ve sentez gerekirse Opus'a gider.
 - **Düzeltildi:** Briflerde UTC tarihi kullanılıyordu; gece yarısı civarında yanlış gün yazılabiliyordu.
+
+</details>
 
 <details>
 <summary><b>3.0.x değişiklikleri</b></summary>
@@ -764,6 +818,9 @@ Kurallar çeliştiğinde öncelik sırası (üstteki geçer):
 | Kişisel klasör | `ORKESTRA_DIR` ortam değişkeni | Varsayılan `~/.orkestra`. |
 | Platform ve havuzlar | `~/.orkestra/platformlar.json` | `"durum": "aktif"` ya da `"kapali"`; her havuzun bir gizlilik etiketi vardır. |
 | Ucuz işçi | `data/siniflar.json` içinde `ucuz_isci.acik` | Varsayılan kapalı. |
+| Efor tabanı | Kurallarında `efor_tabani` | Örneğin `{"opus": "medium"}`. Yalnız genel tabanı yükseltir. |
+| En yüksek efor kapalı | Kurallarında `max_efor_yasak` | `true` iken `max` hiçbir otomatik seçimde çıkmaz. |
+| Havuz içi sıra | `platformlar.json` içinde modelin `oncelik` alanı | Dengi modeller arasında küçük sayı önce gelir. |
 | Claude API kredisi | Kurallarında `claude_api.acik` + `ORKESTRA_CLAUDE_API_KEY` | Varsayılan kapalı; anahtar dosyadan değil, yalnız ortam değişkeninden okunur. |
 
 Sayı ve eşikler koda değil `data/` dosyalarına yazılır; formülü `references/algoritma.md` anlatır.
@@ -811,6 +868,7 @@ Kuralların tamamı: [references/gizlilik.md](references/gizlilik.md).
 | `references/komut-sablonlari/` | `ork kur`'un kurduğu `/orkestra-guncelle` menü komutu şablonu. |
 | `scripts/ork.py`, `scripts/ork/` | Komut satırı aracı: seçici, kota okuyucu, keşif, güncelleyici, araştırma kapısı. |
 | `data/` | Genel model verisi, şemalar ve kişisel dosyaların `*.ornek.json` örnekleri. |
+| `UPDATE.md`, `CHANGELOG.md` | Bu kopyanın nereden geldiği ve nasıl güncelleneceği; neyin değiştiği. |
 | `docs/img/` | Bu README'deki Piksel Ofis ekran görüntüleri. |
 | `tests/` | Test paketi; `ork kontrol` çalıştırır. |
 
@@ -823,3 +881,5 @@ Her değişiklikten önce `ork kontrol` çalıştır, yeni davranışa test ekle
 ## Lisans
 
 [MIT](LICENSE). Üçüncü taraf puanları ve lisans notları: [NOTICE.md](NOTICE.md). Claude, Codex, Antigravity ve Gemini yalnız platform etiketi olarak anılır; bu proje onların sahipleriyle bağlantılı değildir ve onlarca onaylanmamıştır.
+
+Bazı çalışma yöntemleri Avenox'un [avenoxskills](https://github.com/avenoxai/avenoxskills) deposundan (MIT) ve herkese açık içeriklerinden uyarlandı; Avenox'un bu projeyle bağlantısı ya da onayı yoktur.

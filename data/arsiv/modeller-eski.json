@@ -1,0 +1,227 @@
+{
+  "sema": 7,
+  "guncelleme": "2026-12-13T00:00:00Z",
+  "z_olcek": "AA-II-v5.0.1",
+  "aciklama": "Eski model arşivi: kullanılmayan ve yeni halefi olan eski nesil kayıtlar buraya TAŞINIR, silinmez. Canlı kural değildir: Veri yüklemez, seçici görmez; yalnız kayıt geçmişi içindir. Geri almak için kaydı modeller.json \"modeller\" bölümüne geri kopyalayın.",
+  "roller": {},
+  "modeller": {
+    "claude-fable-5-1": {
+      "saglayici": "anthropic",
+      "hat": "fable",
+      "rol": null,
+      "nesil": "5.1",
+      "durum": "eski_nesil",
+      "soy": null,
+      "cikis": null,
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": null,
+      "cikti_tavan": null,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "varyantlar": {},
+      "alanlar": {},
+      "kanit": [
+        {
+          "alan": "durum",
+          "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+          "okuma": "2026-11-15"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-11-15",
+          "olay": "eklendi",
+          "onay": "otomatik"
+        },
+        {
+          "tarih": "2026-12-13",
+          "olay": "durum",
+          "onay": "kullanici",
+          "not": "arşive taşındı: kullanılmayan eski nesil",
+          "halef": "claude-fable-5-2"
+        }
+      ]
+    },
+    "gpt-5.6-sol": {
+      "saglayici": "openai",
+      "hat": "sol",
+      "rol": null,
+      "nesil": "5.6",
+      "durum": "eski_nesil",
+      "soy": null,
+      "cikis": null,
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": null,
+      "cikti_tavan": null,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "varyantlar": {},
+      "alanlar": {},
+      "nitelik": {
+        "kisit": "katalogda Previous/Older generation; kota çarpanı 1.4-2.8x; seçilmez"
+      },
+      "kanit": [
+        {
+          "alan": "durum",
+          "url": "https://developers.openai.com/api/docs/deprecations",
+          "okuma": "2026-11-15"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-11-15",
+          "olay": "eklendi",
+          "onay": "otomatik"
+        },
+        {
+          "tarih": "2026-12-13",
+          "olay": "durum",
+          "onay": "kullanici",
+          "not": "arşive taşındı: kullanılmayan eski nesil",
+          "halef": "gpt-6.2-sol"
+        }
+      ]
+    },
+    "gpt-5.6-terra": {
+      "saglayici": "openai",
+      "hat": "terra",
+      "rol": null,
+      "nesil": "5.6",
+      "durum": "eski_nesil",
+      "soy": null,
+      "cikis": null,
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": null,
+      "cikti_tavan": null,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "varyantlar": {},
+      "alanlar": {},
+      "nitelik": {
+        "kisit": "katalogda Previous/Older generation; kota çarpanı 1.4-2.8x; seçilmez"
+      },
+      "kanit": [
+        {
+          "alan": "durum",
+          "url": "https://developers.openai.com/api/docs/deprecations",
+          "okuma": "2026-11-15"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-11-15",
+          "olay": "eklendi",
+          "onay": "otomatik"
+        },
+        {
+          "tarih": "2026-12-13",
+          "olay": "durum",
+          "onay": "kullanici",
+          "not": "arşive taşındı: kullanılmayan eski nesil",
+          "halef": "gpt-6.1-terra"
+        }
+      ]
+    },
+    "gpt-5.6-luna": {
+      "saglayici": "openai",
+      "hat": "luna",
+      "rol": null,
+      "nesil": "5.6",
+      "durum": "eski_nesil",
+      "soy": null,
+      "cikis": null,
+      "kapanis": null,
+      "kipler": {
+        "girdi": [
+          "metin",
+          "gorsel"
+        ],
+        "cikti": [
+          "metin"
+        ]
+      },
+      "baglam": null,
+      "cikti_tavan": null,
+      "gorev": "chat",
+      "eforlar": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "varyantlar": {},
+      "alanlar": {},
+      "nitelik": {
+        "kisit": "katalogda Previous/Older generation; kota çarpanı 1.4-2.8x; seçilmez"
+      },
+      "kanit": [
+        {
+          "alan": "durum",
+          "url": "https://developers.openai.com/api/docs/deprecations",
+          "okuma": "2026-11-15"
+        }
+      ],
+      "gecmis": [
+        {
+          "tarih": "2026-11-15",
+          "olay": "eklendi",
+          "onay": "otomatik"
+        },
+        {
+          "tarih": "2026-12-13",
+          "olay": "durum",
+          "onay": "kullanici",
+          "not": "arşive taşındı: kullanılmayan eski nesil",
+          "halef": "gpt-6-luna"
+        }
+      ]
+    }
+  },
+  "liderler": {}
+}

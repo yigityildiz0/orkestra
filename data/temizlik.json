@@ -1,0 +1,145 @@
+{
+  "sema": 1,
+  "aciklama": "Kaynak koruma politikası: Orkestra'nın KENDİ ürettiği dosyaların rotasyonu ve boyut tavanı. Yalnız burada adı geçen desenler silinir; desen dışı her dosya 'tanınmayan' sayılır ve dokunulmaz. Kullanıcı yedekleri (adında 'yedek' geçenler, elle-* klasörleri), kişisel kurallar, defter, platformlar, durum.json, claude_api_defter.json (Claude API kredi defteri) ve *.yerel.json kodda sabit korunur (scripts/ork/temizle.py ASLA_*), bu dosya onları açamaz. 'onay' alanlı kurallar (otomatik yedek klasörleri, araştırma çıktıları) yalnız `ork temizle --uygula --yedekleri-de` ile, günlük otomatik rotasyon bunlara asla dokunmaz. Belge: references/calisma-dongusu.md 'Kaynak koruma'.",
+  "otomatik": {
+    "aralik_saat": 24,
+    "yarim_kalirsa_dk": 10,
+    "sure_butcesi_ms": 50
+  },
+  "okuma": {
+    "jsonl_pencere_bayt": 4194304,
+    "json_azami_bayt": 8388608
+  },
+  "bellek": {
+    "aday_kova_en_cok": 200,
+    "not_en_cok": 200
+  },
+  "jsonl": {
+    "olc": {"dosya": "olc.jsonl", "azami_bayt": 2097152, "azami_gun": 180, "hedef_oran": 0.5},
+    "kota-gecmis": {"dosya": "kota-gecmis.jsonl", "azami_bayt": 1048576, "azami_gun": 14, "hedef_oran": 0.5},
+    "agy-cagri": {"dosya": "agy-cagri.jsonl", "azami_bayt": 1048576, "azami_gun": 30, "hedef_oran": 0.5},
+    "degisiklik-gunlugu": {"dosya": "guncelle/degisiklik-gunlugu.jsonl", "azami_bayt": 524288, "azami_gun": 365, "hedef_oran": 0.5}
+  },
+  "kurallar": [
+    {
+      "ad": "is-kaydi-bitmis",
+      "tur": "dosyalar",
+      "dizin": "is",
+      "desen": "*.json",
+      "imza": ["sema", "is_id", "durum"],
+      "durumlar": ["bitti", "kapandi"],
+      "azami_gun": 14,
+      "en_cok": 40,
+      "azami_bayt": 3145728,
+      "otomatik": true,
+      "aciklama": "Biten ve kapatılan iş kayıtları (ork devam yalnız yarım işleri okur). İmza: üst düzey sema, is_id, durum"
+    },
+    {
+      "ad": "is-kaydi-yarim",
+      "tur": "dosyalar",
+      "dizin": "is",
+      "desen": "*.json",
+      "imza": ["sema", "is_id", "durum"],
+      "durum_disi": ["bitti", "kapandi"],
+      "azami_gun": 60,
+      "canli_koru": true,
+      "otomatik": true,
+      "aciklama": "Yarım kalan iş: devam için 60 gün korunur; süreci canlıysa asla"
+    },
+    {
+      "ad": "suru-ozet",
+      "tur": "dosyalar",
+      "dizin": "suru",
+      "desen": "*-ozet.json",
+      "azami_gun": 30,
+      "en_cok": 200,
+      "azami_bayt": 1048576,
+      "otomatik": true,
+      "aciklama": "Sürü koşucusunun iş özetleri (ork suru durum)"
+    },
+    {
+      "ad": "yedek-klasoru",
+      "tur": "klasorler",
+      "dizin": "guncelle",
+      "desen_regex": "^\\d{8}T\\d{6}Z$",
+      "icerik": "*.json",
+      "en_cok": 10,
+      "onay": "yedek",
+      "otomatik": false,
+      "aciklama": "Orkestra'nın güncelleme öncesi KENDİ otomatik yedekleri (UTC zamanlı klasör); son 10 kalır. Adında 'yedek' geçen ya da elle-* her kullanıcı yedeği korunur. Yedek olduğu için yalnız --yedekleri-de ile"
+    },
+    {
+      "ad": "arastirma-klasoru",
+      "tur": "klasorler",
+      "dizin": "guncelle/arastirma",
+      "desen_regex": "^\\d{8}T\\d{6}Z$",
+      "icerik": "*",
+      "en_cok": 5,
+      "azami_gun": 30,
+      "onay": "yedek",
+      "otomatik": false,
+      "aciklama": "guncelle araştırma planı çıktıları (brief + sonuç); yalnız --yedekleri-de"
+    },
+    {
+      "ad": "yedek-dosyasi",
+      "tur": "yedek_dosyalari",
+      "dizinler": ["."],
+      "desen_regex": "^(?P<ad>.+)\\.bak-orkestra-\\d{14}$",
+      "en_cok": 10,
+      "onay": "yedek",
+      "otomatik": false,
+      "aciklama": "araclar._yedekle ürünü *.bak-orkestra-<zaman> (durum dizini): her asıl dosya için son 10; yedek olduğu için yalnız --yedekleri-de"
+    },
+    {
+      "ad": "yedek-dosyasi-ajan",
+      "tur": "yedek_dosyalari",
+      "dizinler": ["~/.claude/commands", "~/.claude/agents", "~/.codex/agents"],
+      "desen_regex": "^(?P<ad>.+)\\.bak-orkestra-\\d{14}$",
+      "en_cok": 10,
+      "onay": "yedek",
+      "otomatik": false,
+      "aciklama": "`ork kur` ve `ork ajanlar --yaz`ın menü/ajan dosyalarının yanına bıraktığı *.bak-orkestra-<zaman> (kullanıcının kendi yedeği ya da adında 'yedek' geçen dosya sayılmaz); son 10 kalır, yalnız --yedekleri-de"
+    },
+    {
+      "ad": "gecici-dosya",
+      "tur": "dosyalar",
+      "dizin": ".",
+      "alt_dizinler": ["is", "suru", "guncelle", "kilit", "devir"],
+      "desen": "*.tmp",
+      "azami_dk": 60,
+      "otomatik": true,
+      "aciklama": "Atomik yazımın yarım kalmış geçici dosyası (süreç öldüyse yetim kalır)"
+    },
+    {
+      "ad": "bozuk-durum",
+      "tur": "dosyalar",
+      "dizin": ".",
+      "desen": "*.bozuk",
+      "azami_gun": 14,
+      "otomatik": true,
+      "aciklama": "durum.json bozulunca kenara alınan kopya (kota._durum_oku_kati)"
+    },
+    {
+      "ad": "yetim-kilit",
+      "tur": "kilitler",
+      "dizin": ".",
+      "alt_dizinler": ["kilit"],
+      "desen": "*.lock",
+      "azami_dk": 60,
+      "otomatik": true,
+      "aciklama": "Süreç kilidi (durum.json.lock, kilit/*.lock: pid'li) sahibi ölmüşse ya da işletim sistemi kilidi (agy.lock) kimsede değilse; bir saatten gençleri ve canlı sahibi olanlar korunur"
+    },
+    {
+      "ad": "onbellek",
+      "tur": "dosyalar",
+      "dizin": ".",
+      "adlar": ["kota-anlik.json", "kesif-anlik.json", "claude-gozlem.json", "claude-kota.json"],
+      "azami_gun": 14,
+      "otomatik": true,
+      "aciklama": "Kısa ömürlü okuma önbellekleri (en çok 10-45 dk geçerli; 14 günden eskisi kullanılamaz, okuma yeniden üretir)"
+    }
+  ],
+  "durum_budama": {
+    "sor_kararlari_bayat_gun": 1
+  }
+}

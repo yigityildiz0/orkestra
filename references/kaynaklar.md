@@ -66,6 +66,26 @@ Model puanları ve fiyatlar burada değil, kaynak bağlantısı ve okuma tarihiy
 
 Değerler bu belgeye kopyalanmaz; kaynak bağlantısı ve okuma tarihi kaydın yanındadır.
 
+## Model davranışı (okuma 2026-12-22)
+
+R üretici, B bağımsız ölçüm, S ürün satan üçüncü taraf, K kullanıcı yorumu.
+
+| Model | Tür | Adres |
+|---|---|---|
+| Opus 5.6, Sonnet 5.6 | R | anthropic.com/claude-opus-5-6-and-sonnet-5-6 (21.12.2026) · platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6 ve .../prompting-claude-sonnet-5-6 · code.claude.com/docs/en/best-practices, /model-config, /sub-agents, /prompt-caching |
+| Opus 5.6, Sonnet 5.6 | B | artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6 · vals.ai/benchmarks/terminal-bench-4-1 ve /terminal-bench-science (21.12.2026) |
+| Opus 5.6, Sonnet 5.6 | S | coderabbit.ai/blog/claude-opus-sonnet-5-6-code-review (22.12.2026) · llm-stats.com/blog/research/claude-opus-5-6-sonnet-5-6-launch (üretici sayılarının ikincil aktarımı) |
+| Opus 5.6, Sonnet 5.6 | K | news.ycombinator.com/item?id=50997690 ve bağlı yorumlar · lennysnewsletter.com/p/how-i-ai-opus-56-and-sonnet-56-review (21.12.2026) |
+| Haiku 5.5 | R | platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5 · .../about-claude/models/optimizing-for-cost-and-intelligence |
+| Haiku 5.5, Luna 6 | B / K | artificialanalysis.ai/models/releases/claude-haiku-5-5 · artificialanalysis.ai/articles/gpt-6-sol-and-luna-push-the-cost-efficiency-frontier (22.09.2026) · news.ycombinator.com/item?id=50721767 |
+| Astra 6.3 | R | developers.openai.com/api/docs/guides/prompt-engineering · developers.openai.com/api/docs/guides/latest-model (tarihsiz) |
+| Astra 6.3 | B / K | artificialanalysis.ai/models/releases/gpt-6-3-astra · flaviocopes.com/gpt-6-3-astra (14.12.2026) · thezvi.substack.com/p/almost-everybody-likes-astra-63 (15.12.2026) · news.ycombinator.com/item?id=50857431 |
+| Sol 6.2 | R / B / S / K | developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra.md (Sol'a özel istem bölümü yok) · artificialanalysis.ai/models/releases/gpt-6-2-sol · eesel.ai/blog/gpt-6-2-sol-review · news.ycombinator.com/item?id=50691356 |
+| Neon 4 | R / B / S | aistudio.google.com/docs/whats-new-gemini-4-neon · aistudio.google.com/docs/prompting-strategies · artificialanalysis.ai/models/gemini-4-neon (v5.1) · qcode.cc/en/gemini-4-neon-developer-review (02.12.2026, kullanıcı yorumu aktarır) |
+| Açık modeller | R / B | huggingface.co/zai-org/GLM-5.3 · api-docs.deepseek.com/guides/thinking_mode.md · huggingface.co/Qwen/Qwen3.8-Flash-Next · artificialanalysis.ai/models/glm-5-3 · arxiv.org/html/2609.15467v1 |
+
+Açılamadı: 5.6 sistem kartları, Reddit, YouTube. Bu kaynaklara dayanan satır yazılmadı.
+
 ## Satıcı belgeleri
 
 Satıcı prompt rehberleri ve CLI belgeleri (B ya da C) sürüme bağlıdır; atıf yerine `platform-notlari.md` içinde davranış olarak yazılır ve `guncelle` sırasında yeniden okunur. Kurulu istemcide doğrulanan davranış (ör. Agent aracının `effort` alanı) R sayılır.

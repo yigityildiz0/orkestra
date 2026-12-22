@@ -10,7 +10,7 @@ Platform/model adı kodda yok: sınırlar, çağrı şablonları ve kardeşler k
 Kesinti dayanıklılığı: her öğe biter bitmez `~/.orkestra/is/<is_id>.json` kaydına yazılır (devam.py); süreç ya da
 bilgisayar ölürse `ork devam` yarım işi gösterir, `--devam <is_id>` yalnız kalan öğeleri yürütür.
 Kullanım: ork suru calistir --plan suru.json [--paralel N] [--kuru] [--dusus izinli|yok] [--kullanici-yok] [--json]
-          ork suru calistir --devam <is_id>
+          ork suru calistir --devam <is_id> [--tamam id,id]     (--tamam: liderin bitirdiği işler; bağlı öğeler açılır)
           ork suru durum --is <is_id> · ork suru temizle --agy [--gun 7] [--uygula]
 """
 import argparse
@@ -35,7 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
-from . import araclar, claude_api, devam, disk, kota, surec
+from . import araclar, claude_api, dalga, devam, disk, kota, surec
 from .veri import service_tier_temizle_argv, HASSAS_VERI, Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, skill_kok, zaman_coz
 
 OZET_TAVAN = 4096
@@ -418,11 +418,26 @@ class Kosucu:
     def calistir(self):
         bas = self.saat.simdi()
         isler = [dict(x) for x in (self.plan.get("isler") or [])]
+        self.tamamlanan = set(dalga.liste(self.plan.get("tamamlanan")))
+        dl = dalga.dalgala(isler, self.tamamlanan | set(self.onceki_sonuc))
+        self.notlar.extend(f"NOT {u}" for u in dl["uyarilar"])
+        for o in isler:
+            if dl["sonra"].get(str(o.get("id"))):
+                o["sonra_basla"] = dl["sonra"][str(o["id"])]
         claude, dis, digerleri = [], [], []
         for o in isler:
             o["id"] = str(o.get("id"))
             if o["id"] in self.onceki_sonuc:
                 self.sonuclar[o["id"]] = self.onceki_sonuc[o["id"]]
+                continue
+            if o["id"] in self.tamamlanan:               # lider bitirdi (Agent, elle iş): çıktı yolu varsa dosya da olmalı
+                gecti, neden = devam.cikti_gecerli(o["cikti"], o.get("gecerli")) if o.get("cikti") else (True, None)
+                self.sonuclar[o["id"]] = {"id": o["id"], "durum": "ok" if gecti else "bekle", "cikti": o.get("cikti"),
+                                          "ozet": "lider tamamladı (--tamam)" if gecti else
+                                          f"--tamam verildi ama çıktı geçersiz: {neden}"}
+                continue
+            if o["id"] in dl["hatalar"]:
+                self.sonuclar[o["id"]] = {"id": o["id"], "durum": "hata", "ozet": dl["hatalar"][o["id"]]}
                 continue
             if self.sef_hata:
                 self.sonuclar[o["id"]] = {"id": o["id"], "durum": "engel", "ozet": self.sef_hata}
@@ -466,11 +481,15 @@ class Kosucu:
                 digerleri.append(o)
                 self.sonuclar[o["id"]] = {"id": o["id"], "durum": "bekle", "ozet": f"elle yol ({h.get('yol')}): "
                                           f"otomatik yürütülmez"}
+        self.lider_isi = {o["id"] for o in claude}
+        self.plan_idleri = {o["id"] for o in isler}
         gruplar = self._mikro_gruplari(dis)
         paralel = self.paralel or max(1, sum(int(self.suru_ayari(p).get("hesap_eszamanli_kullan") or 1)
                                              for p in {o["hedef"]["platform"] for o in dis}) or 1)
         ex_max = max(1, min(paralel, 32))
-        dalga_sinir = max(1, int(self.dalga_boyutu or self.plan.get("dalga_boyutu") or ex_max))
+        # kişisel sınır (es_zamanli_ajan): açık --paralel ya da dalga_boyutu verilmediyse aynı anda en çok o kadar grup
+        ajan_sinir = None if self.paralel else (self.plan.get("es_zamanli") or self.veri.kurallar.get("es_zamanli_ajan"))
+        dalga_sinir = max(1, int(self.dalga_boyutu or self.plan.get("dalga_boyutu") or ajan_sinir or ex_max))
         bekleyen = list(gruplar)
         dalga_no = 0
         with ThreadPoolExecutor(max_workers=ex_max) as ex:
@@ -512,14 +531,23 @@ class Kosucu:
         return self._ozet(isler, claude, sure)
 
     def _bagimli_hazir(self, grup):
-        """Bağımlılar bittiyse True; bağımlı başarısızsa öğe `bekle` yazılır (True döner, yürütülmez)."""
+        """Öncekiler bittiyse True. Bağımlı başarısızsa öğe `bekle` yazılır (True döner, yürütülmez); `sonra_basla` yalnız
+        sıra ister, sonuca bakmaz. Liderde yürüyen (Agent, elle ya da plan dışı) iş burada bitemez: öğe `bekle` yazılır."""
         for o in grup:
-            for b in o.get("bagimli") or []:
-                r = self.sonuclar.get(str(b))
+            bagimli = dalga.liste(o.get("bagimli"))
+            for b in bagimli + dalga.liste(o.get("sonra_basla")):
+                if b in self.tamamlanan and b not in self.plan_idleri:
+                    continue
+                r = self.sonuclar.get(b)
+                if not r and (b in self.lider_isi or b not in self.plan_idleri):
+                    self.sonuclar[o["id"]] = {"id": o["id"], "durum": "bekle", "ozet": f"önce liderdeki {b} bitmeli: sonra "
+                                              f"--devam {self.plan.get('is_id') or '<is_id>'} --tamam {b}"}
+                    break
                 if not r:
                     return False
-                if r.get("durum") != "ok":
+                if b in bagimli and r.get("durum") != "ok":
                     self.sonuclar[o["id"]] = {"id": o["id"], "durum": "bekle", "ozet": f"bağımlı {b} {r.get('durum')}"}
+                    break
         return True
 
     def _hedef(self, o):
@@ -1008,7 +1036,8 @@ class Kosucu:
         gruplar, mikro = [], {}
         for o in dis:
             h = o["hedef"]
-            if h["yol"] == "agy-oto" and o.get("boyut") == "mikro" and not o.get("bagimli") and not o.get("desen") \
+            if h["yol"] == "agy-oto" and o.get("boyut") == "mikro" and not o.get("bagimli") and not o.get("sonra_basla") \
+                    and not o.get("desen") \
                     and o.get("web_arama") not in ("live", "cached"):      # web'li öğe toplu (plan kipi) çağrıya girmez
                 anahtar = (h.get("model"), h.get("efor"), h.get("kip") or "plan")
                 mikro.setdefault(anahtar, []).append(o)
@@ -1617,8 +1646,10 @@ class Kosucu:
         """Abonelik yolu (Agent aracı) çağrı satırı: aynı model (takma ad) ve efor; model değişmez."""
         kimlik = h.get("kimlik") or h.get("model")
         takma = h.get("takma") or self.veri.model_rol(kimlik) or kimlik
-        return (f"Agent(subagent_type=\"general-purpose\", model={takma}, effort={h.get('efor')}, "
-                f"prompt=<{o.get('brief')}>)")
+        from . import secici
+        satir = f"Agent(subagent_type=\"general-purpose\", model={takma}, effort={h.get('efor')}, prompt=<{o.get('brief')}>)"
+        return secici.agent_adi_yaz(secici.agent_aciklamali(satir, o, self.veri.siniflar), o.get("ad") or o["id"],
+                                    self.veri.siniflar)
 
     def _claude_api(self, o, metin, h):
         """API kredisiyle yürütür; kredi bitti/anahtar yok/hata ise `abonelik_gerek` döner (lider Agent ile sürdürür).
@@ -1759,12 +1790,12 @@ class Kosucu:
             K, _, birim = self.veri.K_p(h.get("havuz") or "", "gun")
             if birim == "token" and K and (tok.get("giris") or tok.get("cikis")):
                 kfark[f"{h.get('havuz')}.gun"] -= ((tok.get("giris") or 0) + (tok.get("cikis") or 0)) / K
+        from . import secici
         cl = []
         for o in claude:
             h = o["hedef"]
-            cl.append({"id": o["id"], "cagri": h.get("cagri") or (f"Agent(subagent_type=\"general-purpose\", model="
-                                                                 f"{h.get('takma') or h.get('model')}, effort={h.get('efor')}, "
-                                                                 f"prompt=<{o.get('brief')}>)"),
+            cl.append({"id": o["id"], "cagri": secici.agent_adi_yaz(h.get("cagri") or "", o.get("ad") or o["id"], self.veri.siniflar)
+                       or self._agent_satiri(o, h),
                        "sozlesme": f"çıktıyı {o.get('cikti') or '<dosya>'} dosyasına yaz, en çok 10 satır özet dön"})
         for o in isler:                      # API yolundan düşen işler: aynı model, Claude aboneliği (mevcut Claude-parça akışı)
             r = self.sonuclar.get(o["id"]) or {}
@@ -1896,6 +1927,7 @@ def main(argv=None):
     c = alt.add_parser("calistir")
     c.add_argument("--plan")
     c.add_argument("--devam", help="yarım işi kaldığı yerden sürdür (iş kimliği; plan kayıttan okunur)")
+    c.add_argument("--tamam", default="", help="liderin bitirdiği parça kimlikleri (virgülle): bunlara bağlı öğeler yürür")
     c.add_argument("--kullanici-yok", dest="kullanici_yok", action="store_true",
                    help="kullanıcı başında değil: SOR yanıtsız -> güvenli varsayılan ya da ertele; taban delinmez")
     c.add_argument("--paralel", type=int)
@@ -1938,6 +1970,9 @@ def main(argv=None):
         return 3
     if isinstance(plan.get("suru_plani"), dict):            # `ork sec --plan` çıktısı doğrudan verilebilir
         plan = dict(plan["suru_plani"], claude_tasarruf_usd_e=(plan.get("tasarruf") or {}).get("tasarruf_usd_e"))
+    biten = [x.strip() for x in a.tamam.split(",") if x.strip()]
+    if biten:
+        plan = dict(plan, tamamlanan=sorted(set(dalga.liste(plan.get("tamamlanan"))) | set(biten)))
     veri = Veri.yukle()
     # R16 (ork sec --plan ile aynı): açık --sef plan değerini ezer; yoksa plan ile oturum şefinin sıkı olanı
     from . import secici

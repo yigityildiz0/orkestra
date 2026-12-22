@@ -312,7 +312,7 @@ class Belge(unittest.TestCase):
     KOK = Path(__file__).resolve().parents[1]
 
     def test_skill_md_12000_bayt(self):
-        self.assertLessEqual(len((self.KOK / "SKILL.md").read_bytes()), 12000)
+        self.assertLessEqual(len((self.KOK / "SKILL.md").read_bytes().replace(b"\r\n", b"\n")), 12000)
 
     def test_ornek_agy_otomatik_kapali(self):
         k = json.loads((self.KOK / "data" / "kullanici-kurallari.ornek.json").read_text(encoding="utf-8"))

@@ -131,8 +131,8 @@
           "havuz": "codex_plus",
           "esdeger": "tam"
         },
-        "gpt-6.2-astra": {
-          "slug": "gpt-6.2-astra",
+        "gpt-6.3-astra": {
+          "slug": "gpt-6.3-astra",
           "eforlar": [
             "low",
             "medium",
@@ -142,19 +142,6 @@
           ],
           "havuz": "codex_plus",
           "esdeger": "tam"
-        },
-        "gpt-6.1-sol": {
-          "slug": "gpt-6.1-sol",
-          "eforlar": [
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "havuz": "codex_plus",
-          "esdeger": "tam",
-          "kredi_carpani": 1.0
         },
         "gpt-6.1-terra": {
           "slug": "gpt-6.1-terra",

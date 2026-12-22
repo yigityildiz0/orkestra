@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import disk, surec
-from .veri import (Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, tahmin_al, tahmin_coz,  # noqa: F401
+from .veri import (Veri, VeriHatasi, atomik_yaz, durum_dizini, json_oku, simdi_utc, utf8_cikti, tahmin_al, tahmin_coz,  # noqa: F401
                    tahmin_suz, zaman_coz)
 
 ANLIK_TAZE_SN = 600          # kota-anlik.json önbelleği (her işçiye tekrar okunmasın)
@@ -2087,10 +2087,7 @@ def main(argv=None):
     ap.add_argument("--servis", help="Rust servis anlığı yolu (varsayılan: ORKESTRA_KOTA_KAYNAGI, yoksa Cetvel keşfi; "
                                      "'kapali' servisi kapatır)")
     a = ap.parse_args(argv)
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+    utf8_cikti()
     veri = Veri.yukle()
     anlik = oku(veri, taze=a.taze, agy=a.agy, claude=a.claude, servis_yolu=a.servis)
     if a.json:

@@ -2,7 +2,7 @@
 
 > Bu dosya `data/modeller.json` (`liderler`, `rotalar`) ve `data/siniflar.json` (`alanlar`) kaynağından `ork guncelle` (G10) ile üretilir. Elle düzenleme bir sonraki güncellemede silinir; değişiklik veri dosyasına yazılır. Bu dosya yalnız genel veriyi gösterir; kişisel yerel katmanı da içeren kopya `~/.orkestra/alanlar.md` dosyasındadır.
 
-Okuma: sıra **aynı kademe içinde** kalite sırasıdır; hangi kademenin gerektiğini işin Q sınıfı belirler (`algoritma.md`). Gürültü bandı δ içindekiler eşit kalite sayılır ve kapasiteye göre dağıtılır. Rol adı her zaman ailenin en son sürümüdür; kesin kimlik `modeller.json` `roller` yuvasından çözülür. "elle" = otomatik çağrı izni olmayan yol (hazır komut satırı üretilir, kullanıcı çalıştırır). Bir alan kullanıcının sabit kuralındaysa (ör. görsel üretim) bu tablo değil kural geçerlidir.
+Okuma: sıra **aynı kademe içinde** kalite sırasıdır; hangi kademenin gerektiğini işin Q sınıfı belirler (`algoritma.md`). Gürültü bandı δ içindekiler eşit kalite sayılır ve kapasiteye göre dağıtılır. Rol adı her zaman ailenin en son sürümüdür; kesin kimlik `modeller.json` `roller` yuvasından çözülür. "elle" = otomatik çağrı izni olmayan yol (hazır komut satırı üretilir, kullanıcı çalıştırır). Bir alan kullanıcının sabit kuralındaysa (ör. görsel üretim) bu tablo değil kural geçerlidir. Yazan efor puanın ölçüldüğü efordur, öneri değildir; eforu seçici verir. `°` = ölçüm o ailenin önceki neslinden; yeni sürümde ölçülmedi, sıra yaklaşıktır.
 
 Kaynak okuma tarihi: veri dosyasındaki `okuma` alanları. Ölçek kilidi: `z_olcek` = `AA-II-v5.1`.
 
@@ -14,10 +14,10 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 |---|---|---|---|---|---|---|
 | K1 | 0-25 | mekanik (13), basit (19) | **Haiku** low 17.2, medium 22.1 | **Terra** low 25<br>**Luna** low 8.9, medium 16.3, high 18.8, xhigh 20.6, max 24.4 | **Flash (yedek)** low 20 | **DeepSeek Flash** none 16.1<br>**GLM** low 20<br>**Qwen Flash** low ~22.9, medium ~23.9 |
 | K2 | 26-35 | arastirma (35) | **Haiku** high 26.3, xhigh 31.2, max 34.1 | **Terra** none 28.2, medium 33.7 | **Flash (yedek)** medium 26.8, high 27.8 | - |
-| K3 | 36-44 | normal (38), kod (41) | - | **Terra** high 37.9, xhigh 41.1<br>**Astra** low 42.4 | **Neon** low 38.8<br>**Helium** medium 39.9 | **DeepSeek Flash** max 37.7<br>**GLM** high 36.5, max 38.5<br>**Qwen Flash** xhigh 36.5 |
-| K4 | 45-50 | zor (46) | **Sonnet** low 45.9, medium 49.1 | **Sol** medium 47.9<br>**Terra** max 47 | **Helium** high 49.8<br>**Argon** high 46.3 | - |
-| K5 | 51-55 | kritik (52) | **Sonnet** high 54.2<br>**Fable** medium 53.5 | **Sol** high 51.1, xhigh 51.8, max 53.8<br>**Astra** medium 53.1 | **Helium** xhigh 54.8<br>**Carbon** medium 53.4 | - |
-| K6 | 56+ | - | **Opus** low 58.7, medium 58.9, high 61.2, xhigh 62, max 64.8<br>**Sonnet** xhigh 57.4, max 59.1<br>**Fable** high 58.1, xhigh 59, max 61.6 | **Astra** high 56, xhigh 57.9, max 57.9 | **Neon** high 56.8, xhigh 59.1 | - |
+| K3 | 36-44 | normal (38), kod (41) | - | **Terra** high 37.9, xhigh 41.1<br>**Astra** low 38.6 | **Neon** low 38.8<br>**Helium** medium 39.9 | **DeepSeek Flash** max 37.7<br>**GLM** high 36.5, max 38.5<br>**Qwen Flash** xhigh 36.5 |
+| K4 | 45-50 | zor (46) | **Sonnet** low 45.9, medium 49.1 | **Sol** medium 47.9<br>**Terra** max 47 | **Helium** high 49.8 | - |
+| K5 | 51-55 | kritik (52) | **Sonnet** high 54.2<br>**Fable** medium 53.5 | **Sol** high 51.1, xhigh 51.8, max 53.8<br>**Astra** medium 53.7 | **Helium** xhigh 54.8<br>**Carbon** medium 53.4 | - |
+| K6 | 56+ | - | **Opus** low 58.7, medium 58.9, high 61.2, xhigh 62, max 64.8<br>**Sonnet** xhigh 57.4, max 59.1<br>**Fable** high 58.1, xhigh 59, max 61.6 | **Astra** high 57.6, xhigh 58.9, max 61.5 | **Neon** high 56.8, xhigh 59.1 | - |
 
 ### Seviye sınıfları (boyut)
 
@@ -29,48 +29,48 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 | S/M | Helium (agy, elle) |
 | M- | Terra (Codex) |
 | M | Sonnet (CC) ≈ Sol (Codex) ≈ GLM (bedava-api) |
-| L | Opus (CC) ≈ Astra (Codex) ≈ Neon (agy, elle) ≈ Argon (agy, elle) ≈ Carbon (agy, elle) |
+| L | Opus (CC) ≈ Astra (Codex) ≈ Neon (agy, elle) ≈ Carbon (agy, elle) |
 | XL | Fable (CC) |
 
 ## Kod
 
 | Alt alan | Lider | Sıra | Bant içi eşitlik / not | Kaynak |
 |---|---|---|---|---|
-| `zor_ajan` | Opus (CC) | Opus high (CC) > Sonnet xhigh (CC) > Sol xhigh (Codex) > Helium high (agy, elle) > Terra max (Codex) | bant içinde: kapasiteye göre; Opus/Sonnet farkı eşit; Sol'a fark 6 puan, Sol 8.4x ucuz; Argon'a kod ajanı verme | https://artificialanalysis.ai/agents/coding-agents |
-| `gunluk` | Sol (Codex) | Sol high (Codex) > Sonnet high (CC) > Opus medium (CC) > Haiku xhigh (CC) > DeepSeek Flash high (bedava-api) > Terra high (Codex) | bant içinde: kapasiteye göre; ölçüt doymuş: eşit kalite kümesi, kapasiteye göre dağıt | https://www.vals.ai/benchmarks/vibe-code |
-| `terminal` | Sonnet (CC) | Sonnet max (CC) > Opus xhigh (CC) > Sol max (Codex) > Terra max (Codex) | bant içinde: kapasiteye göre; Hydrogen bu işte yetmez | https://www.vals.ai/benchmarks/terminal-bench-4 |
-| `sre` | Sol (Codex) | Sol high (Codex) > Argon high (agy, elle) > Opus high (CC) > Sonnet high (CC) | ayrışık (lider bandın dışında); Sol açık önde | https://www.vals.ai/benchmarks/srebench |
-| `goc` | Sonnet (CC) | Sonnet high (CC) > Opus high (CC) > Sol high (Codex) > DeepSeek Flash high (bedava-api) | ayrışık (lider bandın dışında); Hydrogen bu tabloda yok (eski 82.7 kaydı doğrulanamadı, 2026-11-19'da kaldırıldı); Argon 70.8 | https://www.vals.ai/benchmarks/code-migration-v1-1 |
-| `refaktor` | Opus (CC) | Opus high (CC) > Argon high (agy, elle) > Sonnet high (CC) > Sol high (Codex) | ayrışık (lider bandın dışında) | https://labs.scale.com/leaderboard/swe-atlas |
-| `ui` | Opus (CC) | Opus high (CC) > Sonnet xhigh (CC) > Sol max (Codex) > Helium high (agy, elle) | ayrışık (lider bandın dışında); Haiku verme | https://arena.ai/leaderboard/webdev |
-| `ekran_hata` | Opus (CC) | Opus medium (CC) > Sonnet high (CC) > Argon high (agy, elle) > Haiku xhigh (CC) > Sol high (Codex) | ayrışık (lider bandın dışında); Opus farkı +11.9 | https://www.vals.ai/benchmarks/swebench-multimodal |
-| `algoritma` | Argon (agy, elle) | Argon high (agy, elle) > Sol high (Codex) > Opus high (CC) > Sonnet high (CC) | bant içinde: kapasiteye göre | https://www.vals.ai/benchmarks/ioi |
-| `otomasyon` | Argon (agy, elle) | Argon high (agy, elle) > Helium high (agy, elle) > Sonnet high (CC) > Opus high (CC) > DeepSeek Flash high (bedava-api) | bant içinde: kapasiteye göre; otomatik yolda Sonnet/Opus | https://artificialanalysis.ai/evaluations |
+| `zor_ajan` | Opus° (CC) | Opus° high (CC) > Sonnet° xhigh (CC) > Sol° xhigh (Codex) > Helium° high (agy, elle) > Terra max (Codex) | bant içinde: kapasiteye göre; Opus ve Sonnet yakın; Sol çok daha ucuz | https://artificialanalysis.ai/agents/coding-agents |
+| `gunluk` | Astra (Codex) | Astra max (Codex) > Sonnet max (CC) > Opus max (CC) > Neon max (agy, elle) > Sol max (Codex) > Haiku max (CC) > Terra max (Codex) > Helium xhigh (agy, elle) > Luna max (Codex) | bant içinde: kapasiteye göre; ölçüt doymuş: eşit kalite kümesi, kapasiteye göre dağıt | https://www.vals.ai/benchmarks/vibe-code |
+| `terminal` | Astra (Codex) | Astra max (Codex) > Opus max (CC) > Neon max (agy, elle) > Sonnet max (CC) > Sol max (Codex) > Terra max (Codex) > Helium xhigh (agy, elle) > Haiku max (CC) | bant içinde: kapasiteye göre; Helium bu işte yetmez | https://www.vals.ai/benchmarks/terminal-bench-4 |
+| `sre` | Sol° (Codex) | Sol° high (Codex) > Opus° high (CC) > Sonnet° high (CC) | ayrışık (lider bandın dışında); Sol açık önde | https://www.vals.ai/benchmarks/srebench |
+| `goc` | Sonnet° (CC) | Sonnet° high (CC) > Opus° high (CC) > Sol° high (Codex) > DeepSeek Flash high (bedava-api) | ayrışık (lider bandın dışında) | https://www.vals.ai/benchmarks/code-migration-v1-1 |
+| `refaktor` | Opus° (CC) | Opus° high (CC) > Sonnet° high (CC) > Sol° high (Codex) | ayrışık (lider bandın dışında) | https://labs.scale.com/leaderboard/swe-atlas |
+| `ui` | Opus° (CC) | Opus° high (CC) > Sonnet° xhigh (CC) > Sol° max (Codex) > Helium° high (agy, elle) | ayrışık (lider bandın dışında); Haiku verme | https://arena.ai/leaderboard/webdev |
+| `ekran_hata` | Opus (CC) | Opus max (CC) > Sonnet max (CC) > Haiku max (CC) > Astra max (Codex) > Luna max (Codex) | ayrışık (lider bandın dışında); Opus açık önde | https://www.vals.ai/benchmarks/swebench-multimodal |
+| `algoritma` | Opus (CC) | Opus max (CC) > Astra max (Codex) > Sonnet max (CC) > Luna max (Codex) > Haiku max (CC) | bant içinde: kapasiteye göre | https://www.vals.ai/benchmarks/ioi |
+| `otomasyon` | Helium° (agy, elle) | Helium° high (agy, elle) > Sonnet° high (CC) > Opus° high (CC) > DeepSeek Flash high (bedava-api) | bant içinde: kapasiteye göre; otomatik yolda Sonnet/Opus | https://artificialanalysis.ai/evaluations |
 
 ## Araştırma ve olgu
 
 | Alt alan | Lider | Sıra | Bant içi eşitlik / not | Kaynak |
 |---|---|---|---|---|
 | `kaynak` | araç | araç: pubmed > araç: cochrane > araç: consensus | ayrışık (lider bandın dışında); DOI/PMID doğrula; alana özgü sıra kişisel yama katmanında | yerleşik ilke: model belleği olgu kaynağı değil; birincil veri tabanı ve sistematik derleme |
-| `web` | Opus (CC) | Opus high (CC) > Sol high (Codex) > Sonnet high (CC) | bant içinde: kapasiteye göre; Gemini ailesi için ölçüm yok | https://www.vals.ai/benchmarks/web_search |
-| `sentez` | Sol (Codex) | Sol high (Codex) > Sonnet high (CC) > Opus high (CC) > Helium high (agy, elle) | bant içinde: kapasiteye göre; ilk üç eşit: kapasiteye göre dağıt | https://www.vals.ai/benchmarks/science_index |
-| `akil_yurutme` | Opus (CC) | Opus xhigh (CC) > Sol xhigh (Codex) > Helium xhigh (agy, elle) > Argon high (agy, elle) | ayrışık (lider bandın dışında); Opus +9.1 | https://artificialanalysis.ai/evaluations/hle-diamond |
-| `olgu_teyit` | Argon (agy, elle) | Argon high (agy, elle) > Helium high (agy, elle) > Opus max (CC) > Sol xhigh (Codex) | ayrışık (lider bandın dışında); otomatik yolda Opus/Sol + dış kanıt şart | https://artificialanalysis.ai/evaluations/omniscience |
-| `klinik` | Opus (CC) | Opus high (CC) > Argon high (agy, elle) > Sonnet high (CC) > Sol high (Codex) | bant içinde: kapasiteye göre; Opus + Argon çapraz; kaynak PubMed; hasta verisi buluta gitmez | https://artificialanalysis.ai/evaluations/omniscience |
-| `uzun_belge` | Sonnet (CC) | Sonnet high (CC) > Sol high (Codex) > Haiku xhigh (CC) | bant içinde: kapasiteye göre | https://artificialanalysis.ai/evaluations/mlcr-aa |
-| `finans_hukuk` | Helium (agy, elle) | Helium high (agy, elle) > Argon high (agy, elle) > Opus high (CC) > Sonnet high (CC) | ayrışık (lider bandın dışında); Sol/Terra/Luna bu işte dip; kritikte Hydrogen xhigh | https://www.vals.ai/benchmarks/tax_agent_bench |
-| `tablo` | Sonnet (CC) | Sonnet high (CC) > Helium high (agy, elle) > Opus high (CC) > Terra medium (Codex) > Sol high (Codex) | bant içinde: kapasiteye göre; 12x maliyet farkı: eşit kalite kümesi | https://www.vals.ai/benchmarks/emb-v1-1 |
+| `web` | Opus° (CC) | Opus° high (CC) > Sol° high (Codex) > Sonnet° high (CC) | bant içinde: kapasiteye göre; Gemini ailesi için ölçüm yok | https://www.vals.ai/benchmarks/web_search |
+| `sentez` | Astra (Codex) | Astra max (Codex) > Opus max (CC) > Sonnet max (CC) > Neon max (agy, elle) > Sol max (Codex) > Haiku max (CC) > Luna max (Codex) | ayrışık (lider bandın dışında); Astra önde; sonraki sıralar birbirine yakın: kapasiteye göre dağıt | https://www.vals.ai/benchmarks/science_index |
+| `akil_yurutme` | Opus° (CC) | Opus° xhigh (CC) > Sol° xhigh (Codex) > Helium° xhigh (agy, elle) | ayrışık (lider bandın dışında); Opus açık önde | https://artificialanalysis.ai/evaluations/hle-diamond |
+| `olgu_teyit` | Helium° (agy, elle) | Helium° high (agy, elle) > Opus° max (CC) > Sol° xhigh (Codex) | ayrışık (lider bandın dışında); otomatik yolda Opus/Sol + dış kanıt şart | https://artificialanalysis.ai/evaluations/omniscience |
+| `klinik` | Opus° (CC) | Opus° high (CC) > Sonnet° high (CC) > Sol° high (Codex) | bant içinde: kapasiteye göre; Opus üretir, başka aile çapraz bakar; kaynak PubMed; hasta verisi buluta gitmez | https://artificialanalysis.ai/evaluations/omniscience |
+| `uzun_belge` | Sonnet° (CC) | Sonnet° high (CC) > Sol° high (Codex) > Haiku xhigh (CC) | bant içinde: kapasiteye göre | https://artificialanalysis.ai/evaluations/mlcr-aa |
+| `finans_hukuk` | Neon (agy, elle) | Neon max (agy, elle) > Helium high (agy, elle) > Opus max (CC) > Haiku max (CC) > Astra max (Codex) > Sonnet max (CC) > Sol max (Codex) > Luna max (Codex) > Terra max (Codex) | ayrışık (lider bandın dışında); Neon açık önde; Sol bu işte zayıf | https://www.vals.ai/benchmarks/tax_agent_bench |
+| `tablo` | Astra (Codex) | Astra max (Codex) > Opus max (CC) > Neon max (agy, elle) > Sonnet max (CC) > Sol max (Codex) > Helium xhigh (agy, elle) > Terra medium (Codex) > Luna max (Codex) > Haiku max (CC) | bant içinde: kapasiteye göre; eşit kalite kümesi: ucuz olan yeter | https://www.vals.ai/benchmarks/emb-v1-1 |
 
 ## Görsel analiz
 
 | Alt alan | Lider | Sıra | Bant içi eşitlik / not | Kaynak |
 |---|---|---|---|---|
-| `ekran_kod` | Opus (CC) | Opus medium (CC) > Sonnet high (CC) > Argon high (agy, elle) | ayrışık (lider bandın dışında) | https://www.vals.ai/benchmarks/swebench-multimodal |
-| `ocr_sayma` | Helium (agy, elle) | Helium medium (agy, elle) > Argon high (agy, elle) > Terra high (Codex) > Opus high (CC) > Sol high (Codex) | bant içinde: kapasiteye göre; Hydrogen ≈ Argon; otomatik yolda Terra 1. | https://playground.roboflow.com/leaderboard |
-| `grafik` | Argon (agy, elle) | Argon high (agy, elle) > Helium high (agy, elle) > Opus high (CC) > Terra high (Codex) > Sonnet high (CC) | bant içinde: kapasiteye göre; satıcı beyanı | https://deepmind.google/models/model-cards/gemini-4-argon/ |
-| `uzun_pdf` | Helium (agy, elle) | Helium medium (agy, elle) > Sol high (Codex) > Opus high (CC) > Sonnet high (CC) | bant içinde: kapasiteye göre; yüksek efor zararlı: medium | https://artificialanalysis.ai/evaluations/gdp-pdf |
-| `bilgisayar_kontrol` | Opus (CC) | Opus high (CC) > Sonnet high (CC) > Sol high (Codex) > Helium high (agy, elle) > Terra high (Codex) | bant içinde: kapasiteye göre; satıcı beyanları, alt kümeler farklı | https://www.anthropic.com/news/claude-sonnet-5-5 |
-| `tibbi` | Helium (agy, elle) | Helium high (agy, elle) > Terra high (Codex) | bant içinde: kapasiteye göre; güncel nesil ölçüm yok; insan doğrulaması şart; yalnız anonim görsel | DY |
+| `ekran_kod` | Opus (CC) | Opus max (CC) > Sonnet max (CC) > Haiku max (CC) > Astra max (Codex) > Luna max (Codex) | ayrışık (lider bandın dışında); Opus açık önde | https://www.vals.ai/benchmarks/swebench-multimodal |
+| `ocr_sayma` | Helium° (agy, elle) | Helium° medium (agy, elle) > Terra high (Codex) > Opus° high (CC) > Sol° high (Codex) | bant içinde: kapasiteye göre; otomatik yolda Terra 1. | https://playground.roboflow.com/leaderboard |
+| `grafik` | Helium° (agy, elle) | Helium° high (agy, elle) > Opus° high (CC) > Terra high (Codex) > Sonnet° high (CC) | bant içinde: kapasiteye göre; satıcı beyanı | https://deepmind.google/models/model-cards/gemini-4-argon/ |
+| `uzun_pdf` | Helium° (agy, elle) | Helium° medium (agy, elle) > Sol° high (Codex) > Opus° high (CC) > Sonnet° high (CC) | bant içinde: kapasiteye göre; yüksek efor zararlı: medium | https://artificialanalysis.ai/evaluations/gdp-pdf |
+| `bilgisayar_kontrol` | Opus° (CC) | Opus° high (CC) > Sonnet° high (CC) > Sol° high (Codex) > Helium° high (agy, elle) > Terra high (Codex) | bant içinde: kapasiteye göre; satıcı beyanları, alt kümeler farklı | https://www.anthropic.com/news/claude-sonnet-5-5 |
+| `tibbi` | Helium° (agy, elle) | Helium° high (agy, elle) > Terra high (Codex) | bant içinde: kapasiteye göre; güncel nesil ölçüm yok; insan doğrulaması şart; yalnız anonim görsel | DY |
 | `toplu_sinif` | Haiku (CC) | Haiku medium (CC) | bant içinde: kapasiteye göre; doğrulanan iş; bedava platformda görsel model (istek başı görsel sınırı platform kataloğundan) | DY |
 
 **`ocr_sayma` rotası** (sırayla):
@@ -133,10 +133,10 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 
 | Alt alan | Lider | Sıra | Bant içi eşitlik / not | Kaynak |
 |---|---|---|---|---|
-| `rapor` | Sonnet (CC) | Sonnet xhigh (CC) > Opus xhigh (CC) > Opus high (CC) > Helium xhigh (agy, elle) | ayrışık (lider bandın dışında); Claude açık önde: kalite önce kuralı Claude seçer | https://artificialanalysis.ai/evaluations/aa-briefcase |
-| `uzun_turkce` | Opus (CC) | Opus high (CC) > Argon high (agy, elle) > Sonnet high (CC) | bant içinde: kapasiteye göre; bağımsız Türkçe ölçüm yok; kendi A/B; küçük modellere uzun Türkçe verme; Claude tokenizer'ı aynı metne ~%30 fazla token | https://arena.ai/leaderboard/text/creative-writing |
-| `yaratici` | Argon (agy, elle) | Argon high (agy, elle) > Opus high (CC) > Helium high (agy, elle) > Flash (yedek) high (agy, elle) | bant içinde: kapasiteye göre; CI örtüşür | https://arena.ai/leaderboard/text/creative-writing |
-| `talimat_izleme` | Sol (Codex) | Sol high (Codex) > Argon high (agy, elle) > Opus high (CC) | bant içinde: kapasiteye göre; ölçütler çelişiyor | https://labs.scale.com/leaderboard/multichallenge |
+| `rapor` | Sonnet° (CC) | Sonnet° xhigh (CC) > Opus° xhigh (CC) > Opus° high (CC) > Helium° xhigh (agy, elle) | ayrışık (lider bandın dışında); Claude açık önde: kalite önce kuralı Claude seçer | https://artificialanalysis.ai/evaluations/aa-briefcase |
+| `uzun_turkce` | Opus° (CC) | Opus° high (CC) > Sonnet° high (CC) | bant içinde: kapasiteye göre; bağımsız Türkçe ölçüm yok; kendi A/B; küçük modellere uzun Türkçe verme; Claude tokenizer'ı aynı metne ~%30 fazla token | https://arena.ai/leaderboard/text/creative-writing |
+| `yaratici` | Opus° (CC) | Opus° high (CC) > Helium° high (agy, elle) > Flash (yedek) high (agy, elle) | bant içinde: kapasiteye göre; CI örtüşür | https://arena.ai/leaderboard/text/creative-writing |
+| `talimat_izleme` | Sol° (Codex) | Sol° high (Codex) > Opus° high (CC) | bant içinde: kapasiteye göre; ölçütler çelişiyor | https://labs.scale.com/leaderboard/multichallenge |
 
 ## Görsel üretim
 

@@ -197,14 +197,14 @@ class UcuzIsci(unittest.TestCase):
 class Merdiven(unittest.TestCase):
     def test_merdiven_haiku_basamaklari(self):
         v = _v()
-        self.assertEqual(secici.merdiven(v, "claude")[:3], ["haiku@medium", "haiku@high", "sonnet@low"])
+        self.assertEqual(secici.merdiven(v, "claude")[:3], ["haiku@medium", "haiku@high", "sonnet@medium"])
         k1 = secici.merdiven_karari(v, "claude", "haiku@medium", model_kalis=1, cikilan=0, neden="alinti_yok")
         self.assertEqual((k1["eylem"], k1["hedef"]), ("tekrar", "haiku@medium"))
         self.assertIn("denendi", k1["not"])
         k2 = secici.merdiven_karari(v, "claude", "haiku@medium", model_kalis=2, cikilan=0, neden="alinti_yok")
         self.assertEqual((k2["eylem"], k2["hedef"]), ("yukselt", "haiku@high"))
         k3 = secici.merdiven_karari(v, "claude", "haiku@high", model_kalis=2, cikilan=1, neden="sema")
-        self.assertEqual((k3["eylem"], k3["hedef"]), ("yukselt", "sonnet@low"))
+        self.assertEqual((k3["eylem"], k3["hedef"]), ("yukselt", "sonnet@medium"))
         k4 = secici.merdiven_karari(v, "claude", "sonnet@medium", model_kalis=2, cikilan=2, neden="sema")
         self.assertEqual(k4["eylem"], "lider")                                   # en çok 2 basamak
 

@@ -6,10 +6,11 @@ Dış işçileri (bedava API, otomatik agy, Codex) **tek Bash çağrısıyla** p
 
 Lider planlar ve doğrular; ağır okuma/yazma dış işçide. Uçtan uca örnek: `references/is-turleri.md` 14.
 
-1. **Böl:** bağımsız parçalar; bağımlılar zincir.
-2. **Sınıfla:** parça başına `sinif, alan, alt_alan, veri, boyut, duzenle, dis_kanit`; kişisel parçayı kamu parçadan ayır.
-3. **Seç (tek çağrı):** `ORK sec --plan parcalar.json --suru-plani suru.json --claude hafta=..[,5s=..] [--sef rol:efor]` → parça seçimleri (brief boyutundan token tahmini, kota rezervasyonu, şef tavanı açıksa), `CLAUDE` satırları, birleşik `SOR`, tasarruf. Plan düzeyi `sef` koşucu planına (`suru.json`) taşınır.
-4. **Yürüt:** tek Bash `ORK suru calistir --plan suru.json`; aynı turda yalnız Claude seçilen parçalar Agent ile paralel ("çıktıyı <dosya>'ya yaz, ≤ 10 satır özet dön").
+1. **Böl ve çakışmayı ayır:** her parçaya `cikti` (yazacağı dosya), düzenliyorsa `yazar` (dosya, klasör ya da `**` ile biten yol listesi; depo ya da hizmet adı da olur) ve beklediği parça varsa `bagimli` yaz. Yolları kesişen parçalar kendiliğinden sıraya girer.
+2. **Sınıfla:** parça başına `sinif, alan, alt_alan, veri, boyut, duzenle, dis_kanit`; kişisel parçayı kamu parçadan ayır. Brief'in içeriği (hedef, sınır, bitti ölçütü) modelden bağımsız yazılır; biçimi seçimden sonra `ORK brief` verir.
+   **Ajan sınırı:** kişisel `es_zamanli_ajan` (ör. 3) varsa dalgalar buna göre bölünür; Claude parçaları ile dış işçiler aynı sınırı paylaşır, dış pay `suru.json` `es_zamanli` alanına yazılır. Lider bir dalga bitmeden sonrakini açmaz. Açık `--paralel N` koşucuda sınırı aşar (toplu, küçük API işi için).
+3. **Seç (tek çağrı):** `ORK sec --plan parcalar.json --suru-plani suru.json --claude hafta=..[,5s=..] [--sef rol:efor]` → parça seçimleri (brief boyutundan token tahmini, kota rezervasyonu, şef tavanı açıksa), `CLAUDE` satırları, birleşik `SOR`, tasarruf, `DALGA` satırları (aynı dalgadakiler paralel, dalgalar sırayla) ve `ÖNCE` satırları (hangi parça neyi bekliyor). Plan düzeyi `sef` koşucu planına (`suru.json`) taşınır.
+4. **Yürüt:** tek Bash `ORK suru calistir --plan suru.json`; aynı turda Claude seçilen ve öncülü bitmiş parçalar Agent ile paralel ("çıktıyı <dosya>'ya yaz, ≤ 10 satır özet dön"). Claude parçası biten dış öğeyi açmak için: `ORK suru calistir --devam <is_id> --tamam <parça kimliği>`.
 5. **Doğrula:** dış kanıt koşucuda ya da liderde; lider yalnız özet JSON'u (≤ 4 KB) ve başarısız öğelerin çıktısını okur.
 6. **Bildir:** mevcut biçim + "Claude tasarrufu ≈ X USD-e (%Y)"; delege edilen kısımda Claude maliyeti ~%75-98 düşer.
 
@@ -18,6 +19,7 @@ Lider planlar ve doğrular; ağır okuma/yazma dış işçide. Uçtan uca örnek
 ```
 ork sec --plan parcalar.json --suru-plani suru.json --claude hafta=..[,5s=..]     # seçim + plan (tek çağrı)
 ork suru calistir --plan suru.json [--paralel N] [--kuru] [--dusus izinli|yok] [--sef rol:efor] [--tavan-yok] [--json]
+ork suru calistir --devam <is_id> [--tamam id,id]                                  # liderde ya da Agent'ta biten öncülleri bildir
 ork suru durum --is <is_id>
 ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula: Geri Dönüşüm Kutusu
 ```
@@ -27,7 +29,7 @@ ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula
 
 ## 2. Plan öğesi
 
-`{id, brief, cikti, hedef: {yol, platform, havuz, model, kimlik, efor, kip} | {sec: {...istek}}, veri, desen?, bagimli?, max_tokens?, zaman_asimi_sn?, dogrulama?: {tur: test|sema|yok, komut?}, gecerli?: {min_bayt?, bicim?}, boyut?, k?, cevap_deseni?, turkce?}`
+`{id, brief, cikti, hedef: {yol, platform, havuz, model, kimlik, efor, kip} | {sec: {...istek}}, veri, desen?, bagimli?, sonra_basla?, yazar?, max_tokens?, zaman_asimi_sn?, dogrulama?: {tur: test|sema|yok, komut?}, gecerli?: {min_bayt?, bicim?}, boyut?, k?, cevap_deseni?, turkce?}`
 
 - `gecerli` (Avenox dayanıklılık deseni, 2026-12-02): "dosya var" yetmez. `min_bayt` (varsayılan 1) ve `bicim` (`json` ayrıştırılır; `md`/`txt` boş olmayan UTF-8; `png`, `jpg`, `webp`, `wav`, `mp3`, `mp4`, `pdf`, `zip` dosya imzası) tutmayan çıktı `hata` (`gecersiz_cikti`) sayılır; `--devam` geçersiz çıktıyı yeniden yürütür. Görsel/ses toplu işte ver (ör. `{"bicim": "png", "min_bayt": 100000}`). Çıktılar atomik yazılır (`.tmp` → yeniden adlandır). Özette `UYARI yinelenen çıktı (sha256 ...)`: ayrı öğeler bayt bayt aynı dosya üretmiş (önbellek/kopya hatası); yineleneni tek başına yeniden üret.
 
@@ -39,7 +41,8 @@ ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula
 - Açık `hedef` (ör. elle yazılmış plan) de, kardeş, oy adayı ve yargıç da aynı sert denetimden geçer: yasak aile, şef tavanı (açıksa; plan `sef`; yoksa `--sef` > oturum kaydı > algılama; efor verilmemiş hedefte en yüksek Z'li varyant varsayılır), havuz bitişi/kapalı, soğuma, taban (CLI her koşuda kotayı taze okur), agy kapısı. Geçmeyen öğe `engel` ya da `bekle`, sıfır istek.
 - Claude hedefli öğe **çalıştırılmaz**: özetin `claude_isleri[]` listesinde hazır Agent satırıyla döner; lider aynı turda Agent ile paralel başlatır.
 - `claude-api` hedefli öğe (aboneliğe dahil API kredisi, `references/platform-notlari.md` 9) koşucuda `claude -p --bare` ile çalışır; kredi bitti, anahtar yok, bütçe yetmiyor ya da API hatası varsa öğe `abonelik_gerek` döner (`sayac.abonelik_gerek`, `claude_isleri[]` altında hazır Agent satırı + `neden`): lider aynı turda Agent ile sürdürür, model değişmez. Defter iş anahtarı `is_id:öğe`: aynı iş API'de ikinci kez ücretlenmez, `--devam` abonelik işaretli öğeyi API'ye döndürmez, kısmi çıktı atılır.
-- `bagimli`: önce bağımlılar biter; başarısız bağımlılık öğeyi `bekle` yazar (yürütülmez).
+- `bagimli`: önce bağımlılar biter; başarısız bağımlılık öğeyi `bekle` yazar (yürütülmez). Öncül liderde ya da bir Agent'taysa öğe "önce liderdeki X bitmeli" notuyla bekler; `--tamam X` açar. Döngülü bağımlılık planı hata verir.
+- `sonra_basla`: çıktısı beklenmeyen ama aynı anda yürümemesi gereken parça (aynı dosyaya yazan). `cikti` ya da `yazar` yolları kesişen öğelerde koşucu kendisi ekler; öncül başarısız olsa da sonraki başlar.
 
 ## 3. Güvenceler
 
@@ -92,34 +95,18 @@ ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula
 - **Histerezis ve değişmezler:** aynı parça için ardışık iki dalgada tersine geçiş (ör. yukarı→aşağı ya da A→B→A havuz zıplaması) yapılmaz; gürültü bandı içinde geçiş yok. Kalite tabanı (`Q`) ve (açıksa) şef tavanı (R16) her zaman korunur; açık yeni dalga kontrolünde hedef tabana inmişse `bekle` işaretlenir.
 - **Kayıt:** her değişiklik gerekçesiyle `olc` kaydının `yukseltme` (`{"var": true, "neden": ...}`) alanına ve koşu özetindeki `notlar` listesine yazılır.
 
-## Kadro bildirimi (şef yorumu, 2026-12-13)
+## Bildirim: kadro satırı ve işçi dökümü
 
-Lider yalnız sonda değil, **ajan açtığı anda** kullanıcıya haber verir. Her alt ajan ya da dış işçi grubu açılmadan hemen önce ya da sonra, kısa yanıt istense de:
+Kullanıcı kimin ne yaptığını görür, ama uzun okumaz. İki yer vardır, ikisi de kısadır:
 
-| ajan | model@efor | platform | ne yapıyor / ne yapacak |
-|---|---|---|---|
-
-- Tablonun altına tek cümle şef yorumu: şu an kimin çalıştığı, kimin ne zaman başlayacağı, neden bu model ve efor (ör. "iki Sonnet@medium tarıyor; bitince Codex Sol@high doğrulayacak").
-- Kadro değişince tablo ve yorum güncellenir: yeni ajan, model ya da efor değişimi, kota ya da hata yüzünden aktarma, biten ya da düşen işçi. Eski satırı sessizce silme; "bitti" ya da "X'ten Y'ye aktarıldı" yaz.
-- Model sütunu kesin sürümle yazılır; çıplak rol adı yetmez. Ajan adı kısa ve işi anlatan olur ("tarama-1", "doğrulayıcı").
-- Tek ajanlı küçük işte tablo yerine tek satır yeter: "tarama: Sonnet 5.6@medium, dosyaları okuyor".
-- Sonda aşağıdaki işçi dökümü zorunlu kalır; bu bölüm açılış ve ara durum içindir.
-
-## İşçi dökümü (zorunlu kapanış raporu)
-
-Alt ajan ya da dış işçi çalıştıysa lider, iş sonunda kullanıcıya bu dökümü verir. Kısa yanıt istense de kısaltılır, kaldırılamaz. İşçi çalışmadıysa tek satır: "işçi çalıştırılmadı, lider yaptı".
-
-| platform | model kesin sürüm | efor | adet | amaç | sonuç |
-|---|---|---|---|---|---|
-
-- Türkçe ve kısa. Her işçi grubu bir satır; aynı model ve eforla aynı işi yapanlar tek satırda, adetle.
-- Model sütunu kesin sürümle yazılır (ör. "Sonnet 5.6", "GPT 6.2 Sol", "Gemini 4 Neon"), çıplak rol adı yetmez.
-- Sonuç: tamam / yarım / hata. Kota ya da hata yüzünden başka modele aktarıldıysa "X'ten Y'ye aktarıldı" yaz.
-- Altına toplam: kaç işçi, kaç platform.
+- **Açılışta tek satır:** işçi açılmadan hemen önce ya da sonra `3 işçi: tarama-1, tarama-2 (Sonnet 5.6@medium), doğrulama (GPT 6.2 Sol@high, bunlar bitince)`. Model kesin sürümle, iş adı kısa ve anlamlı. Kadro değişirse (yeni işçi, kota ya da hata yüzünden aktarma) yine tek satır: "tarama-2: X'ten Y'ye aktarıldı, neden".
+- **Ajan adı görev türüyle başlar:** Agent `description` alanı `kod: giriş formu`, `denetim: giriş formu` biçimindedir; arayüzler ajanı bu addan sınıflar. Geçerli türler yalnız `data/siniflar.json` `gorev_adlari` içindedir. `ORK sec` türü alandan yazar, `{kisa_ad}` yerini lider doldurur; planda ad parçanın `ad` alanından (yoksa `id`) gelir. Test, denetim ve plan işinde türü `ad` ile ver: `"ad": "denetim: giriş formu"`.
+- **Sonda en çok 3 satır işçi dökümü (kaldırılamaz):** platform, model@efor × adet, amaç, sonuç (tamam / yarım / hata). Aynı model ve eforla aynı işi yapanlar tek kalemde. İşçi çalışmadıysa: "işçi çalıştırılmadı, lider yaptı".
+- Dörtten fazla işçi grubu varsa ya da kullanıcı isterse satırlar yerine tablo: `platform | model kesin sürüm | efor | adet | amaç | sonuç`.
 
 ## 8. Uzun ya da gece işi zarfı (Avenox 2026-12-02)
 
-- **Başlarken:** bitti tanımı + durma şartı (süre, token, "yeterince iyi" eşiği) yazılı; ölçen ≠ üreten; ölçüm yoksa döngü (`/loop`, `/goal`) açılmaz; geri alınamaz adımda (yayın, silme, dışa mesaj) döngü yok, onay kuyruğa yazılır. Uyku engeli: masaüstünde `request_keep_awake`, yoksa `C:\Projeler\Video\Araclar\uyanik_tut.ps1`; kullanıcı yoksa `ork yok ac`.
+- **Başlarken:** bitti tanımı + durma şartı (süre, token, "yeterince iyi" eşiği) yazılı; ölçen ≠ üreten; ölçüm yoksa döngü (`/loop`, `/goal`) açılmaz; geri alınamaz adımda (yayın, silme, dışa mesaj) döngü yok, onay kuyruğa yazılır. Uyku engeli: masaüstünde `request_keep_awake`, yoksa kişisel uyku engeli betiği (yolu kişisel kural dosyasında); kullanıcı yoksa `ork yok ac`.
 - **Yerleşik karşılıklar:** Codex `/goal` + `/persistent` (0.178+; `exec` aktif goal'un ek turlarını bekler; slash adları kısmen doğrulanmadı), agy `/goal` (erken durmayı engeller, kanıtla tamamlar, tur sınırı yok) + `/schedule`. Orkestra zarfı (bitti tanımı, ölçen ≠ üreten, durma şartı) onlarda da geçerli; zarfsız `/goal` açılmaz. agy `/swarm`, `/teamwork`, `/boost`, `/run-workflow` kullanılmaz (`platform-notlari.md` §3).
 - **Sürerken:** 30-40 dk'da bir `ork kota --taze`; Claude tabana yaklaşırsa kalan parça dış havuza, sıfırlanınca geri; haftalık hak boşa gidecekse kalanı bağlam toplamaya (plan, araştırma) harca. Her turun "denendi, neden olmadı" notu devir dosyasına 3-4 satır. Görsel/ses toplu işte plan öğesine `gecerli` (bölüm 2).
 - **Gece 01:00 sonrası (kullanıcı kuralı, 2026-12-15):** havuz bitip yenilenmesi saatler sürecekse: kullanıcı yazışıyorsa tek soru ("acil mi?", acil tanımı algoritma.md T5); acilse kotası olan havuza (Claude dahil) aktar, değilse ya da yanıt yoksa bekle, kota açılınca kendiliğinden sürsün (bekçi betiği, `ork devam`). Bekleme sırasında Claude kotası harcanmaz; sabah tek satırlık durum raporu.

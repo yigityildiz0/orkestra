@@ -6,10 +6,10 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## Ortak kurallar
 
-- **Öncelik:** Q'yu geçen varyantlar → kalite kümesi (δ bandı) → kümede önce bedava/yerel (ve `alt_ajan_katman: 0` tanımlı dış günlük kotadaki kapsam-içi alt işler), sonra tempo önündeki dış abonelik, en son Claude. Bandın dışında üstün aile varsa o seçilir; daha zayıf modele kaçılmaz. Z < Q hiçbir kota durumunda seçilmez. Üst ajan planlar ve doğrular; günlük yüksek kotalı dış alt ajan dar, sır/sağlık dışı kapsam-içi parçalarda çalışır.
-- **Ucuz işçi** (Haiku, Luna, Terra) yalnız dar, bağımsız parçada, B3 brif ve deterministik kapıyla çalışır. Kendi çıktısını onaylamaz; doğrulayıcı kapı ya da en az bir kademe üst modeldir. Asla: klinik/akademik yorum, sayısal sonucun yorumu, esaslı kod, mimari, ana plan, sentez, doğrulayıcı rolü, Türkçe son metin, geri alınamaz eylem.
+- **Öncelik:** Q'yu geçenler arasında beklenen maliyeti (kota fiyatı + hata riski) en düşük olan; sırayı seçici verir (`algoritma.md` §3F). Kartlardaki model adı tipik sonuçtur, kural değil.
+- **Ucuz işçi** (`siniflar.json` `ucuz_isci.hatlar`: Haiku, Luna, Terra, Helium ve açık ağırlıklı küçük modeller) yalnız dar, bağımsız parçada, `ORK brief`in verdiği düzeyde brif ve deterministik kapıyla çalışır. Kendi çıktısını onaylamaz; doğrulayıcı kapı ya da en az bir kademe üst modeldir. Asla: klinik/akademik yorum, sayısal sonucun yorumu, esaslı kod, mimari, ana plan, sentez, doğrulayıcı rolü, Türkçe son metin, geri alınamaz eylem.
 - **Doğrulama sırası:** dış kanıt (test, şema, kapı, DOI sorgusu) > farklı aile + farklı kanıt > farklı aile LLM > aynı aile farklı model (zayıf, işaretli). Öz denetim sayılmaz.
-- **Bölme:** yalnız bağımsız parça bölünür; bağımlı karar tek ajanda kalır. Her işçi brif + bağlam + kontrol maliyeti getirir; küçük işi bölme.
+- **Devir ve bölme:** iş varsayılan olarak işçiye gider, ama yalnız bağımsız parça bölünür; bağımlı karar tek ajanda kalır. Her işçi brif + bağlam + kontrol maliyeti getirir: aynı konuya birden çok işçi, jüri ya da tekrar turu açma. Aynı dosyaya, depoya ya da hizmete dokunan parçalar sırayla yürür.
 - **Kapıdan kalınca** (merdiven, `algoritma.md` §7): deterministik hatada aynı model bir kez daha ("denendi" notuyla), sonra bir basamak üst; en çok 2 basamak, sonra lider. Her adım olc'ye (`deneme`, `kapi`, `yukseltme_nedeni`).
 - **Havuz dolu:** kısa dolu → üstel bekleme; model dolu → aynı Z bandında kardeş; havuz dolu → soğuma, sıradaki havuz (eşik aynı). Kısa pencere ≤ `bekle_esik_dk` BEKLE, daha uzunsa SOR T5. Taban ve Q düşürülmez.
 
@@ -24,7 +24,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 1. Basit araştırma (tek olgu, ≤ 10 araç çağrısı)
 
-- **İ:** Haiku medium; Codex ÖNDE ise Terra low / Luna medium. Brif B3 + `arastirma_toplama` modülü.
+- **İ:** ucuz kademe (Haiku medium; Codex ÖNDE ise Terra / Luna medium) ya da günlük kotalı dış havuz. Brif B3 + `arastirma_toplama` modülü.
 - **Doğrulama:** `ORK kapi --tur arastirma` (URL açıldı mı, birebir alıntı, sayı alıntıda mı, erişim tarihi, "bulunamadı"da iki arama yolu). Kalibrasyonda %10-20 örneklem Sonnet medium.
 - **Değil:** URL'siz iddia; açılmayan sayfaya URL yazmak.
 
@@ -36,12 +36,12 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 3. Karmaşık araştırma
 
-- **L** plan (Opus) → **T** Haiku high B3 (parça başına kapı) → **S** Sonnet high B2 → son yargı Opus medium yalnız geri dönüşü pahalıysa.
+- **L** plan (Opus) → **T** Haiku high B3 (parça başına kapı) → **S** Sonnet medium B2 (çelişki yoğunsa high) → son yargı Opus medium yalnız geri dönüşü pahalıysa.
 - Birleşimden sonra **D** Sol medium (farklı aile, salt okunur): önemli iddiaların kaynağını açar.
 
 ## 4. Klinik, sağlık, akademik, tez araştırması
 
-- **T:** Sonnet high + PubMed/PEDro/Cochrane araçları · **S:** Opus high. Brif B2/B1 + "uydurma DOI yok, p ile MCID ayrı".
+- `--sinif` verme: alan sinyali zorluğu yükseltir ve Opus kapısını açar. **T:** Sonnet medium + PubMed/PEDro/Cochrane araçları · **S:** Opus medium (kritikte bir üst efor). Brif B2/B1 + "uydurma DOI yok, p ile MCID ayrı".
 - **Doğrulama:** PMID/DOI sorgusu; veri genelse Sol high; sağlık verisinde aynı aile farklı model (zayıf doğrulama işaretli). Sağlık verisi Claude dışına çıkmaz.
 - **Asla:** ucuz işçi, kamu havuz, kanıtsız öneri; yayımlanmamış akademik metni dış havuza vermek.
 
@@ -63,7 +63,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 8. Esaslı kod (çok dosya, altyapı, refaktör, yeni özellik)
 
-- **L/İ:** Opus (zor işte high, günlük işte medium); kod işi kural gereği Claude ailesinde (`alan_aile.kod`). Brif B1 + test komutu + "testi gevşetme".
+- **İ:** günlük işte Sonnet medium, zor işte (`--sinif zor --ciddi`) Opus medium, kritikte bir üst efor; kod bir aileye bağlanabilir (kişisel `alan_aile.kod`). Brif B1 + test komutu + "testi gevşetme".
 - **Doğrulama:** test/derleme kapısı; altyapı ve algoritmada D Sol medium + ayrı düzeltme turu. Test yoksa önce test yaz.
 - Refaktörde plan + dosya listesi + sahiplik; her grupta test; hakem diff okur.
 
@@ -84,7 +84,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 12. Türkçe son metin, belge ve sunum
 
-- Kısa metinde lider; uzun metinde Sonnet high taslak + lider son geçiş (`turkce-usta`). Olgu varsa kapı; ayrı üslup turu yok.
+- Kısa metinde lider; uzun metinde Sonnet high taslak (yerel kör ölçümde 12'de 9 birinci) + lider son geçiş (varsa Türkçe yazım becerisi). Olgu varsa kapı; ayrı üslup turu yok.
 - Belge/sunumda iskelet → bölüm yazımı → görseller (sabit görsel kuralı, metinsiz) → taşma/yazım/kaynak denetimi.
 
 ## 13. Medya
@@ -100,7 +100,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 - **Örnek istek:** "6 modülün birim testlerini yaz, README'yi güncelle, 4 makaleyi özetle."
 - **Böl ve sınıfla:** 6 × `kod` (`dis_kanit: test_tam`), 1 × `normal/yazim`, 4 × `arastirma/uzun_belge`; `parcalar.json` = `{is_id, parcalar: [...]}`.
 - **Seç (tek çağrı):** `ORK sec --plan parcalar.json --suru-plani suru.json --claude hafta=<kalan>`; `SOR` satırı varsa önce tek soru.
-- **Yürüt:** tek Bash `ORK suru calistir --plan suru.json`; `CLAUDE` satırı varsa aynı turda Agent ("çıktıyı <dosya>'ya yaz, ≤ 10 satır özet dön"). Kapı ve olc kaydı sürüde otomatik (`suru.md` §3).
+- **Yürüt:** tek Bash `ORK suru calistir --plan suru.json`; `CLAUDE` satırı varsa kendi dalgasında Agent ("çıktıyı <dosya>'ya yaz, ≤ 10 satır özet dön"). Kapı ve olc kaydı sürüde otomatik (`suru.md` §3).
 - **Doğrula ve bildir:** lider yalnız özet JSON'u ve başarısız öğeleri okur; makale özetinde DOI/künye denetimi liderde; sonda işçi dökümü + "Claude tasarrufu".
 - **Karışık duyarlılık:** parçaları veri sınıfına böl; kamu parçası `--veri genel` (önce `ORK gizlilik tara --dosya`), gizli çekirdek host/yerel; birleştirme gizli koldaki modelde.
 - **Uzun iş (> 30 dk):** CHECKPOINT + `devir.json`, kesintide `ORK suru calistir --devam <is_id>`; nöbetçi deterministik (`ORK devam`, `ORK kota`), model çağırmaz.
@@ -113,7 +113,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 - **Yerleşim:** aynı anda en çok 3-4 sorgu; her büyük işten önce `nlm usage --json` (kayan `rolling` pencere, Google'a göre yaklaşık 5 saat + haftalık; Google AI Pro havuzu, Claude kotasından ayrı ama sınırsız değil). Quiz, flashcard, audio, mind map, rapor üretimi (Studio) kota yer: yalnız kullanıcı isteyince, `--language tr` ve Türkçe `--focus` ile.
 - **Birleştirilmiş hazır sunum PDF'i:** tablet düzeni, sayfada 4 slayt (2x2; slayt no = 4×(sayfa−1)+sıra). Yüklemeden önce sor/öğren; 4'lüyse slayt envanteri sorusuyla ayrıştırmayı sına, atıf sayfasını slayta çevir. Bu düzen yalnız hazır sunumlarda geçerli, üretilen çalışma PDF'lerinde değil.
 - **Gizlilik ve onay:** hasta/öğrenci verisi, kimlik, parola/anahtar içeren dosya yüklenmez. Yeni defter, kaynak yükleme, silme, paylaşım kullanıcı onayı ister. Literatür için `nlm research start --mode deep` yalnız aday toplar; kanıt PubMed/PEDro/Cochrane ile ayrıca sınanır (kart 4).
-- **Değil:** kesin sayım/dağılım (çıkmış soru adedi gibi), OCR'ı bozuk kaynak, klinik yorum, son Türkçe metin, doğrulayıcı rolü. Ayrıntı: skill `notebooklm`, Beyin `NotebookLM Kullanım Senaryoları`.
+- **Değil:** kesin sayım/dağılım (çıkmış soru adedi gibi), OCR'ı bozuk kaynak, klinik yorum, son Türkçe metin, doğrulayıcı rolü. Ayrıntı: skill `notebooklm`.
 
 ## Yaratıcı mod
 

@@ -4,6 +4,7 @@ Hiçbiri model çağırmaz; tek istisna `bedava calistir` (açık komutla, yaln�
 `--kuru` ile istek yok). Model/platform adı kodda yok: hepsi data/*.json'dan.
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import math
@@ -647,15 +648,22 @@ DUZEY_VARSAYILAN = {
     "ÇIKTI BİÇİMİ": "Yalnız aşağıdaki JSON ŞEMA / iş türü şablonu; şablonu birebir kopyala, alan ekleme ya da çıkarma.",
     "KAYNAK BİÇİMİ": "Her olgu: açtığın sayfanın URL'si + sayfadan birebir alıntı + erişim tarihi (YYYY-AA-GG) + etiket "
                      "(RESMİ | ÖLÇÜM | TOPLULUK | ÇIKARIM); ölçüt değerinde efor da yazılır.",
-    "ÖZ DENETİM LİSTESİ": "Teslimden önce bitti ölçütünün her maddesi için {madde, durum: tamam|eksik, kanit} yaz; eksik "
-                          "varsa genel durum kismi olur.",
-    "BELİRSİZ VE ÇELİŞKİ LİSTESİ": "Emin olmadığın ve kaynakların çeliştiği her noktayı acik_sorular / celiskiler "
-                                   "alanına yaz; çelişkiyi kendin çözme.",
+    "ÖZ DENETİM LİSTESİ": "Teslimden önce bitti ölçütünün her maddesini denetle; eksik varsa durum kismi olur ve eksik "
+                          "madde ozet'te adıyla geçer.",
+    "BELİRSİZ VE ÇELİŞKİ LİSTESİ": "Emin olmadığın ve kaynakların çeliştiği her noktayı şablondaki alanına (acik_sorular, "
+                                   "celiskiler, belirsiz), yoksa ozet'e yaz; çelişkiyi kendin çözme.",
     "TESLİM": "Tek JSON; JSON dışında metin yok. Dosyaya yazman istendiyse yanıtta yalnız yol.",
 }
-# Haiku: "düşünce zincirini yaz" reasoning_extraction reddine yol açar (plan §3); yerine "önce araç, sonra JSON"
-DUSUNCE_ZINCIRI_RE = re.compile(r"(?i)düşünce\s+zincir|chain[- ]of[- ]thought|think\s+step\s+by\s+step|"
-                                r"adım\s+adım\s+düşün|reasoning'?(?:ini|ni)?\s+yaz")
+# Claude modelleri (Haiku 5.5, Sonnet ve Opus 5.5+): çıktıda iç akıl yürütmeyi istemek (düşünce zinciri, "thinking" bölümü,
+# karalama defteri, `reasoning`/`thinking`/`trace` alanı) reasoning_extraction reddine yol açar. Yerine "önce araç, sonra JSON"
+# ve kısa karar gerekçesi istenir. "... yazma" yasağı istek değildir, tutulmaz.
+_YOK = r"(?!\s+(?:yazma|gösterme|dökme|isteme|ekleme)\b)"
+DUSUNCE_ZINCIRI_RE = re.compile(
+    r"(?i)düşünce\s+zincir\w*\b" + _YOK + r"|chain[- ]of[- ]thought|think\s+step\s+by\s+step|adım\s+adım\s+düşün|"
+    r"reasoning'?(?:ini|ni)?\s+yaz(?!ma)|(?:düşünme|düşünce|akıl\s+yürütme)\s+(?:süreci|adımları)\w*\s+(?:yaz|göster|dök)(?!me|ma)|"
+    r"(?:show|output|write|include|explain)\s+(?:all\s+)?your\s+(?:full\s+)?(?:thinking|reasoning|thought\s+process)|"
+    r"</?(?:thinking|reasoning|scratchpad)>|scratchpad|karalama\s+defteri|private\s+notes|running\s+log|"
+    r"[\"'](?:reasoning|thinking|trace|scratchpad|chain_of_thought|dusunce|düşünce)[\"']\s*:")
 
 # İş türü modülleri: brifin C katmanına girer. Kurallar doğrulayıcı derslerinden (plan §3 son madde) zorunludur.
 IS_TURU_MODULLERI = {
@@ -723,9 +731,19 @@ def brif_duzeyi(veri, hedef):
     return (veri.roller.get(rol) or {}).get("brif_duzeyi") or "B2"
 
 
-def _modul_metni(ad):
+def is_turu_sablonu(ad):
+    """İş türünün tek çıktı şablonu: her türde `durum` ve `ozet` de vardır (lider ve koşucu ikisini de okur)."""
+    s = IS_TURU_MODULLERI[ad]["sablon"]
+    ek = "".join(f'"{k}": "{v}", ' for k, v in (("durum", "ok|kismi|bloke|dogrulanamadi"), ("ozet", "en çok 10 satır"))
+                 if f'"{k}":' not in s)
+    return "{" + ek + s[1:]
+
+
+def _modul_metni(ad, sema_var=False):
+    """sema_var: brifte JSON ŞEMA alanı var; şablon ikinci kez yazılmaz (iki şema çelişir ve token yakar)."""
     m = IS_TURU_MODULLERI[ad]
-    return "\n".join([ad, f"- Bölme: {m['bolme']}", f"- Kapı: {m['kapi']}", f"- Çıktı şablonu (birebir): {m['sablon']}"]
+    return "\n".join([ad, f"- Bölme: {m['bolme']}", f"- Kapı: {m['kapi']}",
+                      "- Çıktı şablonu: JSON ŞEMA (birebir)" if sema_var else f"- Çıktı şablonu (birebir): {is_turu_sablonu(ad)}"]
                      + [f"- Zorunlu: {x}" for x in m["kurallar"]] + [f"- Yasak: {x}" for x in m["yasaklar"]])
 
 
@@ -744,14 +762,14 @@ def _alan_degerleri(metin):
 
 def brief_denetle(metin, hedef, veri, duzey=None):
     """Lint: düzeyin zorunlu alanlarından eksik (yok ya da <doldur>) olanlar; eksik varsa brif bir düzey aşağı sayılır.
-    Haiku brifinde 'düşünce zincirini yaz' reddedilir."""
+    Claude rollerinde iç akıl yürütmeyi çıktıya isteyen brif reddedilir (`red`, bulunan söz `red_ne`)."""
     duzey = duzey or brif_duzeyi(veri, hedef)
     d = _alan_degerleri(metin)
     eksik = [a for a in DUZEY_ALANLARI.get(duzey, ()) if not d.get(a) or d[a].splitlines()[0].strip() == "<doldur>"]
     rol = hedef if hedef in veri.roller else (veri.model_rol(hedef) or hedef)
-    red = (veri.roller.get(rol) or {}).get("hat", rol) == "haiku" and bool(DUSUNCE_ZINCIRI_RE.search(metin or ""))
+    bul = DUSUNCE_ZINCIRI_RE.search(metin or "") if adaptor_sec(veri, rol)[0] == "claude-xml" else None
     return {"duzey": duzey, "eksik": eksik, "sayilan_duzey": DUZEY_ASAGI.get(duzey, duzey) if eksik else duzey,
-            "red": red}
+            "red": bool(bul), "red_ne": bul.group(0) if bul else None}
 
 
 def adaptor_sec(veri, hedef):
@@ -782,9 +800,16 @@ def _katman(alanlar, d, bos_yaz=True):
     return "\n".join(satir)
 
 
-def aile_cumleleri(veri, hedef, efor=None, tarih=None, deneme=False):
-    """data/aile-cumleleri.json: hat -> [{cumle, kanit, kosul:{efor: [..]}}]. Yalnız A/B kanıtlı cümleler varsayılan;
-    C ve DY düzeyi yalnız --deneme ile (kanıtsız kural varsayılan uygulanmaz)."""
+# iş türü -> aile cümlesi koşulundaki alanlar
+IS_TURU_ALANLARI = {"arastirma_toplama": ("arastirma",), "sayim_envanter": ("arastirma",),
+                    "cikarma_siniflama": ("arastirma",), "kod_insa": ("kod",), "hata_bulucu": ("kod",),
+                    "medya_analiz": ("video_analiz", "ses")}
+
+
+def aile_cumleleri(veri, hedef, efor=None, tarih=None, deneme=False, is_turu=None):
+    """data/aile-cumleleri.json: hat -> [{cumle, kanit, kosul:{efor: [..], alan: [..]}}]. Yalnız A/B kanıtlı cümleler
+    varsayılan; C ve DY düzeyi yalnız --deneme ile (kanıtsız kural varsayılan uygulanmaz). `kosul.alan` iş türü
+    biliniyorsa süzer; iş türü verilmemişse cümle kalır (lider brifi okuyup çıkarır)."""
     kimlik = (veri.roller.get(hedef) or {}).get("aktif") or hedef
     m = veri.model(kimlik) or {}
     hat = m.get("hat") or (veri.roller.get(hedef) or {}).get("hat")
@@ -795,6 +820,9 @@ def aile_cumleleri(veri, hedef, efor=None, tarih=None, deneme=False):
             continue
         ef = (x.get("kosul") or {}).get("efor")
         if ef and efor not in ef:
+            continue
+        al = (x.get("kosul") or {}).get("alan")
+        if al and is_turu and not set(al) & set(IS_TURU_ALANLARI.get(is_turu, ())):
             continue
         out.append(str(x.get("cumle", "")).replace("{tarih}", tarih or simdi_utc().astimezone().date().isoformat()))
     return out
@@ -818,7 +846,10 @@ def brief_uret(sablon, veri, hedef, efor=None, hafif=False, deneme=False, is_tur
     for k in ("A", "B", "C"):
         d.update(sablon.get(k) or {})
     d.update({k: v for k, v in sablon.items() if k not in ("A", "B", "C")})
-    d.setdefault("ÇIKTI ŞEMASI", DONUS)
+    sema_var = bool(is_turu) and "JSON ŞEMA" in DUZEY_ALANLARI.get(duzey, ())
+    d.setdefault("ÇIKTI ŞEMASI", DONUS if not is_turu else
+                 f"Tek çıktı biçimi {'JSON ŞEMA' if sema_var else 'İŞ TÜRÜ MODÜLÜ'} alanındaki şablondur; dosyaya yazman "
+                 f"istendiyse JSON dosyaya, yanıta yalnız yol ve ozet.")
     yas = str(d.get("ARAÇLAR / YASAKLAR") or "").strip()
     if not yas:
         d["ARAÇLAR / YASAKLAR"] = VARSAYILAN_YASAKLAR
@@ -827,7 +858,7 @@ def brief_uret(sablon, veri, hedef, efor=None, hafif=False, deneme=False, is_tur
     if not hafif:
         d.setdefault("PROJE GRAFİĞİ", GRAFIK_SATIRI)
     bugun = simdi_utc().astimezone().date().isoformat()
-    ek = aile_cumleleri(veri, hedef, efor, tarih=bugun, deneme=deneme)
+    ek = aile_cumleleri(veri, hedef, efor, tarih=bugun, deneme=deneme, is_turu=is_turu)
     ek_a = [x for x in ek if not (is_turu and bugun in x)]          # tarihli cümle A'ya girmez (önbellek öneki)
     if ek_a:
         mevcut = d.get("DURMA KURALLARI")
@@ -837,10 +868,10 @@ def brief_uret(sablon, veri, hedef, efor=None, hafif=False, deneme=False, is_tur
     if is_turu:
         m = IS_TURU_MODULLERI[is_turu]
         dz = DUZEY_ALANLARI.get(duzey, DUZEY_ALANLARI["B2"])
-        vars_ = dict(DUZEY_VARSAYILAN, **{"ARAÇ / KAYNAK REHBERİ": m["arac"], "JSON ŞEMA": m["sablon"],
+        vars_ = dict(DUZEY_VARSAYILAN, **{"ARAÇ / KAYNAK REHBERİ": m["arac"], "JSON ŞEMA": is_turu_sablonu(is_turu),
                                           "YASAKLAR": "; ".join(m["yasaklar"]),
                                           "BUGÜNÜN TARİHİ": _tarih_alani(bugun, ek),
-                                          "İŞ TÜRÜ MODÜLÜ": _modul_metni(is_turu)})
+                                          "İŞ TÜRÜ MODÜLÜ": _modul_metni(is_turu, sema_var)})
         for x in dz + ("İŞ TÜRÜ MODÜLÜ",):
             if x in vars_:
                 d.setdefault(x, vars_[x])
@@ -886,7 +917,7 @@ def brief_main(argv):
     ap.add_argument("--is-turu", dest="is_turu", type=is_turu_norm, choices=sorted(IS_TURU_MODULLERI),
                     help="iş türü modülü + role göre brif düzeyi (B1/B2/B3/Gemini-B2)")
     ap.add_argument("--duzey", choices=sorted(DUZEY_ALANLARI), help="brif düzeyini elle ver (varsayılan: role göre)")
-    ap.add_argument("--denetle", metavar="DOSYA", help="hazır brifi denetle: eksik zorunlu alan, Haiku reddi")
+    ap.add_argument("--denetle", metavar="DOSYA", help="hazır brifi denetle: eksik zorunlu alan, Claude'un reddettiği istek")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     veri = Veri.yukle()
@@ -898,8 +929,8 @@ def brief_main(argv):
             print(f"BRİF DENETİMİ {a.rol} · düzey {dn['duzey']}"
                   + (f" · EKSİK {len(dn['eksik'])} zorunlu alan: {', '.join(dn['eksik'])} · sayılan düzey "
                      f"{dn['sayilan_duzey']}" if dn["eksik"] else " · zorunlu alanlar tam")
-                  + (" · RED: Haiku brifinde 'düşünce zincirini yaz' (reasoning_extraction reddi; yerine 'önce araç, "
-                     "sonra JSON' ve 'karar ve gerekçe özeti')" if dn["red"] else ""))
+                  + (f" · RED: Claude brifinde iç akıl yürütme isteği ({dn['red_ne']}): reasoning_extraction reddi; yerine 'önce "
+                     f"araç, sonra JSON' ve kısa gerekçe" if dn["red"] else ""))
         return 1 if dn["eksik"] or dn["red"] else 0
     try:
         r = brief_uret(json_oku(a.sablon) if a.sablon else {}, veri, a.rol, efor=a.efor, hafif=a.hafif,
@@ -1215,10 +1246,28 @@ def tara(metin, kisisel=False, sozluk=(), yollar=(), degerler=(), kimlik_ve_yol=
 
 
 # ================================================================== disa-aktar
-IZIN = ["SKILL.md", "README.md", "AGENTS.md", "CHANGELOG.md", "LICENSE", "NOTICE.md", ".gitignore", "references/*.md",
-        "references/komut-sablonlari/*.md", "scripts/*.py", "scripts/ork/*.py", "tests/*.py", "tests/fixtures/*", "data/sema/*.json",
-        "data/modeller.json", "data/imzalar.json", "data/siniflar.json", "data/aile-cumleleri.json",
+IZIN = ["SKILL.md", "README.md", "AGENTS.md", "UPDATE.md", "CHANGELOG.md", "LICENSE", "NOTICE.md", ".gitignore", ".gitattributes",
+        "references/*.md", "references/komut-sablonlari/*.md", "scripts/*.py", "scripts/ork/*.py", "tests/*.py",
+        "tests/fixtures/*", "tests/fixtures/kapi/*", "data/sema/*.json", "data/arsiv/*.json",
+        "data/modeller.json", "data/imzalar.json", "data/siniflar.json", "data/aile-cumleleri.json", "data/temizlik.json",
         "data/*.ornek.json"]
+# Skill klasöründe durabilen ama bilerek dışarıda kalan dosyalar; bunların dışında listede olmayan dosya uyarılır.
+# docs/ ve README.<dil>.md yalnız GitHub deposunda tutulur: indirilen kopyada vardır, beceri onları kullanmaz.
+IZIN_DISI_BILINEN = ("*.pyc", "*.bak-*", "data/kullanici-kurallari.json", "data/platformlar.json", "data/*.yerel.json",
+                     ".orkestra.json", ".env", "*.local.json", ".git/*", "graphify-out/*", "docs/*", "README.*.md")
+
+
+def izin_disi_dosyalar(kok, izinli):
+    """Skill klasöründe olup ne izin listesinde ne de bilinen dışlamalarda bulunan dosyalar. Yeni bir veri dosyası
+    listeye eklenmeden yayınlanırsa indirilen kopya eksik çalışır (temizlik.json 4.0'da böyle eksik kaldı)."""
+    kok = Path(kok)
+    out = []
+    for p in sorted(kok.rglob("*")):
+        rel = str(p.relative_to(kok)).replace("\\", "/")
+        if p.is_file() and p not in izinli and "__pycache__" not in p.parts and \
+                not any(fnmatch.fnmatch(rel, d) for d in IZIN_DISI_BILINEN):
+            out.append(rel)
+    return out
 
 
 _OTOMATIK_SOZLUK = None
@@ -1274,6 +1323,24 @@ def _yerel_kayitlar(metin):
     return bul
 
 
+# belge, veri ve betikte sürücü yolu yayınlanmaz (indiren için ölü yol, yayınlayan için iz); Windows'un kendi klasörleri
+# ve sürüm yer tutuculu kurulum yolları serbest. Testlerdeki yollar uydurmadır, taranmaz.
+_SURUCU_YOLU = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]+(?!(?:Windows|Program ?Files|ProgramData)\b)[A-Za-z0-9_<][^\s`\"'|)]*")
+
+
+def _surucu_yollari(metin, rel):
+    if rel.startswith("tests/"):
+        return []
+    return [("sürücü yolu", m.group(0)[:4] + "…") for m in _SURUCU_YOLU.finditer(metin)]
+
+
+def _ornek_yollari(p):
+    try:
+        return tuple(((json_oku(p) or {}).get("gizlilik") or {}).get("yasak_yol") or ())
+    except (VeriHatasi, AttributeError):
+        return ()
+
+
 def disa_aktar(hedef, kuru=True, kok=None, veri=None, sozluksuz=False, ek_sozluk=None):
     """Herkese açık kopya: izin listesi + kişisel veri taraması. Sözlük = kişisel kurallar + makineden otomatik.
     Sözlük boşsa (sozluksuz değilse) durur. Dosya bazlı izin: gizlilik.ek_sozluk_izin {"LICENSE": ["Ad"]}."""
@@ -1284,6 +1351,9 @@ def disa_aktar(hedef, kuru=True, kok=None, veri=None, sozluksuz=False, ek_sozluk
     yollar = list(gz.get("yasak_yol") or [])
     izin_s = gz.get("ek_sozluk_izin") or {}
     degerler = anahtar_degerleri(veri)
+    # deponun kendi adresi (sahip/depo) herkese açıktır: sürüm denetimi ve UPDATE.md onu taşımak zorunda
+    from . import surum
+    depo = re.search(r"github\.com/([^/\s]+/[^/\s\"]+)", surum.yerel(kok)["depo"] or "")
     if not sozluk and not sozluksuz:
         return {"dosya": [], "bulgular": {"(sözlük)": [("kişisel sözlük boş", "--sozluksuz ile geç")]},
                 "kopyalandi": False, "sozluk": 0}
@@ -1295,9 +1365,15 @@ def disa_aktar(hedef, kuru=True, kok=None, veri=None, sozluksuz=False, ek_sozluk
             m = p.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return [("okunamadı", "")]
+        if depo:
+            m = re.sub(re.escape(depo.group(1)) + r"(?![A-Za-z0-9_-])", "sahip/depo", m)
         izinli = {x.lower() for x in izin_s.get(rel, [])}
-        b = tara(m, kisisel=True, sozluk=[x for x in sozluk if x.lower() not in izinli], yollar=yollar,
+        # örnek dosyanın kendi yasak_yol değerleri örnektir: `ork kur` bunları kişisel dosyaya da kopyalar
+        ornek = _ornek_yollari(p) if rel.endswith(".ornek.json") else ()
+        b = tara(m, kisisel=True, sozluk=[x for x in sozluk if x.lower() not in izinli],
+                 yollar=[x for x in yollar if x not in ornek],
                  degerler=degerler)
+        b += _surucu_yollari(m, rel)
         if rel == "data/modeller.json":
             b += _yerel_kayitlar(m)
         return b
@@ -1310,6 +1386,10 @@ def disa_aktar(hedef, kuru=True, kok=None, veri=None, sozluksuz=False, ek_sozluk
             bulgular[rel] = b
     uyari = []
     kopyalandi = False
+    disarida = izin_disi_dosyalar(kok, set(dosyalar))
+    if disarida:
+        uyari.append(f"izin listesinde olmayan {len(disarida)} dosya pakete girmiyor (gerekliyse IZIN'e ekle): "
+                     + ", ".join(disarida[:8]))
     if not kuru and not bulgular:
         h = Path(hedef)
         izinli_rel = {str(p.relative_to(kok)).replace("\\", "/") for p in dosyalar}

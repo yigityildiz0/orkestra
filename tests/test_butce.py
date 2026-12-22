@@ -15,7 +15,8 @@ def _gecerli(k):
 
 class Butce(unittest.TestCase):
     def test_skill_md_tavan(self):
-        n = len((O.KOK / "SKILL.md").read_bytes())
+        # satır sonu LF sayılır: Windows'ta autocrlf ile klonlayan kişide dosya büyür, metin büyümez
+        n = len((O.KOK / "SKILL.md").read_bytes().replace(b"\r\n", b"\n"))
         self.assertLessEqual(n, SKILL_TAVAN, f"SKILL.md {n} bayt; ayrıntı references'a")
 
     def test_references_yedek_kalintisi_yok(self):

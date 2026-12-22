@@ -34,7 +34,7 @@ class HaikuEforTavani(unittest.TestCase):
         for ef in ("xhigh", "max"):
             neden = next(n for k, n in el.items() if k.startswith(f"haiku@{ef}|"))
             self.assertIn("efor tavanı high", neden)
-            self.assertIn("sonnet@low", neden)
+            self.assertIn("sonnet@medium", neden)          # merdivende sonnet low yok: efor tabanı medium
 
     def test_haiku_efor_tavani_zorla_gecer(self):
         v = _v()
