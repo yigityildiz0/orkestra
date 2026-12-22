@@ -33,3 +33,7 @@ jobs:
         run: python -m unittest discover -s tests
       - name: First install in an empty home
         run: python -I scripts/ork.py kur
+      - name: Unit tests again, now with the installed example settings
+        run: python -m unittest discover -s tests
+      - name: Names with Turkish letters
+        run: python -I scripts/ork.py sec --sinif araştırma --alan yazım --veri genel --claude hafta=60 --kuru --ornek-kabul

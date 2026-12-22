@@ -9,6 +9,7 @@ A Claude Code skill that picks the model, effort and platform for sub-agent and 
 [![Latest release](https://img.shields.io/github/v/release/yigityildiz0/orkestra)](https://github.com/yigityildiz0/orkestra/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/yigityildiz0/orkestra)](LICENSE)
 [![Runs in Claude Code](https://img.shields.io/badge/runs%20in-Claude%20Code-D97757)](https://claude.com/claude-code)
+[![Tests](https://github.com/yigityildiz0/orkestra/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yigityildiz0/orkestra/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#install)
 [![Docs: EN | TR](https://img.shields.io/badge/docs-EN%20%7C%20TR-informational)](#turkce)
 
@@ -158,7 +159,9 @@ Then run `/reload-plugins` in chats that are already open, and `/ofis` to open t
 
 ## Install
 
-**Requirements:** Python 3.10 or newer (verified on 3.12) and Claude Code. Codex, Antigravity and free APIs are optional; a platform that is not installed stays closed during discovery.
+**Requirements:** Python 3.10 or newer (verified on 3.12) and Claude Code. Codex, Antigravity and free APIs are optional; a platform that is not installed stays closed during discovery. No GPU and no extra packages. One selection takes about a second and 60 MB of memory (measured on Windows 11, Python 3.14).
+
+**Who runs the work:** `ork sec` picks the model and prints the call. Claude then starts Claude workers with its Agent tool, and `ork suru calistir` starts the external ones (Codex, Antigravity, free APIs).
 
 ```mermaid
 flowchart LR
@@ -273,6 +276,12 @@ Command-line helpers (`ork <name>`):
 > Installing is not enough. Orkestra picks models from its own data files, so a model that shipped after your install is unknown to it until you update. Whenever a new model or platform appears, run `/orkestra-guncelle`, and pull the skill (`git -C ~/.claude/skills/orkestra pull`) for new releases. If a model is still missing or wrongly rated, ask your AI assistant to add or fix it in `data/`; it can do that when asked.
 
 ## What changed in this release
+
+**4.1.1: a Linux and macOS fix, and names in Turkish.**
+
+- **No more lost answers on Linux and macOS** when a worker leaves a child process behind.
+- **`--alan yazım` and `--sinif Araştırma` just work;** Turkish and capital letters are accepted in names.
+- **Tests run on Linux, macOS and Windows** on every push, before and after installation.
 
 **4.1.0: sub-agents by default, and a skill that can update itself.**
 
@@ -599,7 +608,9 @@ Sonra açık sohbetlerde `/reload-plugins`, paneli açmak için `/ofis`. Orkestr
 
 ## Kurulum
 
-**Gereksinim:** Python 3.10 ya da üstü (3.12'de doğrulandı) ve Claude Code. Codex, Antigravity ve ücretsiz API isteğe bağlıdır; kurulu olmayan platform keşifte kapalı kalır.
+**Gereksinim:** Python 3.10 ya da üstü (3.12'de doğrulandı) ve Claude Code. Codex, Antigravity ve ücretsiz API isteğe bağlıdır; kurulu olmayan platform keşifte kapalı kalır. Ekran kartı ve ek paket gerekmez. Bir seçim yaklaşık bir saniye sürer ve 60 MB bellek kullanır (Windows 11, Python 3.14'te ölçüldü).
+
+**İşi kim yürütür:** `ork sec` modeli seçer ve çağrıyı yazar. Claude işçilerini Claude'un kendisi Agent aracıyla, dış işçileri (Codex, Antigravity, ücretsiz API) `ork suru calistir` başlatır.
 
 ```mermaid
 flowchart LR
@@ -714,6 +725,12 @@ Komut satırı yardımcıları (`ork <ad>`):
 > Kurulum tek başına yetmez. Orkestra modelleri kendi veri dosyalarından seçer; kurulumdan sonra çıkan bir model, güncelleme yapana kadar onun için yoktur. Yeni bir model ya da platform çıktığında `/orkestra-guncelle` komutunu çalıştırın, yeni sürümler için de beceriyi çekin (`git -C ~/.claude/skills/orkestra pull`). Bir model hâlâ eksik ya da yanlış puanlanmışsa yapay zekâ asistanınızdan `data/` içinde eklemesini ya da düzeltmesini isteyin; istendiğinde yapar.
 
 ## Bu sürümde ne değişti
+
+**4.1.1: Linux ve macOS düzeltmesi, Türkçe harfli adlar.**
+
+- **Linux ve macOS'ta yanıt kaybolmuyor;** işçi arkasında alt süreç bıraksa da çıktısı korunuyor.
+- **`--alan yazım` ve `--sinif Araştırma` çalışıyor;** adlarda Türkçe ve büyük harf kabul ediliyor.
+- **Sınamalar her gönderimde Linux, macOS ve Windows'ta** kurulumdan önce ve sonra çalışıyor.
 
 **4.1.0: alt ajan artık varsayılan, beceri de kendini güncelleyebiliyor.**
 

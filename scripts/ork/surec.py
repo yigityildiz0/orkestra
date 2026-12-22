@@ -144,7 +144,9 @@ def agac_oldur(p, bekle_sn=5.0):
         else:
             with contextlib.suppress(Exception):
                 import signal
-                os.killpg(os.getpgid(pid), signal.SIGKILL)
+                # baslat() çocuğu kendi oturumunda açar: grup kimliği = pid. getpgid(pid) çocuk bitip toplanınca
+                # hata verir, torun sağ kalır ve işçinin çıktısı kaybolurdu (Linux ve macOS).
+                os.killpg(pid, signal.SIGKILL)
     with contextlib.suppress(Exception):
         p.kill()
     wait = getattr(p, "wait", None)

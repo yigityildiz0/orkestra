@@ -16,6 +16,7 @@ import re
 import sys
 import threading
 import time
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -39,6 +40,14 @@ OKUYUCU_ESLE = {"bedava_api_quota": "bedava_api", "bedava_api": "bedava_api", "c
 # pencere adı -> dakika (bilinen adlar); "<n>dk", "<n>s"/"<n>sa" (saat), "<n>g"/"<n>gun" biçimleri de çözülür
 PENCERE_DK = {"5dk": 5, "5s": 300, "gun": 1440, "hafta": 10080, "ay": 43200}
 _PENCERE_DESEN = re.compile(r"^(\d+(?:\.\d+)?)(dk|sa|s|gun|g)$")
+
+
+def ad_sade(x):
+    """Alan, sınıf, veri gibi adların yazım farkını siler: 'Araştırma' -> 'arastirma', 'uzun Türkçe' -> 'uzun_turkce'."""
+    if not isinstance(x, str):
+        return x
+    x = "".join(h for h in unicodedata.normalize("NFKD", x) if not unicodedata.combining(h))
+    return re.sub(r"[\s-]+", "_", x.replace("ı", "i").strip().lower())
 
 
 def pencere_dk(ad):

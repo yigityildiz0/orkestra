@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import claude_api, disk, kota, secici, surec
-from .veri import Veri, VeriHatasi, durum_dizini, json_oku, sema_dogrula, simdi_utc, skill_kok, zaman_coz
+from .veri import Veri, VeriHatasi, ad_sade, durum_dizini, json_oku, sema_dogrula, simdi_utc, skill_kok, zaman_coz
 
 
 # ================================================================== şef (lider) model ve efor (R16)
@@ -223,11 +223,11 @@ def rol_main(argv):
     ap = argparse.ArgumentParser(prog="ork rol", description="Yardımcı rol (nöbetçi, kontrolcü, hakem, haberci, "
                                  "arşivci, muhalif) için model; eşik siniflar.json roller_is")
     ap.add_argument("rol")
-    ap.add_argument("sinif", help="izlenen işin sınıfı")
+    ap.add_argument("sinif", type=ad_sade, help="izlenen işin sınıfı")
     ap.add_argument("--dogrulayici", help="üreten modelin rolü ya da kimliği (aynı aile elenir)")
-    ap.add_argument("--veri")
-    ap.add_argument("--alan")
-    ap.add_argument("--alt", "--alt-alan", dest="alt_alan")
+    ap.add_argument("--veri", type=ad_sade)
+    ap.add_argument("--alan", type=ad_sade)
+    ap.add_argument("--alt", "--alt-alan", dest="alt_alan", type=ad_sade)
     ap.add_argument("--kip", default="normal", choices=["normal", "ultra", "hafif"])
     ap.add_argument("--claude")
     ap.add_argument("--sef", help="şefin model:efor tavanı (R16), ör. opus:high")
@@ -239,7 +239,7 @@ def rol_main(argv):
     anlik = kota.oku(veri, claude=a.claude, yaz=not a.kuru)
     durum = kota.durum_oku()
     durum["soguma"] = kota.soguma_secici_icin()
-    rol = a.rol.lower().replace("ö", "o").replace("ç", "c").replace("ş", "s").replace("ı", "i")
+    rol = ad_sade(a.rol)
     istek = {"rol_is": rol, "tur": "rol", "sinif": a.sinif, "veri": a.veri, "alan": a.alan or "mekanik",
              "alt_alan": a.alt_alan, "kip": a.kip}
     uyari = []
@@ -1254,7 +1254,7 @@ IZIN = ["SKILL.md", "README.md", "AGENTS.md", "UPDATE.md", "CHANGELOG.md", "LICE
 # Skill klasöründe durabilen ama bilerek dışarıda kalan dosyalar; bunların dışında listede olmayan dosya uyarılır.
 # docs/ ve README.<dil>.md yalnız GitHub deposunda tutulur: indirilen kopyada vardır, beceri onları kullanmaz.
 IZIN_DISI_BILINEN = ("*.pyc", "*.bak-*", "data/kullanici-kurallari.json", "data/platformlar.json", "data/*.yerel.json",
-                     ".orkestra.json", ".env", "*.local.json", ".git/*", "graphify-out/*", "docs/*", "README.*.md")
+                     ".orkestra.json", ".env", "*.local.json", ".git/*", ".github/*", "graphify-out/*", "docs/*", "README.*.md")
 
 
 def izin_disi_dosyalar(kok, izinli):
@@ -1548,7 +1548,7 @@ def bedava_main(argv, _post=None, _veri=None):
     c = alt.add_parser("calistir")
     c.add_argument("--model", required=True, help="slug[:efor]")
     c.add_argument("--istem", required=True, help="istem dosyası (UTF-8)")
-    c.add_argument("--veri", required=True)
+    c.add_argument("--veri", required=True, type=ad_sade)
     c.add_argument("--cikti")
     c.add_argument("--kuru", action="store_true", help="tarama + istek gövdesi; ağ yok")
     a = ap.parse_args(argv)

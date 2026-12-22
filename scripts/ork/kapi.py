@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from .veri import sema_dogrula
+from .veri import ad_sade, sema_dogrula
 
 DOGRU, CURUK, BELIRSIZ = "dogrulandi", "curutuldu", "dogrulanamadi"
 KAPI_DEGERI = {DOGRU: "gecti", CURUK: "kaldi", BELIRSIZ: "dogrulanamadi"}     # olc-kayit.schema kapi alanı
@@ -383,11 +383,11 @@ def kapsam(izinli, dizin=None, dosyalar=None):
 def main(argv):
     ap = argparse.ArgumentParser(prog="ork kapi", description="deterministik kabul kapısı (çıkış: 0 doğrulandı, "
                                  "1 çürütüldü, 5 doğrulanamadı, 3 hata)")
-    ap.add_argument("--tur", required=True, choices=["arastirma", "sayim", "sema", "kapsam"])
+    ap.add_argument("--tur", required=True, type=ad_sade, choices=["arastirma", "sayim", "sema", "kapsam"])
     ap.add_argument("--dosya", help="arastirma: rapor; sema: JSON çıktı")
     ap.add_argument("--basliklar", help="arastirma: zorunlu şablon başlıkları, virgülle")
     ap.add_argument("--ag", action="store_true", help="arastirma: alıntıyı açılan sayfada ara (yalnız --veri genel ve kişi/sağlık biçimi yoksa)")
-    ap.add_argument("--veri", default="bilinmiyor", choices=["genel", "kisisel", "gizli", "saglik", "bilinmiyor"])
+    ap.add_argument("--veri", default="bilinmiyor", type=ad_sade, choices=["genel", "kisisel", "gizli", "saglik", "bilinmiyor"])
     ap.add_argument("--spec", help="sayim: [{ad, iddia, ifade|komut}] JSON")
     ap.add_argument("--sema", help="sema: JSON şema dosyası")
     ap.add_argument("--izinli", help="kapsam: izinli glob'lar, virgülle")

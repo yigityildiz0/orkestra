@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import surec
-from .veri import VeriHatasi, durum_dizini, json_oku, simdi_utc, utf8_cikti, zaman_coz
+from .veri import VeriHatasi, ad_sade, durum_dizini, json_oku, simdi_utc, utf8_cikti, zaman_coz
 
 ANAHTAR_ENV = "ORKESTRA_CLAUDE_API_KEY"          # yalnız bu havuzun anahtarı (kullanıcı ortam değişkeni)
 CIPLAK_ANAHTAR_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")      # küresel olarak KULLANILMAZ (uyarı)
@@ -937,7 +937,7 @@ def main(argv=None):
     c.add_argument("--efor", default=None)
     c.add_argument("--brief", required=True, help="brief dosyası")
     c.add_argument("--cikti", help="yanıtın yazılacağı dosya")
-    c.add_argument("--veri", default="bilinmiyor", choices=["genel", "kisisel", "gizli", "saglik", "bilinmiyor"])
+    c.add_argument("--veri", default="bilinmiyor", type=ad_sade, choices=["genel", "kisisel", "gizli", "saglik", "bilinmiyor"])
     c.add_argument("--is-id", dest="is_id")
     c.add_argument("--boyut", choices=["mikro", "kucuk", "orta", "buyuk", "cok_buyuk"])
     c.add_argument("--tahmin-usd", dest="tahmin_usd", type=float)

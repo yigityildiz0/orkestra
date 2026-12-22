@@ -60,22 +60,22 @@ BURASI = Path(__file__).resolve().parent
 sys.path.insert(0, str(BURASI))
 
 from ork import araclar, claude_api, devam, guncelle, kapi, kesif, kota, secici, surum, suru, temizle  # noqa: E402
-from ork.veri import Veri, VeriHatasi, skill_kok, utf8_cikti  # noqa: E402
+from ork.veri import Veri, VeriHatasi, ad_sade, skill_kok, utf8_cikti  # noqa: E402
 
 
 def _istek_ekle(ap):
-    ap.add_argument("--alan")
-    ap.add_argument("--alt-alan", "--alt", dest="alt_alan")
-    ap.add_argument("--sinif")
-    ap.add_argument("--sinyal", action="append", default=[], help="zorluk sinyali (tekrarlanabilir)")
+    ap.add_argument("--alan", type=ad_sade)
+    ap.add_argument("--alt-alan", "--alt", dest="alt_alan", type=ad_sade)
+    ap.add_argument("--sinif", type=ad_sade)
+    ap.add_argument("--sinyal", action="append", default=[], type=ad_sade, help="zorluk sinyali (tekrarlanabilir)")
     ap.add_argument("--belirsiz", action="store_true")
-    ap.add_argument("--kip", default="normal", choices=["normal", "ultra", "hafif"])
-    ap.add_argument("--veri", choices=["genel", "kisisel", "gizli", "saglik", "bilinmiyor"])
+    ap.add_argument("--kip", default="normal", type=ad_sade, choices=["normal", "ultra", "hafif"])
+    ap.add_argument("--veri", type=ad_sade, choices=["genel", "kisisel", "gizli", "saglik", "bilinmiyor"])
     ap.add_argument("--dis-onay", dest="dis_onay", action="store_true",
                     help="kullanıcı bu konuşmada sağlık/gizli verinin host dışı sağlayıcıya gitmesini onayladı")
-    ap.add_argument("--boyut", choices=["mikro", "kucuk", "orta", "buyuk", "cok_buyuk"])
+    ap.add_argument("--boyut", type=ad_sade, choices=["mikro", "kucuk", "orta", "buyuk", "cok_buyuk"])
     ap.add_argument("--ciddi", action="store_true", help="ciddi zor iş: Opus kapısı (ölçülü eşdeğer yoksa Opus)")
-    ap.add_argument("--dis-kanit", dest="dis_kanit", help="tam dış kanıt türü (kanıtlı kaskad; kaynak_kapisi, "
+    ap.add_argument("--dis-kanit", dest="dis_kanit", type=ad_sade, help="tam dış kanıt türü (kanıtlı kaskad; kaynak_kapisi, "
                     "sayim_kapisi = ork kapi)")
     ap.add_argument("--is-turu", dest="is_turu", type=araclar.is_turu_norm, help="iş türü modülü (arastirma_toplama, sayim_envanter, ...): "
                     "kalibrasyon hücresi ve ucuz işçi yasağı")
@@ -132,7 +132,7 @@ def _istek(a):
     if getattr(a, "parca", None) and a.parca > 1:
         i["parca"] = a.parca
     if a.kipler:
-        i["kipler"] = [x.strip() for x in a.kipler.split(",") if x.strip()]
+        i["kipler"] = [ad_sade(x) for x in a.kipler.split(",") if x.strip()]
     return i
 
 
@@ -348,6 +348,9 @@ def _sec_plan(a, veri, anlik, durum, ap):
     for p_ in plan["parcalar"]:
         if not isinstance(p_, dict):
             continue
+        for k in ("alan", "alt_alan", "sinif", "veri", "boyut", "kip"):
+            if isinstance(p_.get(k), str):
+                p_[k] = ad_sade(p_[k])
         ns = types.SimpleNamespace(alan=p_.get("alan"), alt_alan=p_.get("alt_alan"), sinif=p_.get("sinif"))
         h = _ad_dogrula(ns, veri)
         if p_.get("tok_tahmin") is not None:
@@ -472,7 +475,7 @@ def k_gizlilik(argv):
 def k_neden(argv):
     ap = argparse.ArgumentParser(prog="ork neden")
     ap.add_argument("hedef")
-    ap.add_argument("sinif_ad")
+    ap.add_argument("sinif_ad", type=ad_sade)
     _istek_ekle(ap)
     a = ap.parse_args(argv)
     veri, anlik, durum = _baglam(a)

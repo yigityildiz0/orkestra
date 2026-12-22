@@ -4,6 +4,7 @@ import json
 import os
 import re
 import tempfile
+import types
 import unittest
 from contextlib import redirect_stdout
 from datetime import timedelta
@@ -305,6 +306,31 @@ class CLI(unittest.TestCase):
         self.assertIn("gunluk", h[0])
         self.assertIn("alanlar", m.KOMUTLAR)
         self.assertIn("kur", m.KOMUTLAR)
+
+    def test_turkce_harfli_ve_buyuk_harfli_adlar_kabul_edilir(self):
+        import argparse
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("ork_cli3", O.KOK / "scripts" / "ork.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        ap = argparse.ArgumentParser()
+        m._istek_ekle(ap)
+        a = ap.parse_args(["--sinif", "Araştırma", "--alan", "YAZIM", "--alt-alan", "uzun-Türkçe", "--veri", "Kişisel",
+                           "--boyut", "Büyük"])
+        self.assertEqual((a.sinif, a.alan, a.alt_alan, a.veri, a.boyut),
+                         ("arastirma", "yazim", "uzun_turkce", "kisisel", "buyuk"))
+        s = json.loads((O.KOK / "data" / "siniflar.json").read_text(encoding="utf-8"))
+        self.assertEqual(m._ad_dogrula(a, types.SimpleNamespace(siniflar=s)), [])
+
+    def test_ad_sadelestirme_veri_adlarini_bozmaz(self):
+        # listelerdeki her ad kendisine eşit kalmalı: yoksa geçerli bir ad artık bulunamaz
+        from ork.veri import ad_sade
+        s = json.loads((O.KOK / "data" / "siniflar.json").read_text(encoding="utf-8"))
+        for x in [*s["alanlar"], *s["q"], *s["sinyaller"], *(y for v in s["alanlar"].values() for y in v or [])]:
+            self.assertEqual(ad_sade(x), x)
+        self.assertEqual(ad_sade("ARAŞTIRMA"), "arastirma")
+        self.assertEqual(ad_sade("arastırma"), "arastirma")
+        self.assertIsNone(ad_sade(None))
 
 
 class Belge(unittest.TestCase):

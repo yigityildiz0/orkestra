@@ -2,6 +2,30 @@
 
 Türkçe özetler her sürümün altında.
 
+## 4.1.1
+
+Fixed:
+
+- **Lost answers on Linux and macOS.** When a worker finished but one of its own child processes kept the
+  output pipe open, Orkestra could not stop that child and returned an empty answer. It now ends the whole
+  process group and keeps the output. Windows was not affected.
+- **Names with Turkish letters work.** `--alan yazım --sinif araştırma` used to stop with an error that only
+  suggested the right name. Capital letters, Turkish letters, spaces and hyphens are now accepted in the
+  names of areas, classes, data types, sizes and roles, also in plan files. A real typo still stops.
+
+Checked:
+
+- The test suite now runs on Linux, macOS and Windows on every push, before and after `ork kur`.
+- A review of 4.0.0 reported 50 failing tests (25 failures, 25 errors). The same 50 were reproduced: files
+  missing from the package, and tests that read the example settings as real ones. 4.1.0 had already fixed
+  both; 4.1.1 adds the Linux fix above and keeps it that way with the automatic runs.
+- The README states memory, time and GPU needs, and who starts which worker.
+
+**Türkçe özet:** Linux ve macOS'ta, işi biten işçinin alt süreci çıktıyı açık tutarsa yanıt boş dönüyordu;
+düzeldi. `yazım`, `Araştırma`, `uzun Türkçe` gibi Türkçe ya da büyük harfli adlar artık kabul ediliyor.
+4.0.0'da bildirilen 50 sınama hatası yeniden üretildi, nedenleri 4.1.0'da giderilmişti; sınamalar artık her
+gönderimde Linux, macOS ve Windows'ta kurulumdan önce ve sonra kendiliğinden çalışıyor.
+
 ## 4.1.0
 
 What you will see:
