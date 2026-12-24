@@ -1252,9 +1252,10 @@ IZIN = ["SKILL.md", "README.md", "AGENTS.md", "UPDATE.md", "CHANGELOG.md", "LICE
         "data/modeller.json", "data/imzalar.json", "data/siniflar.json", "data/aile-cumleleri.json", "data/temizlik.json",
         "data/*.ornek.json"]
 # Skill klasöründe durabilen ama bilerek dışarıda kalan dosyalar; bunların dışında listede olmayan dosya uyarılır.
-# docs/ ve README.<dil>.md yalnız GitHub deposunda tutulur: indirilen kopyada vardır, beceri onları kullanmaz.
+# docs/, assets/ ve README.<dil>.md yalnız GitHub deposunda tutulur: indirilen kopyada vardır, beceri onları kullanmaz.
 IZIN_DISI_BILINEN = ("*.pyc", "*.bak-*", "data/kullanici-kurallari.json", "data/platformlar.json", "data/*.yerel.json",
-                     ".orkestra.json", ".env", "*.local.json", ".git/*", ".github/*", "graphify-out/*", "docs/*", "README.*.md")
+                     ".orkestra.json", ".env", "*.local.json", ".git/*", ".github/*", "graphify-out/*", "docs/*",
+                     "assets/*", "README.*.md")
 
 
 def izin_disi_dosyalar(kok, izinli):
