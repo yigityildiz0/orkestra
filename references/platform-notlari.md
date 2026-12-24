@@ -84,6 +84,8 @@
 - **Hook güveni:** agy `PreToolUse` ve diğer kullanıcı hook'ları hata/zaman aşımında AÇIK geçer (fail open, 1.5.25); güvenlik kapısı `exit 0` + `{"decision":"deny"}` ister. Orkestra gizlilik kapısı kodda (`kapi.py`), hook'a bağlı değildir: doğru. NotebookLM bir MCP sunucusu değil `nlm` aracıdır (bölüm 11). Konuşma birikimi raporu: `agy conversations list --sort size`, `clean --dry-run` (silme `clean -y` kullanıcı onayıyla).
 - **Skill yükleme (1.6.1):** `~/.gemini/config/skills` öncelikli, gövde ≤ 24 KB, toplam 20.000 token bütçe; SKILL.md bu sınırın altındadır; kurulu bütün skill'lerin toplamı için agy `/skills` çıktısına bak.
 
+- **Başsız iş çıktısız düşmesin (2026-12-23):** istemde "komut çalıştırma, çalışma klasörü dışını okuma" açıkça yasaklanır (onay isteyen araç işi boş bitirir); günlük yalnız iş bitince dolar. Arka plan ajanlarını başlatmadan önce yönerge dosyasının yazıldığını doğrula (yazan adım derlemede düşse de komutun devamı ajanları başlatabilir).
+
 ## 4. Gemini ailesi (agy içinde ya da API)
 
 - Video girdisini doğrudan alan aile budur; ses Astra 6.3'te de var (Codex app-server `localAudio`, §2), diğer ailelerde ön işleme hattı gerekir.
