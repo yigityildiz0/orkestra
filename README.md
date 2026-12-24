@@ -4,6 +4,10 @@
 
 # Orkestra
 
+<p align="center">
+  <img src="assets/logo.svg" width="112" height="112" alt="Orkestra logo">
+</p>
+
 A Claude Code skill that picks the model, effort and platform for sub-agent and multi-step work: **quality first, then quota**.
 
 [![Latest release](https://img.shields.io/github/v/release/yigityildiz0/orkestra)](https://github.com/yigityildiz0/orkestra/releases/latest)
