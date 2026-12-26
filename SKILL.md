@@ -5,7 +5,7 @@ when_to_use: "alt ajan, paralel iş, büyük okuma/yazma/çeviri, görsel/video/
 argument-hint: "[görev | kota | hafif | ultra | neden <model> <sınıf> | rol <rol> <sınıf> | aç | kapat | guncelle [kip | surum]]"
 metadata:
   repository: "https://github.com/yigityildiz0/orkestra"
-  version: "4.1.2"
+  version: "4.2.0"
 ---
 
 Argüman: "$ARGUMENTS"

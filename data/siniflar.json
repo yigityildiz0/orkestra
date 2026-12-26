@@ -459,13 +459,7 @@
     "kaynak": "AA güven aralığı yayımlamıyor: ±2 Z eşdeğer; Vals ±4; arena CI örtüşmesi (WebDev CI ±10-14); doymuş ölçütte tüm adaylar eşit. aa_elo, diger, uretici ve arena_ci_yoksa [T] tasarım parametresi; olc ile ayarlanır"
   },
   "efor_kurallari": {
-    "_aciklama": "Alt alan -> rol -> {taban, tavan, kullanma}; yalnız ölçümle görülen çöküş ve zararlar. Opus 5.6'da satır yok: düşük efor bile önceki neslin en üstüne yakın, eforu beklenen maliyet seçer. _ultra: ultra kipinde (en iyi kalite istendi) efor tabanı; bu kipte tavan yok. Kişisel taban: kullanici-kurallari.json efor_tabani {rol: efor}.",
-    "uzun_turkce": {
-      "sonnet": {
-        "taban": "high",
-        "not": "yerel kör ölçüm (2026-12-21, Sonnet 5.5, farklı aile yargıç): 12 sıralamanın 9'unda high birinci, medium 1; 5.6'da tekrarlanmadı"
-      }
-    },
+    "_aciklama": "Alt alan -> rol -> {taban, tavan, kullanma}; yalnız ölçümle görülen çöküş ve zararlar. Opus 5.6'da alt alan tabanı yok: düşük efor bile önceki neslin en üstüne yakın, eforu beklenen maliyet seçer. Sonnet 5.6 tavanı roller.sonnet.efor_tavani='high' ile sınırlıdır (xhigh/max Opus tarafından baskılanır). _ultra: ultra kipinde efor tabanı. Kişisel taban: kullanici-kurallari.json efor_tabani {rol: efor}.",
     "_ultra": {
       "opus": "xhigh",
       "sonnet": "high"
@@ -851,9 +845,34 @@
   },
   "gorev_adlari": {
     "_aciklama": "Alt ajan açıklaması (Agent `description`) bu adlardan biriyle başlar: `kod: giriş formu`. Tek sözlük burasıdır; `ork sec` alanı ada çevirir, `test`, `denetim` ve `plan` adını lider parçanın `ad` alanında verir (`denetim: giriş formu`).",
-    "adlar": ["kod", "test", "denetim", "plan", "araştırma", "tasarım", "yazı", "görsel", "video", "ses", "iş"],
-    "alan": {"kod": "kod", "arastirma": "araştırma", "gorsel_analiz": "görsel", "gorsel_uretim": "görsel", "video_analiz": "video", "video_uretim": "video", "ses": "ses", "yazim": "yazı", "mekanik": "iş"},
-    "alt_alan": {"ui": "tasarım", "dogrulayici": "denetim"},
+    "adlar": [
+      "kod",
+      "test",
+      "denetim",
+      "plan",
+      "araştırma",
+      "tasarım",
+      "yazı",
+      "görsel",
+      "video",
+      "ses",
+      "iş"
+    ],
+    "alan": {
+      "kod": "kod",
+      "arastirma": "araştırma",
+      "gorsel_analiz": "görsel",
+      "gorsel_uretim": "görsel",
+      "video_analiz": "video",
+      "video_uretim": "video",
+      "ses": "ses",
+      "yazim": "yazı",
+      "mekanik": "iş"
+    },
+    "alt_alan": {
+      "ui": "tasarım",
+      "dogrulayici": "denetim"
+    },
     "varsayilan": "iş"
   },
   "fan_out": {

@@ -155,7 +155,7 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 
 **`t2v` rotası** (sırayla):
 1. uygulama, elle: gemini-omni-flash (video üretim; Flow kredisi)
-2. otomatik: Sonnet high (kod olarak video (Remotion/HyperFrames))
+2. otomatik: Opus xhigh (kod olarak video (HyperFrames/Remotion; sade sahnede high))
 
 **`i2v` rotası** (sırayla):
 1. uygulama, elle: gemini-omni-flash (görselden video)

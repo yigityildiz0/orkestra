@@ -188,5 +188,14 @@ class VeriBelgeTutarliligi(unittest.TestCase):
         self.assertNotIn("Opus >= high", m + json.dumps(SINIF, ensure_ascii=False))
 
 
+
+    def test_sonnet_efor_tavani_high_ve_xhigh_elendi(self):
+        mod = json.loads((O.KOK / "data" / "modeller.json").read_text(encoding="utf-8"))
+        self.assertEqual(mod["roller"]["sonnet"].get("efor_tavani"), "high")
+        v = mod["modeller"]["claude-sonnet-5-6"]["varyantlar"]
+        self.assertEqual(v["xhigh"].get("pareto"), "baskin")
+        self.assertEqual(v["max"].get("pareto"), "baskin")
+
+
 if __name__ == "__main__":
     unittest.main()

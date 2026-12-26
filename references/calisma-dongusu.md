@@ -2,7 +2,7 @@
 
 Her işte geçerlidir; işin boyutuna göre ölçeklenir. Tek adımlık işte yalnız 3 (Uygula) ve 4 (Doğrula). Kişiye özgü yollar ve kapanış adımları `~/.orkestra/kullanici-kurallari.json` `kapanis_kancasi` alanındadır.
 
-0. **Sınıflandır:** küçük / çok adımlı / riskli. Sınıf plan derinliğini ve onay gereğini belirler. Riskli: geri alınamaz, dış sisteme yazan, çok dosyalı ya da olgu riski taşıyan iş (`siniflar.json` `zorluk_rubrigi`).
+0. **Sınıflandır:** küçük / çok adımlı / riskli. Sınıf plan derinliğini ve onay gereğini belirler. Riskli: geri alınamaz, dış sisteme yazan, çok dosyalı ya da olgu riski taşıyan iş (`siniflar.json` `zorluk_rubrigi`). Oturumda bambaşka bir konuya geçerken (iş değiştirme kesmesi) önce önceki işi kapatıp bağlamı temizle veya yeni oturum aç.
 1. **Anla:** kullanıcının bütün isteklerini numaralı listeye çıkar (sonradan eklenenler dahil), "bitti" ölçütünü yaz. Mevcut sistemi hedefli incele (büyük dosyayı gereksiz yere bütünüyle yükleme), varsayımı doğrula; not ile canlı dosya çelişirse canlıya güven. Sonucu değiştirmeyen belirsizlikte varsay ve belirt; değiştirende soruları tek mesajda topla, beklerken bağımsız kısmı ilerlet.
 2. **Planla:** kurulu skill, MCP ve CLI'yi değerlendir, uygunsa kullan. İş varsayılan olarak işçiye gider; lider böler ve çakışmayı baştan ayırır: dosyası, deposu ve hizmeti ayrık parçalar paralel, ortak olan ya da birbirini bekleyen sıralı (`SKILL.md` akış 1). Model, efor ve platform seçimi orkestra seçicisinden gelir.
 3. **Uygula:** küçük, geri alınabilir adımlar. Mimariyi, bağımlılıkları ve kullanıcının değişikliklerini koru; ilgisiz refaktör yapma (bağımlılık kurulumu açık talepte serbest). Belirtiyi değil kök nedeni çöz.

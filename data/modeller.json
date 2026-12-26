@@ -17,7 +17,8 @@
       "hat": "sonnet",
       "boyut": "M",
       "aktif": "claude-sonnet-5-6",
-      "brif_duzeyi": "B2"
+      "brif_duzeyi": "B2",
+      "efor_tavani": "high"
     },
     "haiku": {
       "saglayici": "anthropic",
@@ -5726,7 +5727,8 @@
             "omni": 59.9
           },
           "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "pareto": "aktif"
+          "pareto": "baskin",
+          "pareto_not": "baskın: claude-opus-5-6@low (Z 58,7 > 57,4; maliyet 1,42 USD < 2,83 USD)"
         },
         "max": {
           "z": 59.1,
@@ -5748,7 +5750,8 @@
             "omni": 61.8
           },
           "alt_kaynak": "https://artificialanalysis.ai/leaderboards/models",
-          "pareto": "aktif"
+          "pareto": "baskin",
+          "pareto_not": "baskın: claude-opus-5-6@high (Z 61,2 > 59,1; hem daha zeki hem daha ucuz)"
         }
       },
       "alanlar": {
@@ -6733,9 +6736,9 @@
       },
       {
         "yol": "otomatik",
-        "rol": "sonnet",
-        "efor": "high",
-        "ne": "kod olarak video (Remotion/HyperFrames)"
+        "rol": "opus",
+        "efor": "xhigh",
+        "ne": "kod olarak video (HyperFrames/Remotion; sade sahnede high)"
       }
     ],
     "video_uretim.i2v": [

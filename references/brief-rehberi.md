@@ -29,7 +29,7 @@ ORTAK KURALLAR: <en çok 7 madde; yalnız gerçek değişmezler>
 KARAR SÖZLÜĞÜ: <ad, stil, arayüz, birim, dil kararları>
 ÇIKTI ŞEMASI: <dönüş sözleşmesi, aşağıda>
 ARAÇLAR / YASAKLAR: <izinli araçlar; yazma yasakları; ağ; varsayılan yasaklar: yıkıcı git (reset --hard, clean -f, checkout -- ., push --force, branch -D, stash drop), kullanıcının ya da başka işçinin değişikliğine dokunma, .env/anahtar/token okuma-yazma, ücretli servis/kredi harcama/makine ya da GPU kiralama/hesap ya da anahtar açma (serbest bırakılan bir model kendi başına kredi harcayıp GPU kiraladı: Maymun Aklı 2026), geçici dosya yalnız scratchpad ve yalnız kendi oluşturduğunu adıyla sil: paylaşılan klasörde joker (*.json) ile silme yok, başka ajanın dosyası olabilir>
-DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön; belirsiz ayrıntıda en makulünü seç, yaz, sürdür; yalnız riskli ya da geri alınamaz adımda dur; olguda emin değilsen tahmin etme, `dogrulanamadi` dön; kapsam dışında aynı sorunu görürsen düzeltme, raporla>
+DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön; küçük ayrıntıda makul olanı seç, sürdür; dışa mesaj, silme, yayın ve ücretli adımda dur; yazılmamış kural uydurma; olguda emin değilsen tahmin etme, `dogrulanamadi` dön; kapsam dışında aynı sorunu görürsen düzeltme, raporla>
 ÇIKTI SINIRI: <yanıt en çok N satır özet; tam döküm ve kanıt dosyada (alt ajan bağlam süzgecidir: 100 bin+ token okur, birkaç bin döner); raporda her değişiklik, başarısız olan, varsayım, okunmayan ve test edilmeyen>
 
 [B. PROJE BAĞLAMI: iş başına bir kez]
