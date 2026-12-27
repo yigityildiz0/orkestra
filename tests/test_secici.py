@@ -461,20 +461,26 @@ class SesAnalizRotalari(unittest.TestCase):
             self.assertEqual(self.s["alan_olcutleri"][alt]["kapsam"], "rota")
             self.assertIn(f"ses.{alt}", self.m["rotalar"])
 
-    def test_siralama_on_gecit_neon_astra_helium(self):
-        """Ön geçit önce, Neon otomatik çağrılır, Astra yalnız elle ve ikinci görüş, Helium yedek."""
+    def test_siralama_on_gecit_astra_neon_helium(self):
+        """medya.md: ön geçit, sonra Astra (app-server, doğrulama kapısı), sonra Neon, en son Helium."""
         for alt in self.ALTLAR:
             R = self.m["rotalar"][f"ses.{alt}"]
             self.assertIn(R[0]["yol"], ("yerel", "otomatik"), alt)
             adlar = [x.get("rol") or x.get("arac") for x in R]
-            self.assertLess(adlar.index("neon"), adlar.index("chatgpt-uygulamasi"), alt)
-            self.assertLess(adlar.index("chatgpt-uygulamasi"), adlar.index("helium"), alt)
-            astra = next(x for x in R if x.get("arac") == "chatgpt-uygulamasi")
-            self.assertEqual(astra["yol"], "gui-elle")
+            self.assertLess(adlar.index("codex-app-server"), adlar.index("neon"), alt)
+            self.assertLess(adlar.index("neon"), adlar.index("helium"), alt)
+            astra = next(x for x in R if x.get("arac") == "codex-app-server")
             self.assertEqual(astra["gizlilik"], "dis")
-            self.assertTrue(astra.get("kosul"), alt)               # ikinci görüş: koşulsuz önde olmaz
+            self.assertIn("doğrulama kapısı", astra["kosul"], alt)
             neon = next(x for x in R if x.get("rol") == "neon")
             self.assertIn(neon["efor"], ("medium", "high"), alt)   # low uydurmayı artırır
+
+    def test_ses_efekti_rotasi(self):
+        """Önce model çağırmayan kitaplık; Codex Sound dış havuzdur."""
+        R = self.m["rotalar"]["ses.efekt"]
+        self.assertIn("efekt", self.s["alanlar"]["ses"])
+        self.assertEqual(R[0]["arac"], "ses-kutuphanesi")
+        self.assertEqual(next(x for x in R if x.get("arac") == "codex-sound")["gizlilik"], "dis")
 
     def test_yasak_hat_ve_kisisel_veri_yok(self):
         for alt in self.ALTLAR:

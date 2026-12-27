@@ -240,7 +240,7 @@ YEREL_KATMAN_ANAHTARLARI = ("modeller", "roller", "liderler", "rotalar", "gorsel
 
 
 def yerel_birlestir(taban, yerel):
-    """Genel dosya + yerel yama: sözlük bölümlerinde kayıt düzeyinde üzerine yazma (None = sil), diğer kökler
+    """Genel dosya + yerel yama: sözlük bölümlerinde kayıt düzeyinde üzerine yazma (None = sil; rol alan alan birleşir), diğer kökler
     doğrudan. Taban değiştirilmez."""
     out = copy.deepcopy(taban or {})
     for k, v in (yerel or {}).items():
@@ -251,6 +251,8 @@ def yerel_birlestir(taban, yerel):
             for kk, vv in v.items():
                 if vv is None:
                     d.pop(kk, None)
+                elif k == "roller" and isinstance(vv, dict) and isinstance(d.get(kk), dict):
+                    d[kk] = {**d[kk], **vv}     # eski yama, sonradan eklenen alanı (ör. efor_tavani) düşürmesin
                 else:
                     d[kk] = vv
         else:
@@ -799,10 +801,32 @@ class Veri:
             sag, hat = sag or c["saglayici"], hat or c["hat"]
         if f"{(sag or '').lower()}/{(hat or '').lower()}" in hatlar:
             return True, f"yasak hat {sag}/{hat}"
+        eski = self._surum_tabani_alti(kimlik, sag, hat, y.get("en_eski_surum") or {})
+        if eski:
+            return True, eski
         adlar = {str(kimlik).lower(), (hat or "").lower()} | {str(t).lower() for t in kayit.get("takma", [])}
         if adlar & takma:
             return True, f"yasak takma ad {sorted(adlar & takma)[0]}"
         return False, None
+
+    @staticmethod
+    def _surum_tabani_alti(kimlik, sag, hat, tabanlar):
+        """`yasak.en_eski_surum` {saglayici/hat: sürüm}: tabandan eski her sürüm yasak (kayıtsız, tarihli, efor ya da
+        sağlayıcı önekli kimlik dahil). Sürümsüz takma ad (opus) yasak değildir; rol yuvası çözer."""
+        if not tabanlar:
+            return None
+        from . import guncelle as _g
+        ad = str(kimlik).lower()
+        m = re.search(r"claude-[a-z0-9.\-]+", ad)
+        c = _g.kimlik_coz(re.sub(r"-v\d+$", "", m[0]) if m else ad.rsplit("/", 1)[-1])
+        anahtar = f"{(c['saglayici'] or sag or '').lower()}/{(c['hat'] or hat or '').lower()}"
+        taban = next((v for k, v in tabanlar.items() if k.lower() == anahtar), None)
+        if not taban or not c["nesil"]:
+            return None
+        def sayi(x):
+            p = [int(n) for n in re.findall(r"\d+", str(x))]
+            return p + [0] * (3 - len(p))
+        return f"yasak sürüm {c['nesil']} (en eski {taban})" if sayi(c["nesil"]) < sayi(taban) else None
 
     def yasak_havuzlar(self):
         """Birincil erişimi yalnız yasak modellere giden havuzlar (ör. Argon yasaklanınca agy_argon): kota okunmaz,

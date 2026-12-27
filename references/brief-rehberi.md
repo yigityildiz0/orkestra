@@ -12,7 +12,7 @@ Kanıt düzeyi: **A** bağımsız/akademik ölçüm, **B** satıcı iç testi, *
 | Çok ajan kaliteyi token harcayarak alır (ajan ~4x, çok ajan ~15x sohbet token'ı): devretmek varsayılandır, bölmek değil. Tek konuluk işi tek işçiye ver; yalnız dosyası ayrık parçaları paralel aç | Anthropic 2025 (B) |
 | Lider doğrular; işçi çıktısı doğrudan birleştirilmez (merkezi doğrulamasız mimari hatayı yayar) | Kim 2025 (A) |
 | Paralel yazmada kilit değil sahiplik manifesti + ayrı çalışma ağacı; ortak dosyalar (kilit dosyası, yapılandırma, göç numaraları) yalnız liderde | Cursor 2026, CC belgeleri (B) |
-| 3-5 işçiyle başla; büyük fan-out (`siniflar.json` `fan_out.sondaj_esigi` üstü) öncesi tek işçiyle sondaj, kalanı P90 × `p90_carpani` ile planla | literatür (A) |
+| Büyük fan-out (`siniflar.json` `fan_out.sondaj_esigi` üstü) öncesi tek işçiyle sondaj, kalanı P90 × `p90_carpani` ile planla | literatür (A) |
 | Yeni iş türünde önce güçlü modelle taban kur, ölç, sonra ucuza in | OpenAI ajan rehberi (C) |
 | Planlayıcı yazmaz, işçi planlamaz, yargıç yazmaz; ayrı entegratör ajanı darboğazdır | Cursor 2026 (B) |
 
@@ -29,7 +29,7 @@ ORTAK KURALLAR: <en çok 7 madde; yalnız gerçek değişmezler>
 KARAR SÖZLÜĞÜ: <ad, stil, arayüz, birim, dil kararları>
 ÇIKTI ŞEMASI: <dönüş sözleşmesi, aşağıda>
 ARAÇLAR / YASAKLAR: <izinli araçlar; yazma yasakları; ağ; varsayılan yasaklar: yıkıcı git (reset --hard, clean -f, checkout -- ., push --force, branch -D, stash drop), kullanıcının ya da başka işçinin değişikliğine dokunma, .env/anahtar/token okuma-yazma, ücretli servis/kredi harcama/makine ya da GPU kiralama/hesap ya da anahtar açma (serbest bırakılan bir model kendi başına kredi harcayıp GPU kiraladı: Maymun Aklı 2026), geçici dosya yalnız scratchpad ve yalnız kendi oluşturduğunu adıyla sil: paylaşılan klasörde joker (*.json) ile silme yok, başka ajanın dosyası olabilir>
-DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön; küçük ayrıntıda makul olanı seç, sürdür; dışa mesaj, silme, yayın ve ücretli adımda dur; yazılmamış kural uydurma; olguda emin değilsen tahmin etme, `dogrulanamadi` dön; kapsam dışında aynı sorunu görürsen düzeltme, raporla>
+DURMA KURALLARI: <bitti ölçütü sağlanınca dur; ekstra inceleme ya da alt ajan açma; bütçe aşımında kısmi dön; küçük ayrıntıda makul olanı seç, yaz, sürdür; dışa mesaj, silme, yayın ve ücretli adımda dur; olguda emin değilsen tahmin etme, `dogrulanamadi` dön; kapsam dışında aynı sorunu görürsen düzeltme, raporla>
 ÇIKTI SINIRI: <yanıt en çok N satır özet; tam döküm ve kanıt dosyada (alt ajan bağlam süzgecidir: 100 bin+ token okur, birkaç bin döner); raporda her değişiklik, başarısız olan, varsayım, okunmayan ve test edilmeyen>
 
 [B. PROJE BAĞLAMI: iş başına bir kez]
@@ -66,7 +66,7 @@ Ağır çıktı (günlük, tam diff, tablo) dosyaya yazılır; yanıtta yalnız 
 | Alt ajan konuşma geçmişini görmez (fork değilse) ama CLAUDE.md'yi görür (Explore/Plan hariç): oradakini tekrarlama, gerisini brief'e yaz | CC belgeleri (R) |
 | Brief'e "iki kez kontrol et" ya da "alt ajanla doğrula" yazma; ayrı inceleyici yalnız kullanıcının göreceği ya da riskli işte, en çok 2 tur | Anthropic deneyi 2026-12 (B) |
 | Bağımsız araç çağrıları tek seferde paralel; tasarımda örnek görsel ver, kaçınılacak kalıbı adıyla yaz, render edip bak, en çok 2 tur | Anthropic rehberi (B) |
-| Opus lider altında: okuma, tarama, dar kod Sonnet ya da Haiku; tasarım, zor kod, sentez Opus. Bağlamı dolu ajanı yeniden açma, SendMessage ile sürdür | kullanıcı 2026-12-22 |
+| Opus lider altında: okuma, tarama, dar kod Sonnet ya da Haiku; tasarım, ucu açık iş, zor kod ve kritik sentez Opus. Bağlamı dolu ajanı yeniden açma, SendMessage ile sürdür | kullanıcı 2026-12-22 |
 | **Ajan sayısı duruma göre:** iş başına bir yapımcıyla başla; bağımsız parça, yüksek risk ya da kullanıcı isteği varsa yapımcı, mercek, taze gözlü denetçi ekle; limit ya da bellek darsa azalt. Sabit sınır yok; sonucu değiştirmeyecek tekrar turu açma | Claude Code belgesi: aynı işi alt ajana vermek yanıtı iyileştirmez, taze denetçi iyileştirir (B) |
 | **Çağrı < 4 dk, uzun işi arka planda:** alt ajanın önbelleği 5 dakika yaşar; tek araç çağrısı bunu aşarsa bütün bağlam yeniden yazılır ve maliyet katlanır (yavaş makinede en sık israf). `ork brief` cümleyi Claude işçilerine kendisi ekler | Claude Code belgesi (B), yerel ölçüm 2026-12-22 |
 | Ayrıntılı ve doğrulanabilir brief toplam token'ı düşürür | Smékal 2026 (A) |

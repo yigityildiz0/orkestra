@@ -643,13 +643,15 @@ DUZEY_A = ("DURMA KOŞULU", "ARAÇ / KAYNAK REHBERİ", "JSON ŞEMA", "ÇIKTI Bİ
 DUZEY_B = ("İŞARETÇİLER", "BUGÜNÜN TARİHİ")
 DUZEY_C = ("İŞ TÜRÜ MODÜLÜ", "ÖRNEKLER")
 DUZEY_VARSAYILAN = {
-    "DURMA KOŞULU": "Bitti ölçütünün her maddesi sağlanınca dur; ek inceleme yapma, yazılmamış kural uydurma. Dışa mesaj, "
-                    "dosya silme, yayın ve ücretli işlem adımlarında dur ve sor. Bütçe biterse durum=kismi dön.",
+    "DURMA KOŞULU": "Bitti ölçütünün her maddesi sağlanınca dur; ek inceleme yapma, alt ajan açma. Emin değilsen tahmin "
+                    "etme: dogrulanamadi yaz. Dışa mesaj, dosya silme, yayın ve ücretli işlem gerekiyorsa yapma, durum=bloke "
+                    "dön. Bütçe biterse durum=kismi dön.",
     "ÇIKTI BİÇİMİ": "Yalnız aşağıdaki JSON ŞEMA / iş türü şablonu; şablonu birebir kopyala, alan ekleme ya da çıkarma.",
     "KAYNAK BİÇİMİ": "Her olgu: açtığın sayfanın URL'si + sayfadan birebir alıntı + erişim tarihi (YYYY-AA-GG) + etiket "
                      "(RESMİ | ÖLÇÜM | TOPLULUK | ÇIKARIM); ölçüt değerinde efor da yazılır.",
-    "ÖZ DENETİM LİSTESİ": "Teslimden önce üç şeyi yaz: (1) değişenler, (2) gerçek kontrol sonucu, (3) kontrol edilmeyenler "
-                          "veya varsayımlar; eksik madde varsa durum=kismi olur.",
+    "ÖZ DENETİM LİSTESİ": "Teslimden önce bitti ölçütünün her maddesini denetle. ozet alanında ayır: ne değişti, neyi "
+                          "çalıştırıp denetledin ve sonucu, neyi denetlemedin ya da varsaydın. Eksik madde varsa "
+                          "durum=kismi olur.",
     "BELİRSİZ VE ÇELİŞKİ LİSTESİ": "Emin olmadığın ve kaynakların çeliştiği her noktayı şablondaki alanına (acik_sorular, "
                                    "celiskiler, belirsiz), yoksa ozet'e yaz; çelişkiyi kendin çözme.",
     "TESLİM": "Tek JSON; JSON dışında metin yok. Dosyaya yazman istendiyse yanıtta yalnız yol.",

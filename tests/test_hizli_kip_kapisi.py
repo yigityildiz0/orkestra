@@ -37,7 +37,7 @@ class KuralYazili(unittest.TestCase):
         m = (O.KOK / "references" / "platform-notlari.md").read_text(encoding="utf-8")
         self.assertRegex(m, r"## \d+\. Hız kipi kapısı")
         bolum = m.split("Hız kipi kapısı (2026", 1)[1]
-        for parca in ("Kendiliğinden yok", "İstese bile teyit", "Evet sonrası", "❓❓❓", "bitince kapatırım",
+        for parca in ("Kendiliğinden yok", "İstese bile teyit", "Evet sonrası", "❓", "bitince kapatırım",
                       "set_session_fast_mode", "service_tier=\"priority\""):
             self.assertIn(parca, bolum, parca)
         # 'hızlı yap' hız kipi sayılmaz

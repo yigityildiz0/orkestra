@@ -148,7 +148,8 @@
       "muzik",
       "analiz_kusur",
       "analiz_ton",
-      "analiz_olay"
+      "analiz_olay",
+      "efekt"
     ],
     "yazim": [
       "rapor",
@@ -408,6 +409,10 @@
       "birincil": null,
       "kapsam": "z",
       "delta": "aa_z"
+    },
+    "efekt": {
+      "birincil": null,
+      "kapsam": "rota"
     }
   },
   "efor_kaydirma": {
@@ -475,15 +480,15 @@
       },
       "sol": {
         "taban": "medium",
-        "not": "6.2: low'da uçurum (Z 41, medium 53; hle 34.5/50.7, tbs 37/60) ve medium yalnız 0.41 USD/görev"
+        "not": "low'da uçurum (güncel Z 35,9; medium 47,9)"
       },
       "astra": {
         "taban": "medium",
-        "not": "2026-11-20 aile karşılaştırması: low (Z 46, 0.66 USD) Sol medium (53, 0.41) tarafından baskın; medium Z 57"
+        "not": "low (Z 38,6) Sol medium'un (47,9) gerisinde; medium Z 53,7"
       },
       "neon": {
         "taban": "medium",
-        "not": "low Z 44, tb4 32.8 çöküyor; medium 54.5. Üst sınır verimli_tavan (high); xhigh yalnız ölçülmüş kazançta"
+        "not": "low Z 38,8, medium 50,5. Üst sınır verimli_tavan (high); xhigh yalnız ölçülmüş kazançta"
       },
       "argon": {
         "not": "Z/$ baskın; yalnız algoritma ve yaratıcı yazımda öne çıkar (kendi havuzu agy_argon)"
@@ -553,8 +558,8 @@
         "tavan": "max"
       },
       "haiku": {
-        "taban": "xhigh",
-        "tavan": "max"
+        "kullanma": true,
+        "not": "gereken efor (xhigh) rol tavanının (high) üstünde"
       },
       "helium": {
         "taban": "high",
@@ -592,8 +597,8 @@
         "tavan": "xhigh"
       },
       "haiku": {
-        "taban": "xhigh",
-        "tavan": "max"
+        "kullanma": true,
+        "not": "gereken efor (xhigh) rol tavanının (high) üstünde"
       }
     },
     "rapor": {
@@ -672,8 +677,8 @@
         "tavan": "medium"
       },
       "haiku": {
-        "taban": "xhigh",
-        "tavan": "max"
+        "kullanma": true,
+        "not": "gereken efor (xhigh) rol tavanının (high) üstünde"
       },
       "helium": {
         "taban": "xhigh",
@@ -728,6 +733,24 @@
       "_tumu": {
         "taban": "high",
         "not": "G14 (kullanıcı): belirsiz/yaratıcı/ucu açık işte efor en az high; arena:creative efor eğimi 0 olduğundan düşük efor ölçümle elenmez, kural tabanı korur"
+      },
+      "sol": {
+        "kullanma": true,
+        "not": "arena:creative tepenin 68 puan gerisinde, δ 21: ucuzluk kalite farkını örtmesin"
+      },
+      "sonnet": {
+        "kullanma": true,
+        "not": "yaratıcı yazım Opus'un: arena:creative 53 puan geride (δ 21); lechmazur/writing (2026-12, high) Opus 4,50 / Sonnet 3,67, güven aralıkları ayrık"
+      }
+    },
+    "uzun_turkce": {
+      "sonnet": {
+        "taban": "high",
+        "not": "yerel kör ölçüm (2026-12-21, Sonnet 5.5, farklı aile yargıç): 12 sıralamanın 9'unda high birinci, medium 1; 5.6'da tekrarlanmadı"
+      },
+      "sol": {
+        "kullanma": true,
+        "not": "arena:creative (vekil) tepenin 68 puan gerisinde, δ 21"
       }
     }
   },
@@ -876,10 +899,6 @@
     "varsayilan": "iş"
   },
   "fan_out": {
-    "baslangic": [
-      3,
-      5
-    ],
     "sondaj_esigi": 8,
     "p90_carpani": 1.5,
     "yeniden_planla": {

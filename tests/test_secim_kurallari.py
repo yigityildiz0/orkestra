@@ -196,6 +196,37 @@ class VeriBelgeTutarliligi(unittest.TestCase):
         self.assertEqual(v["xhigh"].get("pareto"), "baskin")
         self.assertEqual(v["max"].get("pareto"), "baskin")
 
+    def test_yaratici_yazim_opusta_kalir(self):
+        k = SINIF["efor_kurallari"]
+        self.assertTrue(k["yaratici"]["sonnet"]["kullanma"] and k["yaratici"]["sol"]["kullanma"])
+        self.assertEqual(k["uzun_turkce"]["sonnet"]["taban"], "high")
+
+
+class EnEskiSurum(unittest.TestCase):
+    """yasak.en_eski_surum: tabandan eski bütün sürümler, kimlik hangi biçimde yazılırsa yazılsın kapalıdır."""
+
+    ESKI = ("claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "claude-opus-4-20250514", "claude-3-opus-20240229",
+            "claude-3-5-sonnet-20241022", "claude-sonnet-5-5-20260901", "claude-sonnet-5", "claude-opus-5-5-low",
+            "claude-opus-5-5[1m]", "anthropic/claude-opus-5.5", "us.anthropic.claude-opus-4-8-v1:0", "Claude-Opus-4-1")
+    ACIK = ("claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-6[1m]", "claude-opus-5-10", "claude-opus-6",
+            "claude-haiku-5-5", "opus", "sonnet", "gpt-6.2-sol", "gemini-4-neon")
+
+    @staticmethod
+    def _veri(taban):
+        def d(x):
+            x["kullanici-kurallari"]["yasak"] = {"saglayici_hat": [], "takma_ad": [], "en_eski_surum": taban}
+        return O.veri(d)
+
+    def test_eski_surumler_kapali_yeniler_acik(self):
+        v = self._veri({"anthropic/opus": "5.6", "anthropic/sonnet": "5.6"})
+        for k in self.ESKI:
+            self.assertTrue(v.yasak_mi(k)[0], k)
+        for k in self.ACIK:
+            self.assertFalse(v.yasak_mi(k)[0], k)
+
+    def test_taban_yoksa_kural_pasif(self):
+        self.assertFalse(self._veri({}).yasak_mi("claude-opus-4-8")[0])
+
 
 if __name__ == "__main__":
     unittest.main()

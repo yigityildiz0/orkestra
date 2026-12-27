@@ -60,6 +60,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "en_eski_surum": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)*$"
+          }
         }
       }
     },

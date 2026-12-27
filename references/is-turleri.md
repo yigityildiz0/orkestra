@@ -24,19 +24,19 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 1. Basit araştırma (tek olgu, ≤ 10 araç çağrısı)
 
-- **İ:** ucuz kademe (Haiku medium; Codex ÖNDE ise Terra / Luna medium) ya da günlük kotalı dış havuz. Brif B3 + `arastirma_toplama` modülü.
+- **İ:** seçicinin verdiği işçi (`arastirma` sınıfında tipik Helium medium, Sonnet medium, Terra high; Haiku ve Luna bu sınıfın tabanını karşılamaz) ya da günlük kotalı dış havuz. Yalnız verilen sayfadan alan toplama `--sinif basit`tir, orada ucuz kademe açılır. Brif B3 + `arastirma_toplama` modülü.
 - **Doğrulama:** `ORK kapi --tur arastirma` (URL açıldı mı, birebir alıntı, sayı alıntıda mı, erişim tarihi, "bulunamadı"da iki arama yolu). Kalibrasyonda %10-20 örneklem Sonnet medium.
 - **Değil:** URL'siz iddia; açılmayan sayfaya URL yazmak.
 
 ## 2. Orta araştırma
 
-- **≥ 3 bağımsız parça:** T Haiku high (Codex ÖNDE ise Terra medium) B3 → kapı → S Sonnet medium B2 (çelişki tablosu zorunlu); kritikse D Sol medium.
+- **≥ 3 bağımsız parça:** T kart 1'deki işçi B3 → kapı → S Sonnet medium B2 (çelişki tablosu zorunlu); kritikse D Sol medium.
 - **Bağımlı:** tek İ Sonnet medium (çelişki yoğunsa high) B2 + kapı + çelişki satırı.
 - Paralel parçaların birbiriyle çelişme riski var: bağımsızlık gerçek değilse bölme.
 
 ## 3. Karmaşık araştırma
 
-- **L** plan (Opus) → **T** Haiku high B3 (parça başına kapı) → **S** Sonnet medium B2 (çelişki yoğunsa high) → son yargı Opus medium yalnız geri dönüşü pahalıysa.
+- **L** plan (Opus) → **T** kart 1'deki işçi B3 (parça başına kapı) → **S** Sonnet medium B2 (çelişki yoğunsa high) → son yargı Opus medium yalnız geri dönüşü pahalıysa.
 - Birleşimden sonra **D** Sol medium (farklı aile, salt okunur): önemli iddiaların kaynağını açar.
 
 ## 4. Klinik, sağlık, akademik, tez araştırması
@@ -58,7 +58,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 7. Özet (iç kullanım) ve uzun belge
 
-- **İ:** Haiku medium / Luna medium; 100K token üstünde Sonnet medium. Bölüm özetleri → birleştirici (`arastirma/uzun_belge`). Uzun PDF'de efor orta.
+- **İ:** kısa ve basit özette Haiku medium; uzun belgede seçicinin verdiği (tipik Sonnet medium). Bölüm özetleri → birleştirici (`arastirma/uzun_belge`). Uzun PDF'de efor orta.
 - **Doğrulama:** başlık kapsamı, sayı-alıntı tutarlılığı (kapı). Gizli belge yalnız host/yerel.
 
 ## 8. Esaslı kod (çok dosya, altyapı, refaktör, yeni özellik)
@@ -69,7 +69,7 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 9. Mekanik kod (testli, tek dosya), göç, docstring
 
-- **İ:** Sonnet medium; test güçlüyse Haiku high. Brif B2/B3: tam yol, kabul komutu, kapsam dışı.
+- **İ:** Sonnet medium. Brif B2/B3: tam yol, kabul komutu, kapsam dışı.
 - **Doğrulama:** kabul komutu + `ORK kapi --tur kapsam` (`git diff --name-only`). Büyük mekanik değişiklikte önce codemod betiği küçük örneklemde.
 
 ## 10. Kod inceleme, hata bulucu, güvenlik triyajı
@@ -89,7 +89,8 @@ Katmanlar: **L** lider (bu oturum) · **İ** işçi · **T** toplayıcı (yalnı
 
 ## 13. Medya
 
-- **Video/ses analizi:** sabit kural Neon (agy); kısa pencere dolu → BEKLE, 1-5 sa → SOR T5 (bekle / Whisper + ffmpeg kare + metin modeli, duygu kaybolur / elle yükleme), haftalık dolu → ELLE. Sessiz başka modele düşüş yok. Hat seçimi `medya.md`.
+- **Ses analizi:** Astra, olmazsa Neon; **ses efekti üretimi** kitaplık → Codex Sound ya da kod: `medya.md`.
+- **Video analizi:** Neon (agy); kısa pencere dolu → BEKLE, 1-5 sa → SOR T5 (bekle / Whisper + ffmpeg kare + metin modeli, duygu kaybolur / elle yükleme), haftalık dolu → ELLE. Sessiz başka modele düşüş yok. Hat seçimi `medya.md`.
 - **Sohbet medyası, sesli not:** yerel faster-whisper (Y), model yok.
 - **Görsel analiz:** Haiku high (okuma) / Sonnet medium (yorum); Codex ÖNDE ise Terra medium; kritikte lider görüntüyü kendisi açar.
 - **Görsel üretim:** sabit kural (Codex image_gen, Sol high); metinsiz üret, yazıyı lider ekler, her görseli aç. Havuz doluysa elle yol, daha zayıf modele düşüş yok.

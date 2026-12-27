@@ -84,7 +84,19 @@ R üretici, B bağımsız ölçüm, S ürün satan üçüncü taraf, K kullanıc
 | Neon 4 | R / B / S | aistudio.google.com/docs/whats-new-gemini-4-neon · aistudio.google.com/docs/prompting-strategies · artificialanalysis.ai/models/gemini-4-neon (v5.1) · qcode.cc/en/gemini-4-neon-developer-review (02.12.2026, kullanıcı yorumu aktarır) |
 | Açık modeller | R / B | huggingface.co/zai-org/GLM-5.3 · api-docs.deepseek.com/guides/thinking_mode.md · huggingface.co/Qwen/Qwen3.8-Flash-Next · artificialanalysis.ai/models/glm-5-3 · arxiv.org/html/2609.15467v1 |
 
-Açılamadı: 5.6 sistem kartları, Reddit, YouTube. Bu kaynaklara dayanan satır yazılmadı.
+22.12'de açılamadı: 5.6 sistem kartları (27.12'de okundu), Reddit, YouTube. Bu kaynaklara dayanan satır yazılmadı.
+
+2026-12-27 eki:
+
+| Konu | Tür | Adres |
+|---|---|---|
+| Opus 5.6, Sonnet 5.6 davranış | R | anthropic.com/document/claude-opus-5-6-sonnet-5-6-system-card (s. 102, 119, 138-139) |
+| İzinsiz eylem deneyi (n=5) | B | gloss.run/post/sonnet-5-6-sent-the-invoices-sonnet-5-5-asked-first |
+| Yaratıcı yazım (high) | B | github.com/lechmazur/writing |
+| Ses/video analizi | B / K | arxiv.org/html/2612.37240 · arxiv.org/html/2612.24019 · github.com/VukanCekic/ear-test-astra-vs-neon |
+| Sound (ses üretme) | R | help.openai.com/en/articles/20001764-generating-sound-in-chatgpt-and-codex · community.openai.com/t/sound-generation-in-chatgpt-and-codex/1447015 |
+| Astra video/ses girdisi | R | help.openai.com/en/articles/20001708-analyze-uploaded-videos-with-video-understanding |
+| Ses lisansları | R | freesound.org/help/faq · mixkit.co/license · sonniss.com/gdc-bundle-license · kenney.nl/support · stability.ai/license |
 
 ## Satıcı belgeleri
 

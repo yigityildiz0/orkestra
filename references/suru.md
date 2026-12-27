@@ -8,7 +8,7 @@ Lider planlar ve doğrular; ağır okuma/yazma dış işçide. Uçtan uca örnek
 
 1. **Böl ve çakışmayı ayır:** her parçaya `cikti` (yazacağı dosya), düzenliyorsa `yazar` (dosya, klasör ya da `**` ile biten yol listesi; depo ya da hizmet adı da olur) ve beklediği parça varsa `bagimli` yaz. Yolları kesişen parçalar kendiliğinden sıraya girer.
 2. **Sınıfla:** parça başına `sinif, alan, alt_alan, veri, boyut, duzenle, dis_kanit`; kişisel parçayı kamu parçadan ayır. Brief'in içeriği (hedef, sınır, bitti ölçütü) modelden bağımsız yazılır; biçimi seçimden sonra `ORK brief` verir.
-   **Ajan sayısı:** sabit sınır yoktur; dalganın genişliğini lider o anki kotaya, işe ve boş belleğe göre seçer. Kullanıcı sabit sayı isterse kişisel `es_zamanli_ajan` yazılır; o varsa dalgalar buna göre bölünür; Claude parçaları ile dış işçiler aynı sınırı paylaşır, dış pay `suru.json` `es_zamanli` alanına yazılır. Lider bir dalga bitmeden sonrakini açmaz. Açık `--paralel N` koşucuda sınırı aşar (toplu, küçük API işi için).
+   **Ajan sayısı:** sabit sınır yoktur; dalganın genişliğini lider o anki kotaya, işe ve boş belleğe göre seçer. Ağır dalgadan önce taahhüt edilen belleğe (RAM + sayfalama dosyası) ve diğer açık oturumların yüküne de bak; darsa önce kendi işini kıs, başka oturumun sürecini kapatma. Kullanıcı sabit sayı isterse kişisel `es_zamanli_ajan` yazılır; o varsa dalgalar buna göre bölünür; Claude parçaları ile dış işçiler aynı sınırı paylaşır, dış pay `suru.json` `es_zamanli` alanına yazılır. Lider bir dalga bitmeden sonrakini açmaz. Açık `--paralel N` koşucuda sınırı aşar (toplu, küçük API işi için).
 3. **Seç (tek çağrı):** `ORK sec --plan parcalar.json --suru-plani suru.json --claude hafta=..[,5s=..] [--sef rol:efor]` → parça seçimleri (brief boyutundan token tahmini, kota rezervasyonu, şef tavanı açıksa), `CLAUDE` satırları, birleşik `SOR`, tasarruf, `DALGA` satırları (aynı dalgadakiler paralel, dalgalar sırayla) ve `ÖNCE` satırları (hangi parça neyi bekliyor). Plan düzeyi `sef` koşucu planına (`suru.json`) taşınır.
 4. **Yürüt:** tek Bash `ORK suru calistir --plan suru.json`; aynı turda Claude seçilen ve öncülü bitmiş parçalar Agent ile paralel ("çıktıyı <dosya>'ya yaz, ≤ 10 satır özet dön"). Claude parçası biten dış öğeyi açmak için: `ORK suru calistir --devam <is_id> --tamam <parça kimliği>`.
 5. **Doğrula:** dış kanıt koşucuda ya da liderde; lider yalnız özet JSON'u (≤ 4 KB) ve başarısız öğelerin çıktısını okur.
@@ -96,6 +96,9 @@ ork suru temizle --agy [--gun 7] [--uygula]       # agy konuşma DB'si; --uygula
 - **Kayıt:** her değişiklik gerekçesiyle `olc` kaydının `yukseltme` (`{"var": true, "neden": ...}`) alanına ve koşu özetindeki `notlar` listesine yazılır.
 
 ## Bildirim: kadro satırı ve işçi dökümü
+
+- **Karar sorusu** en sonda, ayrı maddede tek `❓` ile: gerekçe, etki ve öneri.
+- **Kullanıcının elle yapacağı iş** yalnız dolaylı yolla da yapılamıyorsa verilir: `👉 İş adı` başlığı, altında sıralı ve çok basit adımlar (nereyi aç, neye tıkla, ne görmelisin).
 
 Kullanıcı kimin ne yaptığını görür, ama uzun okumaz. İki yer vardır, ikisi de kısadır:
 

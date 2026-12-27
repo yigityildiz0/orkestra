@@ -2,6 +2,51 @@
 
 Türkçe özetler her sürümün altında.
 
+## 4.3.0
+
+Added:
+
+- **Sound effects (`ses.efekt`).** Library first, then the Codex Sound tool for natural sounds, or code for
+  interface sounds and exact timing. `references/medya.md` has the licence notes and a small blind test.
+- **How to get files out of Codex Sound.** The clip does not land in the folder by itself; the steps are in
+  `references/platform-notlari.md`.
+- **Oldest allowed version.** `yasak.en_eski_surum`, for example `{"anthropic/opus": "5.6"}`, blocks every older
+  version of that line, dated and prefixed names included.
+- **Opus or Sonnet.** Open-ended and creative work goes to Opus, work with a clear recipe to Sonnet. Creative
+  writing no longer goes to a cheaper model that measured well behind.
+
+Changed:
+
+- **Audio analysis tries Astra first, then Neon;** video stays with Neon. The data file used to say the opposite.
+- Research cards no longer name models that the selector would reject for that class.
+- After a refusal and one retry, work moves to an equal model from another family and the user is told.
+- Questions to the user carry one ❓; steps the user must do by hand come under 👉.
+- Antigravity runs with one account only: no switching when a limit runs out.
+- Before a heavy wave, check committed memory and the load of other open sessions; if tight, shrink your own work.
+- A repeated mistake leads to a proposed rule, not to a rule written without asking.
+
+Fixed:
+
+- **An old local patch could hide new settings.** `~/.orkestra/modeller.yerel.json` replaced a whole role record,
+  so the Sonnet effort ceiling from 4.2.0 had no effect on some machines. Role records now merge field by field.
+- Generated briefs again say "do not guess" and "check every item of the definition of done"; 4.2.0 had dropped
+  both. Workers that must return JSON are no longer asked to write a separate report.
+- The high effort floor for Sonnet in long Turkish text is back, with the measurement table behind it.
+- The automatic test workflow, removed by accident in 4.2.0, is back.
+
+**Türkçe özet:** Ses efekti için yeni rota: önce kitaplık, sonra Codex Sound ya da kod. Ses analizinde önce
+Astra, sonra Neon; videoda Neon. `yasak.en_eski_surum` bir hattın eski sürümlerini topluca kapatır. Ucu açık ve yaratıcı iş Opus'a, tarifi belli iş Sonnet'e gider. Eski yerel
+yama yüzünden çalışmayan Sonnet efor tavanı düzeldi. 4.2.0'da brifden düşen "tahmin etme" ve "bitti ölçütünü
+denetle" kuralları, uzun Türkçe metindeki efor tabanı ve otomatik sınama akışı geri geldi.
+
+## 4.2.0
+
+- Sonnet effort is capped at high; extra high and max cost more than Opus and score lower.
+- Briefs name the steps that need permission (messages, deletion, publishing, spending).
+- Model notes updated for Opus 5.6 and Sonnet 5.6.
+
+**Türkçe özet:** Sonnet eforu high ile sınırlandı. Brifler izin gereken adımları adıyla yazar.
+
 ## 4.1.2
 
 Changed:

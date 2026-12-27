@@ -45,7 +45,13 @@ flowchart TD
   <a href="#help-and-details"><img alt="FAQ" src="https://img.shields.io/badge/FAQ-1D4ED8?style=for-the-badge"></a>
 </p>
 
-It is for people who run Claude Code next to other subscriptions (Codex, Gemini via Antigravity, a free API, local models) and do not want to choose a model by hand for every sub-task, or drain one quota while the others sit idle.
+**Is it for you?**
+
+| Good fit | Probably not |
+|---|---|
+| You use Claude Code and often give it work with several parts. | You mostly ask short questions; the leader answers those itself. |
+| You also have Codex, Gemini (Antigravity), a free API or local models, and one quota runs out while the others sit idle. | You always want one fixed model. |
+| You want to see why a model was chosen. | You need an English-only tool: commands and reference documents are in Turkish. |
 
 **Quick install** (macOS / Linux / Git Bash):
 
@@ -78,7 +84,7 @@ Windows (PowerShell), the ZIP route and the remaining setup steps are under [Ins
 | 🤝 | **Sub-agents by default** | Substantial work goes to workers without you asking; the leader plans, merges and verifies. Parts that write the same file, repository or service never run at the same time. Say "do not use sub-agents" to keep the work in the chat. |
 | 📝 | **Briefs sized to the worker** | Every model role has a brief level (B1 to B3). A small model gets a stricter brief: fixed fields, a done criterion, a copy-exactly output template. `ork brief --denetle` lints a brief before it is sent. |
 | 🪜 | **Escalation ladder** | A failed result is retried once on the same model, then moved up one step (at most two), then handed back to the leader. Every step records why. |
-| 🧱 | **Cheap workers, fenced in** | Small models (Haiku, Luna, Terra, Hydrogen) never take clinical, legal, code or health-data work and never verify someone else's output. Starting cheap and promoting after measured success are **off by default** (`ucuz_isci.acik` in `data/siniflar.json`). |
+| 🧱 | **Cheap workers, fenced in** | Small models (Haiku, Luna, Terra, Hydrogen) never take code, hard, critical, synthesis or irreversible work, never see health or secret data, and never verify someone else's output. Fact-heavy work goes to them only when something outside can check the result. Starting cheap and promoting after measured success are **off by default** (`ucuz_isci.acik` in `data/siniflar.json`). |
 | 🔒 | **Privacy by default** | Data with no declared class counts as unknown. Health and secret data stays on the host provider and local models unless you explicitly approve otherwise. |
 | 🔄 | **Self-updating registry** | The skill knows its own repository (`UPDATE.md`, `ork surum`). `/orkestra-guncelle` finds new models, successors and retirements, and records every score with its source link. |
 | 🪶 | **Cheap to run** | The scripts use only the Python standard library and call no model themselves; reading quota and choosing a model cost zero tokens. |
@@ -163,7 +169,7 @@ Then run `/reload-plugins` in chats that are already open, and `/ofis` to open t
 
 ## Install
 
-**Requirements:** Python 3.10 or newer (verified on 3.12) and Claude Code. Codex, Antigravity and free APIs are optional; a platform that is not installed stays closed during discovery. No GPU and no extra packages. One selection takes about a second and 60 MB of memory (measured on Windows 11, Python 3.14).
+**Requirements:** Python 3.10 or newer and Claude Code. Every push is tested on Linux (3.10, 3.12, 3.14) and Windows (3.12, 3.14); macOS is not tested automatically. Codex, Antigravity and free APIs are optional; a platform that is not installed stays closed during discovery. No GPU and no extra packages. One selection takes about a second and 60 MB of memory (measured on Windows 11, Python 3.14).
 
 **Who runs the work:** `ork sec` picks the model and prints the call. Claude then starts Claude workers with its Agent tool, and `ork suru calistir` starts the external ones (Codex, Antigravity, free APIs).
 
@@ -226,6 +232,23 @@ flowchart LR
 | `/orkestra aç` / `kapat` | Orchestrate every substantial task in this session, or stop. |
 | `/orkestra-guncelle [hizli \| tam \| surum \| platform \| platform-ekle <name> \| model <name>]` | Update the model and platform registry. `surum` compares the skill itself with the latest release. `tam` plans source-backed web research for the platforms you own. |
 
+### Example: which model for a coding task?
+
+```sh
+ork sec --sinif kod --alan kod --claude 5s=80,hafta=70
+```
+
+With only Claude switched on (the shipped example settings) and Opus at medium effort as the leader, 4.3.0 answers as below. The real output is in Turkish and longer; this is a summary:
+
+| Field | Answer |
+|---|---|
+| Chosen | Sonnet, medium effort, as a Claude subagent |
+| Expected cost score | Sonnet medium 2.48 · Opus low 3.73 · Opus medium 4.13 (lower wins) |
+| Ruled out | Haiku: small models do not write code. Sonnet low: below the effort floor. Opus high: above the leader's own effort. |
+| Reviewer | Opus, low effort, marked *weak* because it is the same family; with Codex or Antigravity switched on, another family can review |
+
+The choice changes with your quota, your rules and your leader model.
+
 The keywords are Turkish (`hafif` = light, `kota` = quota, `neden` = why, `aç`/`kapat` = on/off, `guncelle` = update). You can also steer in plain words:
 
 | You say | Orkestra does |
@@ -281,11 +304,26 @@ Command-line helpers (`ork <name>`):
 
 ## What changed in this release
 
+**4.3.0: sound effects, a clearer Opus/Sonnet split, and settings that really apply.**
+
+- **Sound effects have a route:** your library first, then Codex Sound for natural sounds or code for interface sounds. Audio analysis tries Astra first; video stays with Gemini Neon.
+- **Opus for open-ended and creative work, Sonnet for work with a clear recipe.** Briefs name the steps that need your permission.
+- **Block old versions in one line:** `yasak.en_eski_surum`.
+- **Memory check before a heavy wave:** the guidance now also counts other open sessions.
+- **Fixed:** an old local patch could silently hide new settings, such as the Sonnet effort ceiling. Generated briefs again tell workers not to guess.
+
+Full list: [CHANGELOG.md](CHANGELOG.md).
+
+<details>
+<summary><b>4.1.0 to 4.2.0 changes</b></summary>
+
+**4.2.0:** Sonnet effort is capped at high, and model notes cover Opus 5.6 and Sonnet 5.6.
+
 **4.1.1: a Linux and macOS fix, and names in Turkish.**
 
 - **No more lost answers on Linux and macOS** when a worker leaves a child process behind.
 - **`--alan yazım` and `--sinif Araştırma` just work;** Turkish and capital letters are accepted in names.
-- **Tests run on Linux, macOS and Windows** on every push, before and after installation.
+- **Tests run on every push,** before and after installation.
 
 **4.1.0: sub-agents by default, and a skill that can update itself.**
 
@@ -297,7 +335,7 @@ Command-line helpers (`ork <name>`):
 - **Readable agent names** (`kod: login form`), and model notes that label vendor claims, measurements and user comments separately.
 - **Fixed:** the published model data failed its own schema check without personal settings, two data files were missing from the package, and Turkish letters broke in piped output on Windows.
 
-Full list: [CHANGELOG.md](CHANGELOG.md).
+</details>
 
 <details>
 <summary><b>4.0.0 changes</b></summary>
@@ -311,7 +349,7 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 | Critical task | Opus, xhigh effort | Opus, low to high effort, depending on the area |
 
 - **Claude Opus 5.6 and Sonnet 5.6** replace the 5.5 versions in the model data.
-- **No silent downgrade.** If a model refuses a task or is unavailable, Orkestra stops and tells you. It never slips to an older model.
+- **No silent downgrade.** If a model refuses a task or is unavailable, Orkestra retries once, then moves to an equal model from another family and tells you. It never slips to an older model.
 - **Prompt rules rewritten** from Anthropic's guides for Opus 5.6 and Sonnet 5.6: a goal and a definition of done instead of step-by-step recipes, no "double-check" lines, one test run for the change and one full run at the end.
 - **Opus can work under Opus.** Reading and narrow code go to Sonnet or Haiku; design, hard code and synthesis can go to Opus.
 - **Fixed:** briefs used the UTC date, so around midnight they could carry the wrong day.
@@ -392,6 +430,7 @@ Precedence when rules conflict, highest first:
 | Cheap workers | `ucuz_isci.acik` in `data/siniflar.json` | Off by default. |
 | Effort floor | `efor_tabani` in your rules | For example `{"opus": "medium"}`. It only raises the general floor. |
 | No maximum effort | `max_efor_yasak` in your rules | `true` keeps `max` out of every automatic choice. |
+| Oldest allowed version | `yasak.en_eski_surum` in your rules | For example `{"anthropic/opus": "5.6"}` blocks every older Opus. |
 | Order inside a pool | `oncelik` on a model in `platformlar.json` | Smaller goes first among models of equal quality. |
 | Claude API credit | `claude_api.acik` in your rules + `ORKESTRA_CLAUDE_API_KEY` | Off by default; the key is read only from the environment variable, never from a file. |
 
@@ -477,7 +516,7 @@ Sonuç, mümkünse testlerle veya kaynaklarla kontrol edilir. Ardından başka b
 
 ```mermaid
 flowchart TD
-    T["Verdiğiniz iş"] --> A["İşi değerlendir<br/>ve kalan kullanım hakkına bak"]
+    T["Verdiğin iş"] --> A["İşi değerlendir<br/>ve kalan kullanım hakkına bak"]
     A --> S["Modeli, hizmeti ve<br/>çaba düzeyini seç"]
     S --> W["Her parçaya açık talimat ver<br/>ve bağımsız parçaları aynı anda yürüt"]
     W --> C{"Kontrollerden geçti mi?"}
@@ -494,7 +533,13 @@ flowchart TD
   <a href="#yardım-ve-ayrıntılar"><img alt="Sık sorulanlar" src="https://img.shields.io/badge/S%C4%B1k%20sorulanlar-1D4ED8?style=for-the-badge"></a>
 </p>
 
-Claude Code'un yanında başka abonelikleri (Codex, Antigravity üzerinden Gemini, ücretsiz API, yerel modeller) de kullananlar için. Her alt görevde modeli elle seçmek ya da diğerleri boştayken tek kotayı bitirmek istemeyenlere yarar.
+**Sana göre mi?**
+
+| Uygun | Pek değil |
+|---|---|
+| Claude Code kullanıyor ve ona sık sık çok parçalı iş veriyorsun. | Çoğunlukla kısa soru soruyorsun; onları lider zaten kendisi yanıtlar. |
+| Codex, Gemini (Antigravity), ücretsiz API ya da yerel modelin de var; biri tükenirken öbürleri boşta duruyor. | Her işte hep aynı modeli kullanmak istiyorsun. |
+| Bir modelin neden seçildiğini görmek istiyorsun. | Yalnız İngilizce bir araç arıyorsun: komutlar ve başvuru belgeleri Türkçe. |
 
 **Hızlı kurulum** (macOS / Linux / Git Bash):
 
@@ -511,7 +556,7 @@ Windows (PowerShell), ZIP yolu ve kalan adımlar [Kurulum](#kurulum) bölümünd
 - [Piksel Ofis ile kullanım](#piksel-ofis-ile-kullanım)
 - [Kurulum](#kurulum)
 - [Kullanım](#kullanım)
-- [Güncelleme](#güncelleme) · [Yeni modeller: güncel tutun](#yeni-modeller-güncel-tutun)
+- [Güncelleme](#güncelleme) · [Yeni modeller: güncel tut](#yeni-modeller-güncel-tut)
 - [Bu sürümde ne değişti](#bu-sürümde-ne-değişti)
 - [Yardım ve ayrıntılar](#yardım-ve-ayrıntılar): SSS, sorun giderme, ayarlar, gizlilik, kaldırma
 - [Depo yapısı](#depo-yapısı) · [Katkı](#katkı) · [Lisans](#lisans)
@@ -527,7 +572,7 @@ Windows (PowerShell), ZIP yolu ve kalan adımlar [Kurulum](#kurulum) bölümünd
 | 🤝 | **Varsayılan olarak alt ajan** | Esaslı iş, sen söylemeden işçilere gider; lider planlar, birleştirir ve doğrular. Aynı dosyaya, depoya ya da hizmete yazan parçalar hiçbir zaman aynı anda çalışmaz. "Alt ajanda yapma" dersen iş sohbette kalır. |
 | 📝 | **İşçiye göre brief** | Her model rolünün bir brief düzeyi vardır (B1-B3). Küçük model daha sıkı brief alır: sabit alanlar, bitti ölçütü, birebir çıktı şablonu. `ork brief --denetle` brief'i göndermeden önce denetler. |
 | 🪜 | **Yükseltme merdiveni** | Başarısız sonuç önce aynı modelde bir kez denenir, sonra bir basamak yukarı çıkar (en çok iki basamak), sonra lidere döner. Her basamak gerekçesini kaydeder. |
-| 🧱 | **Ucuz işçi, çitin içinde** | Küçük modeller (Haiku, Luna, Terra, Hydrogen) klinik, hukuk, kod ya da sağlık verisi işine girmez, başkasının çıktısını doğrulamaz. Ucuz başlamak ve ölçülmüş başarıdan sonra terfi **varsayılan olarak kapalıdır** (`data/siniflar.json` içinde `ucuz_isci.acik`). |
+| 🧱 | **Ucuz işçi, çitin içinde** | Küçük modeller (Haiku, Luna, Terra, Hydrogen) kod, zor, kritik, sentez ya da geri alınamaz işe girmez, sağlık verisini ve gizli veriyi görmez, başkasının çıktısını doğrulamaz. Olgu ağırlıklı işi yalnız sonucu dışarıdan denetlenebiliyorsa alır. Ucuz başlamak ve ölçülmüş başarıdan sonra terfi **varsayılan olarak kapalıdır** (`data/siniflar.json` içinde `ucuz_isci.acik`). |
 | 🔒 | **Varsayılan olarak gizlilik** | Veri sınıfı belirtilmemişse "bilinmiyor" sayılır. Sağlık ve gizli veri, sen açıkça onaylamadıkça yalnız host sağlayıcıda ve yerel modellerde kalır. |
 | 🔄 | **Kendini güncelleyen kayıt** | Beceri kendi deposunu bilir (`UPDATE.md`, `ork surum`). `/orkestra-guncelle` yeni modelleri, halefleri ve emeklilikleri bulur; her puanı kaynak bağlantısıyla yazar. |
 | 🪶 | **Ucuz çalışır** | Betikler yalnız Python standart kitaplığını kullanır, kendileri model çağırmaz; kota okumak ve model seçmek sıfır token harcar. |
@@ -612,7 +657,7 @@ Sonra açık sohbetlerde `/reload-plugins`, paneli açmak için `/ofis`. Orkestr
 
 ## Kurulum
 
-**Gereksinim:** Python 3.10 ya da üstü (3.12'de doğrulandı) ve Claude Code. Codex, Antigravity ve ücretsiz API isteğe bağlıdır; kurulu olmayan platform keşifte kapalı kalır. Ekran kartı ve ek paket gerekmez. Bir seçim yaklaşık bir saniye sürer ve 60 MB bellek kullanır (Windows 11, Python 3.14'te ölçüldü).
+**Gereksinim:** Python 3.10 ya da üstü ve Claude Code. Her gönderim Linux'ta (3.10, 3.12, 3.14) ve Windows'ta (3.12, 3.14) sınanır; macOS otomatik sınanmaz. Codex, Antigravity ve ücretsiz API isteğe bağlıdır; kurulu olmayan platform keşifte kapalı kalır. Ekran kartı ve ek paket gerekmez. Bir seçim yaklaşık bir saniye sürer ve 60 MB bellek kullanır (Windows 11, Python 3.14'te ölçüldü).
 
 **İşi kim yürütür:** `ork sec` modeli seçer ve çağrıyı yazar. Claude işçilerini Claude'un kendisi Agent aracıyla, dış işçileri (Codex, Antigravity, ücretsiz API) `ork suru calistir` başlatır.
 
@@ -675,6 +720,23 @@ flowchart LR
 | `/orkestra aç` / `kapat` | Bu oturumda her esaslı işi orkestrayla yürütür ya da bırakır. |
 | `/orkestra-guncelle [hizli \| tam \| surum \| platform \| platform-ekle <ad> \| model <ad>]` | Model ve platform kaydını günceller. `surum`, becerinin kendisini son sürümle karşılaştırır. `tam` kipi, sahip olduğun platformlar için kaynaklı web araştırması planlar. |
 
+### Örnek: kod işine hangi model?
+
+```sh
+ork sec --sinif kod --alan kod --claude 5s=80,hafta=70
+```
+
+Yalnız Claude açıkken (paketle gelen örnek ayarlar) ve lider orta eforda Opus iken 4.3.0'ın yanıtı aşağıda. Asıl çıktı daha uzundur, burada özeti var:
+
+| Alan | Yanıt |
+|---|---|
+| Seçilen | Sonnet, orta efor, Claude alt ajanı olarak |
+| Beklenen maliyet puanı | Sonnet orta 2,48 · Opus düşük 3,73 · Opus orta 4,13 (düşük olan kazanır) |
+| Elenen | Haiku: küçük model kod yazmaz. Sonnet düşük: efor tabanının altında. Opus yüksek: liderin kendi eforunu aşıyor. |
+| Doğrulayan | Opus, düşük efor; aynı aileden olduğu için *zayıf* diye işaretlenir. Codex ya da Antigravity açıksa başka bir aile doğrulayabilir |
+
+Seçim kotana, kurallarına ve lider modeline göre değişir.
+
 Düz sözle de yönlendirebilirsin:
 
 | Sen dersin | Orkestra yapar |
@@ -723,18 +785,33 @@ Komut satırı yardımcıları (`ork <ad>`):
 - **Elle:** `git -C ~/.claude/skills/orkestra pull`, ardından menü komutunu tazelemek için bir kez daha `ork kur`. ZIP ile kurduysan [son orkestra.zip](https://github.com/yigityildiz0/orkestra/releases/latest/download/orkestra.zip) dosyasını indirip eski klasörün üstüne aç; `~/.orkestra` altındaki kişisel dosyalarına dokunulmaz.
 - **Model ve platformlar:** `/orkestra-guncelle`. Yeni model çıkınca ya da ayda bir çalıştır.
 
-## Yeni modeller: güncel tutun
+## Yeni modeller: güncel tut
 
 > [!IMPORTANT]
-> Kurulum tek başına yetmez. Orkestra modelleri kendi veri dosyalarından seçer; kurulumdan sonra çıkan bir model, güncelleme yapana kadar onun için yoktur. Yeni bir model ya da platform çıktığında `/orkestra-guncelle` komutunu çalıştırın, yeni sürümler için de beceriyi çekin (`git -C ~/.claude/skills/orkestra pull`). Bir model hâlâ eksik ya da yanlış puanlanmışsa yapay zekâ asistanınızdan `data/` içinde eklemesini ya da düzeltmesini isteyin; istendiğinde yapar.
+> Kurulum tek başına yetmez. Orkestra modelleri kendi veri dosyalarından seçer; kurulumdan sonra çıkan bir model, güncelleme yapana kadar onun için yoktur. Yeni bir model ya da platform çıktığında `/orkestra-guncelle` komutunu çalıştır, yeni sürümler için de beceriyi çek (`git -C ~/.claude/skills/orkestra pull`). Bir model hâlâ eksik ya da yanlış puanlanmışsa yapay zekâ asistanından `data/` içinde eklemesini ya da düzeltmesini iste; istendiğinde yapar.
 
 ## Bu sürümde ne değişti
+
+**4.3.0: ses efekti, daha net Opus/Sonnet ayrımı ve gerçekten uygulanan ayarlar.**
+
+- **Ses efektinin yolu var:** önce kendi kitaplığın, sonra doğal sesler için Codex Sound, arayüz sesleri için kod. Ses analizinde önce Astra denenir, video Gemini Neon'da kalır.
+- **Ucu açık ve yaratıcı iş Opus'a, tarifi belli iş Sonnet'e.** Brifler iznini gerektiren adımları adıyla yazar.
+- **Eski sürümler tek satırla kapanır:** `yasak.en_eski_surum`.
+- **Ağır dalgadan önce bellek denetimi:** yönerge artık diğer açık oturumları da hesaba katıyor.
+- **Düzeltildi:** eski bir yerel yama, Sonnet efor tavanı gibi yeni ayarları sessizce gizleyebiliyordu. Brifler işçiye yine tahmin etmemesini söylüyor.
+
+Tam liste: [CHANGELOG.md](CHANGELOG.md).
+
+<details>
+<summary><b>4.1.0 - 4.2.0 değişiklikleri</b></summary>
+
+**4.2.0:** Sonnet eforu yüksek ile sınırlandı, model notları Opus 5.6 ve Sonnet 5.6'yı kapsıyor.
 
 **4.1.1: Linux ve macOS düzeltmesi, Türkçe harfli adlar.**
 
 - **Linux ve macOS'ta yanıt kaybolmuyor;** işçi arkasında alt süreç bıraksa da çıktısı korunuyor.
 - **`--alan yazım` ve `--sinif Araştırma` çalışıyor;** adlarda Türkçe ve büyük harf kabul ediliyor.
-- **Sınamalar her gönderimde Linux, macOS ve Windows'ta** kurulumdan önce ve sonra çalışıyor.
+- **Sınamalar her gönderimde** kurulumdan önce ve sonra çalışıyor.
 
 **4.1.0: alt ajan artık varsayılan, beceri de kendini güncelleyebiliyor.**
 
@@ -746,7 +823,7 @@ Komut satırı yardımcıları (`ork <ad>`):
 - **Ajan adları okunur** (`kod: giriş formu`); model notları üretici iddiasını, ölçümü ve kullanıcı yorumunu ayrı etiketler.
 - **Düzeltildi:** Yayımlanan model verisi, kişisel ayar yokken kendi şema denetiminden geçmiyordu. İki veri dosyası pakette eksikti. Windows'ta başka programa aktarılan çıktıda Türkçe harfler bozuluyordu.
 
-Tam liste: [CHANGELOG.md](CHANGELOG.md).
+</details>
 
 <details>
 <summary><b>4.0.0 değişiklikleri</b></summary>
@@ -760,7 +837,7 @@ Tam liste: [CHANGELOG.md](CHANGELOG.md).
 | Kritik iş | Opus, çok yüksek efor | Opus, alana göre düşükten yükseğe |
 
 - **Claude Opus 5.6 ve Sonnet 5.6**, model verisinde 5.5 sürümlerinin yerini aldı.
-- **Sessiz geri düşüş yok.** Model işi reddederse ya da erişilemezse Orkestra durur ve söyler; eski bir modele gizlice geçmez.
+- **Sessiz geri düşüş yok.** Model işi reddederse ya da erişilemezse Orkestra bir kez daha dener, sonra başka aileden denk bir modele geçer ve bunu söyler; eski bir modele gizlice geçmez.
 - **İstem kuralları yenilendi.** Anthropic'in Opus 5.6 ve Sonnet 5.6 rehberlerine göre: adım adım tarif yerine hedef ve bitti tanımı, "iki kez kontrol et" cümlesi yok, değişikliğin testi bir kez, tam paket sonda bir kez.
 - **Opus'un altında Opus da çalışabilir.** Okuma ve dar kod Sonnet'e ya da Haiku'ya, tasarım, zor kod ve sentez gerekirse Opus'a gider.
 - **Düzeltildi:** Briflerde UTC tarihi kullanılıyordu; gece yarısı civarında yanlış gün yazılabiliyordu.
@@ -841,6 +918,7 @@ Kurallar çeliştiğinde öncelik sırası (üstteki geçer):
 | Ucuz işçi | `data/siniflar.json` içinde `ucuz_isci.acik` | Varsayılan kapalı. |
 | Efor tabanı | Kurallarında `efor_tabani` | Örneğin `{"opus": "medium"}`. Yalnız genel tabanı yükseltir. |
 | En yüksek efor kapalı | Kurallarında `max_efor_yasak` | `true` iken `max` hiçbir otomatik seçimde çıkmaz. |
+| En eski sürüm | kurallarında `yasak.en_eski_surum` | Örneğin `{"anthropic/opus": "5.6"}` daha eski bütün Opus sürümlerini kapatır. |
 | Havuz içi sıra | `platformlar.json` içinde modelin `oncelik` alanı | Dengi modeller arasında küçük sayı önce gelir. |
 | Claude API kredisi | Kurallarında `claude_api.acik` + `ORKESTRA_CLAUDE_API_KEY` | Varsayılan kapalı; anahtar dosyadan değil, yalnız ortam değişkeninden okunur. |
 

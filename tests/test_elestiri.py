@@ -266,6 +266,13 @@ class Katman(unittest.TestCase):
         self.assertEqual(yerel_birlestir(taban, f)["modeller"], yeni["modeller"])
         self.assertEqual(yerel_birlestir(taban, f)["roller"], yeni["roller"])
 
+    def test_eski_yerel_rol_yamasi_yeni_genel_alani_dusurmez(self):
+        """2026-12-27: yerel yamadaki eski `sonnet` rolü, genel kayda sonradan eklenen efor_tavani'nı düşürüyordu."""
+        taban = {"roller": {"sonnet": {"hat": "sonnet", "aktif": "yeni", "efor_tavani": "high"}}}
+        out = yerel_birlestir(taban, {"roller": {"sonnet": {"hat": "sonnet", "aktif": "yerel"}}})
+        self.assertEqual(out["roller"]["sonnet"], {"hat": "sonnet", "aktif": "yerel", "efor_tavani": "high"})
+        self.assertEqual(taban["roller"]["sonnet"]["aktif"], "yeni")
+
     def test_genel_veri_yerel_kayda_basvurmaz(self):
         """Depodaki modeller.json kişisel yerel katmandaki bir modele (rota, sıra, lider) başvurmaz; başvurursa kişisel
         envanter herkese açık dosyaya sızar ve yerel katmansız kurulumda kırık rota kalır."""

@@ -6,10 +6,10 @@
       {
         "cumle": "Küçük belirsiz ayrıntıda makul olanı seç, sürdür ve sonda yaz; dışa mesaj/e-posta gönderme, dosya silme, yayına alma ve ücret/kredi harcama adımlarında dur ve sor. İsteneni tam yapan en küçük değişikliği yap; fazlasını uygulama, sonda öner.",
         "kanit": "B",
-        "not": "Anthropic Sonnet 5.6 + Marco Kotrotsos 5/5 adlı durma kuralı (2026-12-26): belirsiz 'riskli adımda sor' 0/5 durduruyor, adlı liste 5/5"
+        "not": "Anthropic Sonnet 5.6 rehberi (istenmeyen değişiklik ve mesaj) + gloss.run deneyi (2026-12, medium, n=5): genel \"önce onayla\" cümlesi faturayı 0/5, CLAUDE.md'deki adlı liste 5/5 durdurdu; ifade ile yerin etkisi ayrılmadı"
       },
       {
-        "cumle": "Bitince üç şeyi yaz: (1) neyi değiştirdin, (2) neyi gerçekten kontrol ettin ve sonucu ne çıktı, (3) neyi kontrol etmedin, başarısız olanı ya da varsaydığını.",
+        "cumle": "Raporda (JSON istenmişse ozet alanında) üç şeyi ayır: (1) ne değişti, (2) neyi gerçekten çalıştırıp denetledin ve sonucu, (3) neyi denetlemedin, ne başarısız oldu, ne varsaydın.",
         "kanit": "B",
         "not": "Anthropic Sonnet 5.6 kapanış disiplini: raporda ayrıntı ve varsayım atlamasını önler"
       },
@@ -109,11 +109,6 @@
         "not": "Claude Code belgesi (2026-12-22): alt ajan önbelleği 5 dakika yaşar; aşılınca bütün bağlam yeniden yazılır"
       },
       {
-        "cumle": "Yalnız bu brifte yazan kısıtları kural say; söylenmemiş kural uydurup alt ajana taşıma. Bitince değişeni, gerçek kontrol sonucunu ve varsayımlarını kısaca yaz.",
-        "kanit": "B",
-        "not": "Opus 5.6 tek seferlik bağlamdan kural uydurma ve katmanlara taşıma eğilimini keser (2026-12-26)"
-      },
-      {
         "cumle": "İstenen kapsamda kal, açık talimatı değiştirme; daha iyi bir yol görürsen uygulamadan sonda bir cümleyle öner.",
         "kanit": "C",
         "not": "Opus 5 döneminden; 5.6 rehberinde geçmiyor, 5.6'da ölçülmedi. Kapsam taşması görülürse eklenir"
@@ -127,6 +122,11 @@
         "cumle": "Önce geniş keşfet, sonra daralt; uzun işte ara özet yaz.",
         "kanit": "C",
         "not": "satıcı tavsiyesi; ölçüm yok"
+      },
+      {
+        "cumle": "Yalnız bu brifte yazan kısıtları kural say; kendin kural ekleme ve alt ajana taşıma.",
+        "kanit": "C",
+        "not": "Opus 5.6 sistem kartı s. 102 ve 119: orantısız kural yazıp uyma eğilimi (erken sürüm, çok ajanlı kullanım; sıklığı ölçülmedi). Yalnız bu davranış görülünce ekle"
       }
     ],
     "sol": [

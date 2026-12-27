@@ -80,7 +80,7 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 
 **`konusmali` rotası** (sırayla):
 1. agy, elle: neon medium (video+ses analizi (duygu, telaffuz, yutulan kelime, referans video); accept-edits kipi şart; çalışma klasöründe yalnız okunacak dosya; >45 dk parçala; kullanıcı kuralı: aksi söylenmedikçe Neon)
-2. agy, elle: Helium high (video+ses analizi, ikinci görüş; Neon sonucu yetersizse)
+2. agy, elle: Helium high (video+ses analizi, yedek (aynı agy havuzu; bağımsız ikinci görüş sayılmaz); Neon sonucu yetersizse)
 3. uygulama, elle: gemini-uygulamasi (tek seferlik uzun video; abonelik sınırı: süre ve dosya boyutu)
 4. otomatik: Opus + ffmpeg+faster-whisper-large-v3 (kare + döküm + metin modeli; Gemini yolu yoksa, gizli içerik ya da kullanıcı yoksa; kare başına ~300-2.700 token)
 
@@ -109,25 +109,31 @@ Kademe işin Q sınıfından gelir (`siniflar.json`); bir model@efor Z değeri o
 
 **`muzik` rotası** (sırayla):
 1. yerel: ace-step (müzik)
-2. uygulama, elle: flow-music (müzik)
+2. uygulama, elle: codex-sound (enstrümantal müzik, en çok 180 sn (Codex Sound aracı; betikten çağrılır, vokal yok))
+3. uygulama, elle: flow-music (müzik)
 
 **`analiz_kusur` rotası** (sırayla):
 1. yerel: faster-whisper-large-v3 (1. basamak, model çağrısı yok: dökümü senaryo metniyle karşılaştır (yutulan, tekrar, yanlış kelime); yanlış okumayı düzeltip yazabilir, telaffuz için tek başına yetmez; senaryo metni varsa)
-2. agy, elle: neon high (2. basamak, otomatik çağrılır (agy -p): telaffuz, vurgu, düzlük; bulgu aday sayılır, işaretlenen saniyeyi dinleyerek doğrula; ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
-3. uygulama, elle: chatgpt-uygulamasi (3. basamak, ikinci görüş: Astra 6.3; ses dosyasını ChatGPT/Codex uygulamasına elle yükle (codex exec ses almaz); karar kritikse (yeniden üret ya da yayına ver) ya da Neon ile Whisper çelişirse; ≤20 dk, ≤64 MiB; kanıt: yalnız Astra ölçülmüş (EARS-bench TTS hatası 0,902, İngilizce, ölçen PolyAI), Neon ölçümü yok)
+2. uygulama, elle: codex-app-server (2. basamak, otomatik çağrılır (app-server localAudio, Astra): telaffuz, yutulan hece ve kelime, vurgu; bulgu adaydır, işaretlenen yeri doğrula; doğrulama kapısını geçtiyse ve Codex limiti açıksa; ≤20 dk, ≤64 MiB; Türkçe ölçümü yok)
+3. agy, elle: neon high (3. basamak, otomatik çağrılır (agy -p): telaffuz, vurgu, düzlük; bulgu aday sayılır, işaretlenen saniyeyi dinleyerek doğrula; Astra kapalı ya da doğrulanmadıysa; kritik kararda ikinci görüş; ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
 4. agy, elle: Helium high (4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz); Neon sonucu yetersizse)
 
 **`analiz_ton` rotası** (sırayla):
 1. otomatik: ffmpeg (ön işleme: 16 kHz mono 32-48 kbps, parça ≤5 dk; aynı cümlenin farklı tonlu kopyalarını ayrı dosya olarak ver (model çoğu zaman tonu değil sözcüğü okur))
-2. agy, elle: neon high (2. basamak, otomatik (agy -p): duygu, ton, düzlük; beklenen duyguyu söyleme, etiketsiz sor; kanıt zayıf: bağımsız ölçüm yok; ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
-3. uygulama, elle: chatgpt-uygulamasi (3. basamak, ikinci görüş: Astra 6.3 sesten ton okur (EARS-bench ses duygusu 0,743, vurgu 0,912; transkript okuyan kaskad 0,417); karar kritikse ya da Neon düz çıkardıysa; ≤20 dk, ≤64 MiB; kanıt PolyAI'nin ölçümü, İngilizce, Neon yok)
+2. uygulama, elle: codex-app-server (2. basamak, otomatik çağrılır (app-server localAudio, Astra): duygu, vurgu, düzlük; beklenen duyguyu isteme yazma; doğrulama kapısını geçtiyse ve Codex limiti açıksa; ≤20 dk, ≤64 MiB; Türkçe ölçümü yok)
+3. agy, elle: neon high (3. basamak, otomatik çağrılır (agy -p): duygu, ton, düzlük; beklenen duyguyu söyleme, etiketsiz sor; kanıt zayıf: bağımsız ölçüm yok; Astra kapalı ya da doğrulanmadıysa; kritik kararda ikinci görüş; ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
 4. agy, elle: Helium high (4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz); Neon sonucu yetersizse)
 
 **`analiz_olay` rotası** (sırayla):
 1. otomatik: ffmpeg (ön işleme: parça ≤5 dk; zaman damgası gerekiyorsa sesi zamanlı videoya sar (300 sn'de 0,2 sn hata, topluluk ölçümü))
-2. agy, elle: neon high (2. basamak, otomatik (agy -p): ses efekti, müzik, çevre sesi; kısa efektte güvenme (3/24, topluluk); ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
-3. uygulama, elle: chatgpt-uygulamasi (3. basamak, ikinci görüş: Astra 6.3 (EARS-bench ses zamanlaması 0,840, sayma 0,685, müzik 0,618); kısa efekt ya da sayma gerekiyorsa; ≤20 dk, ≤64 MiB; kanıt PolyAI'nin ölçümü, Neon yok)
+2. uygulama, elle: codex-app-server (2. basamak, otomatik çağrılır (app-server localAudio, Astra): efekt, müzik, çevre sesi, olay saniyesi; kısa efektte ikinci kaynak al; doğrulama kapısını geçtiyse ve Codex limiti açıksa; ≤20 dk, ≤64 MiB; Türkçe ölçümü yok)
+3. agy, elle: neon high (3. basamak, otomatik çağrılır (agy -p): ses efekti, müzik, çevre sesi; kısa efektte güvenme (3/24, topluluk); Astra kapalı ya da doğrulanmadıysa; kritik kararda ikinci görüş; ses ≤25 MB (16 kHz mono 32-48 kbps), parça ≤5 dk (uzun sesin zaman damgası kayar); low efor uydurmayı artırır; Türkçe ölçümü yok)
 4. agy, elle: Helium high (4. basamak: Neon yetersizse (aynı agy havuzu, ikinci görüş sayılmaz); Neon sonucu yetersizse)
+
+**`efekt` rotası** (sırayla):
+1. otomatik: ses-kutuphanesi (1. basamak, model yok: lisansı kayıtlı yerel kitaplıkta ara (CC0 önce); uygun kayıt varsa)
+2. uygulama, elle: codex-sound (2. basamak, otomatik çağrılır (codex exec, sound.generate_audio): kâğıt, su, adım, ortam gibi doğal ses; kitaplıkta uygun kayıt yoksa; limit sayısı yayımlanmadı; ses klonlama ve referans ses yok)
+3. otomatik: Opus medium (kodla sentez (numpy/scipy): pop, tık, whoosh, riser gibi arayüz ve hareket sesi; süre ve vuruş anı kareye oturacaksa)
 
 ## Yazım
 

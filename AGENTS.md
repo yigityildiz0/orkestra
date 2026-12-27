@@ -14,7 +14,7 @@ Bu depo bir Claude Code skill'idir (`SKILL.md`); başka ajanlar (Codex, Gemini) 
 - Sınama: `python -I scripts/ork.py kontrol` (tüm testler + veri denetimi). Her değişiklikten sonra çalıştır; kırmızıyken teslim etme.
 - Yeni davranışa test yaz (`tests/`, sentetik fikstür `tests/fixtures/ornek_veri.py`). Gerçek kişisel veriye dayanan testler `ORKESTRA_KISISEL` yoksa atlanır.
 - Sayı ve eşik koda değil `data/` dosyasına yazılır; belge (`references/algoritma.md`) formülü anlatır.
-- Skill metni rol adı kullanır, kesin kimlik ve sürüm numarası yazmaz; kesin kimlik `modeller.json` `roller` yuvasındadır.
+- Yönlendirme kuralı rol adı kullanır; ölçüm, tarihli not ve bildirim sürüm taşır. Kesin kimlik `modeller.json` `roller` yuvasındadır.
 - Kişisel veri (ad, yol, hesap, kota, yerel model envanteri) genel dosyalara yazılmaz. Yayın öncesi `python -I scripts/ork.py disa-aktar --kuru` temiz olmalı.
 - Sır okunmaz, yazdırılmaz; anahtarlar yalnız ortam değişkeni adıyla bilinir.
 - `SKILL.md` bütçesi 11.500 bayttır (`tests/test_butce.py`); yeni kural eklerken eskisini kısalt ya da `references/` altına taşı.

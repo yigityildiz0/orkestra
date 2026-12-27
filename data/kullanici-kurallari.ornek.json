@@ -14,7 +14,8 @@
     "saglayici_hat": [],
     "takma_ad": [],
     "kapsam": "tüm sürümler",
-    "gerekce": "örnek: kullanmak istemediğiniz aileleri 'saglayici/hat' biçiminde yazın"
+    "gerekce": "örnek: kullanmak istemediğiniz aileleri 'saglayici/hat' biçiminde yazın; `en_eski_surum` ör. {\"anthropic/opus\": \"5.6\"}: o hattın daha eski bütün sürümleri kapanır",
+    "en_eski_surum": {}
   },
   "once_sor": {
     "saglayici_hat": [],
