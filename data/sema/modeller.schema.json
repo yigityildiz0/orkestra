@@ -59,6 +59,10 @@
             "enum": ["B1", "B2", "B3", "Gemini-B2"],
             "description": "role göre otomatik brif düzeyi (plan 2026-12-13 §3; references/brief-rehberi.md §6)"
           },
+          "brif_zorunlu": {
+            "type": "boolean",
+            "description": "zayıf dış model: düzey alanları iş türü verilmese de zorunlu, hafif kip yok, eksik istemde uyarı"
+          },
           "efor_tavani": {
             "enum": ["low", "medium", "high", "xhigh", "max"],
             "description": "bu rolün aday olabileceği en yüksek efor; üstü gerekiyorsa yükseltme merdiveninde bir üst basamak"

@@ -2,6 +2,25 @@
 
 Türkçe özetler her sürümün altında.
 
+## 4.4.0 - 2026-12-29
+
+Added:
+
+- Model choice now counts the tokens a model actually burns: in token-quota pools the quota share is scaled by
+  `s_p`, and in zero-cost pools the lighter model wins among equals (after `oncelik`).
+- Daily-quota external pool (`alt_ajan_katman: 0`) is now documented as a preference, not an obligation: the lead may skip it.
+- **Local measurement steps on update.** `guncelleme_adimlari` in a personal platform record lists commands that
+  `ork guncelle` prints as `YEREL` lines, for example a catalogue diff and a test of a new model.
+
+Changed:
+
+- **Weak external models get a full brief.** New role flag `brif_zorunlu`: all level fields are required even without
+  `--is-turu`, no light mode, `ork bedava` / `ork suru` warn on an incomplete prompt.
+
+Fixed:
+
+- DeepSeek, Qwen and GLM roles fell back to the `openai-bolumlu` adapter; they now use `cn-notr` as documented.
+
 ## 4.3.0
 
 Added:

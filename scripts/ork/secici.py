@@ -1508,7 +1508,8 @@ def kapasite(a, i, veri, kota, durum, simdi, ust, dout, rho_C=None):
             c_pay = i["ib"] * a["g"] * _s_p(h, a) * carp * gc * _gorev_olcek(h) + c_sabit
     if c_pay is None:
         c_pay = c_usd
-    c_tok = (float(tok[0] + tok[1]) if tok else i["ib"] * float(ay["token_is_birimi"])) * carp
+    # token kotalı havuzda pay, modelin gerçekten yaktığı token'la ölçeklenir (s_p: havuz içi tüketim oranı)
+    c_tok = (float(tok[0] + tok[1]) if tok else i["ib"] * float(ay["token_is_birimi"])) * carp * _s_p(h, a)
     karar = [w for w in veri.karar_pencereleri(hid) if w in pens] or \
         [max([w for w in pens if not pens[w].get("kesif")] or list(pens), key=lambda w: pens[w]["T_dk"] or 0)]
     rw = "hafta" if "hafta" in pens else karar[0]           # rezervin uygulandığı pencere
@@ -1915,6 +1916,8 @@ def sirala(adaylar, veri, i, delta, olcut=None, durum=None):
     for a in adaylar:
         a["havuz_sira"] = havuz_sira(a, veri, i)
         a["lam"] = 0.0 if a["havuz_sira"] == 0 else kitlik_fiyati(a, veri, durum, bm)
+        # λ=0 havuzda c sıralamaya girmez; token harcaması yalnız denk adaylar arasında ayırır (bkz. _oncelikli)
+        a["tuketim"] = _s_p(veri.havuz(a["havuz"]), a) if a["lam"] == 0 else 1.0
     ana_lam = min((a["lam"] for a in adaylar if a["havuz"] in veri.ana_havuzlar()), default=1.0)
     for a in adaylar:
         if a["yol"] == CLAUDE_API_YOLU:          # aboneliğe dahil kredi: bitene kadar abonelikten önce harcanır
@@ -1931,15 +1934,18 @@ def sirala(adaylar, veri, i, delta, olcut=None, durum=None):
 
 
 def _oncelikli(sira, delta):
-    """Kazananın havuzunda erişim kaydına `oncelik` (küçük = önce) yazılmışsa, kalitesi kazananla gürültü bandı δ içinde olan
-    en öncelikli aday öne geçer (ör. ücretsiz havuzda hızlı ve sağlam model önce, dengi kuyruk yedeği)."""
+    """Kazananın havuzunda, kalitesi kazananla gürültü bandı δ içinde olan adaylardan önce erişim kaydındaki `oncelik`i
+    küçük olan, eşitlikte (bedava/kapsam-içi havuzda) daha az token harcayan (`tuketim`) öne geçer."""
     bas = sira[0]
-    ayni = [a for a in sira if a["havuz"] == bas["havuz"] and a["_grup"] == bas["_grup"] and bool(a.get("elle")) == bool(bas.get("elle"))
-            and isinstance(a.get("oncelik"), (int, float)) and a["q"] >= bas["q"] - float(delta or 0)]
-    if not ayni:
-        return sira
-    en = min(ayni, key=lambda a: (a["oncelik"], sira.index(a)))
-    if isinstance(bas.get("oncelik"), (int, float)) and bas["oncelik"] <= en["oncelik"]:
+    ayni = [a for a in sira if a["havuz"] == bas["havuz"] and a["_grup"] == bas["_grup"]
+            and bool(a.get("elle")) == bool(bas.get("elle")) and a["q"] >= bas["q"] - float(delta or 0)]
+
+    def anahtar(a):
+        o = a.get("oncelik")
+        return (o if isinstance(o, (int, float)) else float("inf"), float(a.get("tuketim", 1.0)), sira.index(a))
+
+    en = min(ayni, key=anahtar) if ayni else bas
+    if en is bas or anahtar(en)[:2] == anahtar(bas)[:2]:
         return sira
     return [en] + [a for a in sira if a is not en]
 

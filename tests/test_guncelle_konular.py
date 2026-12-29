@@ -31,6 +31,18 @@ class Konular(unittest.TestCase):
         for p in ar["plan"]["parcalar"]:
             self.assertEqual((p["is_turu"], p["brif_duzeyi"]), ("arastirma_toplama", "B3"))
 
+    def test_kisisel_yerel_adim_planda_ve_raporda(self):
+        v = O.veri71()
+        pid = next(k for k, p in v.platformlar_ham["platformlar"].items() if p.get("durum") == "aktif")
+        v.platformlar_ham["platformlar"][pid]["guncelleme_adimlari"] = [{"komut": "olc.py fark", "ne": "katalog"}, {"ne": "boş"}]
+        ar = G.arastirma_plani(v, S, kuru=True)
+        self.assertEqual({x["id"]: len(x["yerel_adimlar"]) for x in ar["platformlar"] if x["yerel_adimlar"]}, {pid: 1})
+        with tempfile.TemporaryDirectory() as d:
+            _veri_dizini(d)
+            r = G.calistir("hizli", vdir=d, kaynaklar=_kaynak(), simdi=S, test_fn=lambda: True, kuru=True)
+        r["arastirma"] = ar
+        self.assertIn(f"YEREL     {pid}: olc.py fark  (katalog)", G.rapor_metni(r))
+
     def test_brief_benchmark_uclusu_ve_dersler(self):
         x = G.arastirma_plani(O.veri71(), S, kuru=True)["platformlar"][0]
         b = G._arastirma_brief(x, G.ARASTIRMA_KONULARI)

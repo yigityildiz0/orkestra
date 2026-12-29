@@ -129,13 +129,13 @@ Bütçe öngörü değil devre kesicidir: aynı görevin koşuları arasında to
 
 ## 6. Brif düzeyi, iş türü modülü ve kapı
 
-`ork brief --rol <rol> --is-turu <tür>` düzeyi role göre seçer (`modeller.json` `roller.*.brif_duzeyi`) ve iş türü modülünü C katmanına ekler. `--is-turu` yoksa brif eski biçimdedir.
+`ork brief --rol <rol> --is-turu <tür>` düzeyi role göre seçer (`modeller.json` `roller.*.brif_duzeyi`) ve iş türü modülünü C katmanına ekler. `--is-turu` yoksa brif eski biçimdedir; tek istisna `roller.*.brif_zorunlu` (zayıf dış model): düzey alanları her durumda zorunludur, hafif kip yoktur (`aile-promptlama.md` §2a).
 
 | Düzey | Roller | Zorunlu alanlar |
 |---|---|---|
 | B1 | Opus, Astra | HEDEF ve NEDEN, KAPSAM DIŞI (sınır), numaralı BİTTİ ÖLÇÜTÜ. Yol çizilmez. |
 | B2 | Sonnet, Sol, Terra | B1 + DURMA KOŞULU, İŞARETÇİLER (yol + satır), ÇIKTI BİÇİMİ |
-| B3 | Haiku, Luna | B2 + ARAÇ / KAYNAK REHBERİ, JSON ŞEMA, ÖRNEKLER (1-3 tam), KAYNAK BİÇİMİ, ÖZ DENETİM LİSTESİ, YASAKLAR, BELİRSİZ VE ÇELİŞKİ LİSTESİ, BUGÜNÜN TARİHİ, TESLİM (tek JSON). Kurallar açık ama koşulsuz (COPE ile OpenAI çelişkisinin çözümü). |
+| B3 | Haiku, Luna, zayıf dış modeller | B2 + ARAÇ / KAYNAK REHBERİ, JSON ŞEMA, ÖRNEKLER (1-3 tam), KAYNAK BİÇİMİ, ÖZ DENETİM LİSTESİ, YASAKLAR, BELİRSİZ VE ÇELİŞKİ LİSTESİ, BUGÜNÜN TARİHİ, TESLİM (tek JSON). Kurallar açık ama koşulsuz (COPE ile OpenAI çelişkisinin çözümü). |
 | Gemini-B2 | Neon, Helium | B2 + JSON ŞEMA; bağlam önce, MM:SS, `uncertain` |
 
 - Sabit alanlar (durma, kaynak biçimi, şema, öz denetim, yasak, teslim) otomatik dolar ve A katmanında kalır; kardeş briflerde A bayt bayt aynıdır. Tarih B'dedir. İşe özgü alanları (hedef, sınır, bitti, işaretçi, örnek) lider yazar.

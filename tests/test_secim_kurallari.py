@@ -88,6 +88,13 @@ class Oncelik(unittest.TestCase):
         self.assertEqual(secici._oncelikli([self._a("x", 40, .01, 2), self._a("y", 37, .02, 1)], 2)[0]["id"], "x")
         self.assertEqual(secici._oncelikli([self._a("x", 40, .01), self._a("y", 40, .02)], 2)[0]["id"], "x")
 
+    def test_denk_adaylarda_az_token_harcayan_one_gecer(self):
+        x, y = self._a("x", 40, .01), self._a("y", 40, .02)
+        x["tuketim"], y["tuketim"] = 2.0, 1.0
+        self.assertEqual(secici._oncelikli([x, y], 2)[0]["id"], "y")
+        x["oncelik"] = 1                                   # elle yazılan öncelik ölçümden önce gelir
+        self.assertEqual(secici._oncelikli([x, y], 2)[0]["id"], "x")
+
 
 class ErisimAlanlari(unittest.TestCase):
     """Kişisel erişim kaydındaki alan seçiciye gerçekten ulaşır (yükleyici bilinmeyen alanı düşürür)."""

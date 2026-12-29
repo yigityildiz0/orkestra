@@ -5,7 +5,7 @@ when_to_use: "alt ajan, paralel iş, büyük okuma/yazma/çeviri, görsel/video/
 argument-hint: "[görev | kota | hafif | ultra | neden <model> <sınıf> | rol <rol> <sınıf> | aç | kapat | guncelle [kip | surum]]"
 metadata:
   repository: "https://github.com/yigityildiz0/orkestra"
-  version: "4.3.0"
+  version: "4.4.0"
 ---
 
 Argüman: "$ARGUMENTS"
@@ -18,7 +18,7 @@ Lider (oturumun modeli) planlar, böler, seçiciye model seçtirir, brief yazar,
 
 ## Anahtarlar
 
-Argümanın ilk sözcüğüne göre:
+İlk sözcüğe göre:
 
 | İlk sözcük | Ne olur |
 |---|---|
@@ -27,7 +27,7 @@ Argümanın ilk sözcüğüne göre:
 | `guncelle surum`, "beceriyi güncelle" | Becerinin kendisi: `ORK surum` GitHub'daki son sürümle karşılaştırır; yenisi varsa `UPDATE.md` adımlarını izle |
 | `hafif` / `ultra` | Görevi bu kipte yürüt (hafif: Q'yu karşılayan en ucuz, ≤ 2 işçi; ultra, "en iyisiyle yap": üst kademe ve çok yüksek efor serbest, farklı aile doğrular; taban ve gizlilik aynı) |
 | `neden <model> <sınıf>` | Seçim ya da eleme dökümü (`ORK neden`) |
-| `rol <rol> <sınıf>` | Yardımcı rol için model (`ORK rol`) |
+| `rol <rol> <sınıf>` | Rol için model (`ORK rol`) |
 | `plan` | Hafta planı (`ORK plan`) |
 | `aç` / `kapat` | Bu oturumda her esaslı işi orkestrayla yürüt / bırak |
 | başka her şey | Görev: akış |
@@ -44,7 +44,7 @@ Argümanın ilk sözcüğüne göre:
 
 ## Değişmezler
 
-- **Beklenen maliyet:** tek denklem: kota fiyatı × görev maliyeti + hata riski × bedeli (`algoritma.md` §2-3).
+- **Beklenen maliyet:** kota fiyatı × görev maliyeti (**harcanan token** dahil; elle de) + hata riski × bedeli (`algoritma.md` §2-4).
 - **Q taban, tavan değil.** Kabul edilen çıktı Q'yu karşılayan modelden ya da tam dış kanıttan (kanıtlı kaskad) geçer.
 - **Ucuz işçi** (`siniflar.json` `ucuz_isci.hatlar`) dar parçada `ORK brief`in verdiği düzeyde brif ve kapıyla çalışır (`ORK kapi --tur arastirma|sayim|sema|kapsam`); doğrulayıcı kapı ya da en az bir kademe üst model. Klinik, sentez, esaslı kod, doğrulayıcıda asla (`is-turleri.md`).
 - **Ölçüm olmadan üstünlük yok.** Alan ölçümü olmayan aday, kotası yeten ölçülmüş aday varken seçilmez.
@@ -63,7 +63,7 @@ Argümanın ilk sözcüğüne göre:
 - **Claude istisnası:** Agent yalnız `opus`/`sonnet`/`haiku` takma adı alır (en son sürüm); kesin kimlik `ORK olc kaydet`e. Workflow `agent()`ta `model`+`effort` açık ver.
 - **Efor her çağrıda açık yazılır.** Zekâ yetmiyorsa modeli yükselt. Opus kapısı (`--ciddi`), max ve yaratıcı iş tabanı: `algoritma.md`.
 - **Kota okuma** model çağırmaz, yalnız lider, 10 dk önbellek. Eski ya da okunamayan ölçüm `bilinmiyor`dur: paralel iş açma, teslim rezervini koru.
-- **Günlük kotalı dış havuz (`alt_ajan_katman: 0`):** `mekanik`/`basit`/`arastirma` işte (sır/sağlık hariç) aboneliği korur; yalnız denk kardeşe düşer (`platform-notlari.md` §5, §5a).
+- **Günlük kotalı dış havuz:** `mekanik`/`basit`/`arastirma` işte (sır/sağlık hariç) **öneridir, zorunlu değil** (karar liderin); yalnız denk kardeşe düşer (`platform-notlari.md` §5, §5a).
 - Ek ücretli servis, kart, hesap açma yok (bedava ya da kredili istisna hariç; anahtarlar yalnız ortam değişkeninde). **Claude API kredisi** (`claude_api.acik`): önce `claude -p` + API anahtarı, kredi bitince aynı model abonelikte (`platform-notlari.md` 9).
 
 ## Ne zaman devreye girer
@@ -78,7 +78,7 @@ Her işte: `references/calisma-dongusu.md`.
 2. **Sınıfla:** parça başına `sinif` (`mekanik`/`basit`/`arastirma`/`normal`/`kod`/`zor`/`kritik`; belirsizse bir üst), `alan`/`alt_alan`, `kipler`, `veri` (`genel`/`kisisel`/`gizli`/`saglik`/`bilinmiyor`), boyut, düzenleme, süre. Geçerli adlar: `ORK alanlar`; alt alan taban koymaz. Dış kanıt (`--dis-kanit`, `--dogrulayici-var`) işi ucuzlatır; deterministik araç yeterse model yok. Klinik, hukuk/finans ve olgu teyidinde `--sinif` verme: zorluğu alan sinyali belirler.
 3. **Kota oku:** Claude kalanı (100 - percentUsed; yalnız görünen pencereler) `get_usage` aracıyla (`ToolSearch select:mcp__ccd_session_mgmt__get_usage`); yoksa `ORK kota`; o da yoksa kullanıcıdan `/usage` yüzdeleri ya da "bilinmiyor".
 4. **Seç:** (uygun skill/MCP/CLI varsa önce o) `ORK sec --sinif <s> --alan <a> --alt-alan <aa> --veri <v> --claude hafta=<kalan>[,5s=<kalan>] [...]` (`ORK sec -h`); çok parçalı işte `--plan` parçaları DALGA'lara dizer. Çıktı: seçim, gerekçe, `ÇAĞRI`, `OLC_TASLAK`, doğrulayıcı, `NOT`. **`durum=sor`** ya da onay gerekli (çıkış 4; T0-T8: `algoritma.md` 8) gelirse tek soru sor, yanıtsız ilerleme; yanıt `--sor-yanit <kod>`. **`bekle`/`ertelendi`** (çıkış 5): en erken açılışı ya da bekleyen soruyu söyle.
-5. **Brief:** `ORK brief --rol <hedef> --efor <efor> [--is-turu <tür>] [--hafif]` şablonu modelin diline göre üretir: boşlukları doldur. Belge yalnız gerekince ve ilgili satırıyla okunur (`brief-rehberi.md`, `model-profilleri.md`, `aile-promptlama.md`). **Rol ayrımı:** inşa eden ve hata bulan AYRI ajan (şablon: `model-profilleri.md` §5).
+5. **Brief:** `ORK brief --rol <hedef> --efor <efor> [--is-turu <tür>] [--hafif]` modele göre şablon üretir; doldur. `brif_zorunlu` rolde her alan dolu. Belge yalnız gerekince okunur (`brief-rehberi.md`, `model-profilleri.md`, `aile-promptlama.md`). **Rol ayrımı:** inşa eden ve hata bulan AYRI ajan (şablon: `model-profilleri.md` §5).
 6. **Yürüt:** Claude işçisi = Agent (takma ad + `effort`); dış işçiler (Codex, günlük-kotalı API, agy açıksa) tek Bash'te `ORK suru calistir`; agy kapalıysa hazır komut + elle köprü. Tuzaklar: `references/platform-notlari.md`. Ortada, sonda ve her yeni işçiden önce kota, kalite ve hatayı yokla; kalanda model, efor ya da platform değiştir (`suru.md` 7).
 7. **Doğrula:** dış kanıt (test, şema, tip, bağlantı/DOI sorgusu) > farklı aile + farklı kanıt > farklı aile LLM > aynı aile farklı model (zayıf doğrulama, çıktıda işaretli); öz-denetim sayılmaz. `DIŞ KANIT ZORUNLU` varsa dış kanıtsız teslim etme. Agent işçisi dönünce `ORK olc kaydet --taslak '<OLC_TASLAK>' --durum ok ...` (zorunlu; token ve süre ile); `ORK suru` ve `ORK bedava` kendisi yazar.
 8. **Bildir:** işçi açılınca tek satır kadro (`N işçi: <iş> <model@efor>, ...`), sonda en çok 3 satır işçi dökümü; sessiz ajan açma (`suru.md` Bildirim). Agent adı `kod: …` gibi türle başlar. Kullanıcıya soru `❓`, elle iş `👉`.

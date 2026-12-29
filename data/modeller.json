@@ -106,20 +106,26 @@
       "saglayici": "deepseek",
       "hat": "deepseek-flash",
       "boyut": "S",
-      "aktif": "deepseek-v4.1-flash"
-    },
+      "aktif": "deepseek-v4.1-flash",
+      "brif_duzeyi": "B3",
+      "brif_zorunlu": true
+     },
     "glm": {
       "saglayici": "zhipu",
       "hat": "glm",
       "boyut": "M",
-      "aktif": "glm-5.3"
-    },
+      "aktif": "glm-5.3",
+      "brif_duzeyi": "B3",
+      "brif_zorunlu": true
+     },
     "qwen_flash": {
       "saglayici": "qwen",
       "hat": "qwen-flash",
       "boyut": "S",
-      "aktif": "qwen3.8-flash-next"
-    }
+      "aktif": "qwen3.8-flash-next",
+      "brif_duzeyi": "B3",
+      "brif_zorunlu": true
+     }
   },
   "modeller": {
     "claude-opus-5-5": {

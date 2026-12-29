@@ -33,7 +33,7 @@ Etiketler: [R] resmî, [B] bağımsız ölçüm, [Y] yerel ölçüm, [T] türeti
 | `k_w, t_w, T_w` | pencere `w` için kalan oran, sıfırlamaya kalan süre, pencere uzunluğu | kota anlığı |
 | `taban_w`, `rezerv_p` | sorulmadan delinmeyen alt sınır (SOR T1); korunan pay | `kullanici-kurallari.json` |
 | `K_p,w` | havuzun pencere kapasitesi (USD eşdeğeri); öncül ya da kalibre | `platformlar.json` `K_p`, `~/.orkestra/kapasite_olcum.json` |
-| `s_p` | sayaç düzeltmesi (havuzun modeli liste fiyatından farklı sayması) | `platformlar.json` `s_p` |
+| `s_p` | modelin havuz içi tüketim oranı (sayacı liste fiyatından farklı sayması ya da aynı işte daha çok token yakması); token kotalı havuzda payı da ölçekler | `platformlar.json` `s_p` |
 | `host` | liderin çalıştığı platform; erişim yollarını belirler | istek |
 
 ## 2. Değişmezler (hiçbir kipte gevşemez)
@@ -156,7 +156,7 @@ F. KAPASİTE (Q üstündeki bütün adaylar)
    L   = hata_usd[sınıf] × İB × kip × (dış kanıt ? 0.5 : 1) × (--ciddi ? 2 : 1)
    BM  = λ·c + L·p
    Secim = argmin (elle, grup, BM, -q, dk, sabit_sira)      # grup: 0 bedava · 1 abonelik · 2 kredi · 3 okunamayan · 4 kendi rezervi
-           kazananın havuzunda erişim kaydı `oncelik` (küçük önce) taşıyan, q'su δ içindeki aday öne geçer
+           kazananın havuzunda erişim kaydı `oncelik` (küçük önce) taşıyan, q'su δ içindeki aday öne geçer; eşit öncelikte bedava/kapsam-içi (λ=0) havuzda az token yakan (`s_p`) önce
    Seçilmeyen her aday gerekçede BM'siyle görünür: "beklenen maliyet 1.05, seçilen 0.96"
 
 G. ÇIKTI
@@ -173,6 +173,7 @@ G. ÇIKTI
 ## 4. Gerçek iş maliyeti
 
 - `g(a)` görev başı toplam maliyettir (girdi + önbellek + çıktı token'ı × liste fiyatı). Token fiyatı pahalı ama az token harcayan model böylece doğru fiyatlanır: eşit Z'de en token-verimli Claude kademesi beklenenden ucuz, en uzun yazan beklenenden pahalı görünür.
+- Token harcaması seçimde sayılır: abonelikte `g × s_p`, token kotalı havuzda pay `× s_p`, λ=0 havuzda denk adaylar arasında az yakan. `s_p` tahmin edilmez, aynı görevlerde ölçülür (`ork olc kalibre` ya da yerel ölçüm).
 - Gerçek iş maliyeti endeksi (GIME) = `g(a) / g(referans)`; referans `siniflar.json` `gime_referans` varyantıdır. Yalnız insan okuması içindir; seçici `g` ile çalışır.
 - Bir alt alanda aynı harness'tan görev başı maliyet varsa (ör. SRE, vergi, kod göçü) o alanın maliyeti onunla değişir. Farklı harness'lar aynı karşılaştırmada karıştırılmaz.
 - "Dolar başına en ucuz" ile "kotaya en ucuz" ayrışır: `c` kotaya `K_p` ile çevrilir. Dolar başına ucuz bir model küçük bir havuzdaysa her iş havuzun büyük payını yer.

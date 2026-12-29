@@ -1418,7 +1418,9 @@ def arastirma_plani(veri, simdi=None, sef=None, kuru=False, platformlar=None, mo
         out.append({"id": pid, "ad": ad, "yeni": yeni, "aileler": aileler, "modeller": modeller,
                     "konular": [k for k, _ in konular], "kaynak_turleri": list(KAYNAK_TURLERI),
                     "bilinen_kaynaklar": [k for k in [ml.get("belge")] + list(p.get("kaynaklar") or []) if _https(k)],
-                    "yerel_katalog": ml.get("tur") or "yok", "sorgular": sorgular})
+                    "yerel_katalog": ml.get("tur") or "yok", "sorgular": sorgular,
+                    "yerel_adimlar": [] if yeni else [a for a in p.get("guncelleme_adimlari") or []
+                                                      if isinstance(a, dict) and a.get("komut")]})
     zaman = simdi.strftime("%Y%m%dT%H%M%SZ")
     plan = {"is_id": f"guncelle-arastirma-{zaman}", "parcalar": []}
     if isinstance(sef, (str, dict)):
@@ -2327,6 +2329,9 @@ def rapor_metni(r):
         s.append(f"İŞÇİ      seçici seçer (R3: eşit kalitede Claude en son): {ar['sec_komutu']}"
                  + ("" if ar.get("parcalar_dosyasi") else " (kuru: parça dosyası yazılmadı; --kuru'suz çalıştır)"))
         s.append("ZİNCİR    " + " -> ".join(ar.get("isciler") or []))
+        for x in ar["platformlar"]:                    # kişisel platform kaydındaki yerel ölçüm adımları (lider koşar)
+            for a in x.get("yerel_adimlar") or []:
+                s.append(f"YEREL     {x['id']}: {a['komut']}" + (f"  ({a['ne']})" if a.get("ne") else ""))
         s.append(f"GERİ      {ar['geri_besleme']}")
         s.append(f"KAPANIŞ   {ar.get('kapanis') or GUNCELLE_KAPANIS}")
     oz = r.get("ozet") or {}

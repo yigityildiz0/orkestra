@@ -190,6 +190,8 @@ lider              ork sec --plan <parcalar.json> --suru-plani suru.json --claud
 uygula --web       --kuru (fark) -> yedek + yaz + test (başarısızsa geri al) -> alanlar.md + değişiklik günlüğü
 ```
 
+**Yerel ölçüm adımları:** kişisel `platformlar.json` platform kaydında `guncelleme_adimlari: [{komut, ne}]` varsa rapor `YEREL` satırlarıyla basar; lider web araştırmasından önce sırayla koşar (ör. haricî havuzun katalog farkı, yeni modeli aynı zor görevlerle sınama, paralellik sınırı). Tercih yalnız bu ölçümle ve kullanıcının izinli model listesi içinde değişir; farkı ve gerekçeyi rapora yaz.
+
 **Konular (her platform):** yeni modeller, model güncellemeleri, yeni eforlar, emeklilikler, limit/kota, fiyat, haber ve duyurular. **Kaynaklar:** resmî değişiklik günlüğü, resmî blog, model kartı, sağlayıcı yardım/limit sayfası, bağımsız benchmark, güvenilir haber, yerel CLI kataloğu (canlı; G2). Sorgular yalnız genel ürün/model adı taşır; kişisel iz taşıyan sorgu atılır.
 
 **`uygula --web` listeleri** (her kayıtta https `kaynak` ve `okuma`; tanınmayan liste yok sayılır):

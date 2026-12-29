@@ -253,6 +253,19 @@ class KrediliSecim(unittest.TestCase):
         self.assertEqual(durumlar["bedava"], "KREDİ")
         self.assertGreater(plan["sira"].index("bedava"), plan["sira"].index("claude_max"))
 
+    def test_token_kotasi_payi_modelin_harcamasiyla_olceklenir(self):
+        def pay(sp):
+            def d(x):
+                kredili()(x)
+                if sp:
+                    x["platformlar"]["havuzlar"]["bedava"]["s_p"] = {"deepseek-v4.1-flash": sp}
+            v = O.veri71(d)
+            i = secici.istek_hazirla({"sinif": "basit", "veri": "genel"}, v)
+            adaylar, _ = secici.adaylari_uret(i, v, {}, S)
+            a = next(x for x in adaylar if x["havuz"] == "bedava" and x["kimlik"] == "deepseek-v4.1-flash")
+            return secici.kapasite(a, i, v, kota_kredili(), {}, S, None, {})["paylar"]["gun"]
+        self.assertAlmostEqual(pay(2.0), 2 * pay(None))
+
     def test_alt_ajan_katman_kapsam_ici_once_kod_ve_saglik_disi(self):
         def d(x):
             kredili()(x)

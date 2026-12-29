@@ -1056,6 +1056,10 @@ class Kosucu:
                 return self._agy_toplu(grup)
             o = grup[0]
             metin = _metin(o.get("brief"))
+            from .araclar import brif_uyarisi
+            uyari = brif_uyarisi(self.veri, (o.get("hedef") or {}).get("model"), metin)
+            if uyari:
+                print(f"{uyari} [{o['id']}]", file=sys.stderr)
             engel = self._gizlilik(o, metin)
             if engel:
                 self.sonuclar[o["id"]] = {"id": o["id"], "durum": "engel", "ozet": engel}
