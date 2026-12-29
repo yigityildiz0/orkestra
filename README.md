@@ -5,7 +5,7 @@
 # Orkestra
 
 <p align="center">
-  <img src="assets/logo.svg" width="112" height="112" alt="Orkestra logo">
+  <img src="assets/kapak-en.png" alt="Orkestra cover: Picks the AI model and effort level." width="100%">
 </p>
 
 A Claude Code skill that picks the model, effort and platform for sub-agent and multi-step work: **quality first, then quota**.
@@ -500,6 +500,10 @@ Some working methods are adapted from Avenox's [avenoxskills](https://github.com
 <a id="turkce"></a>
 
 [English](#english) · **Türkçe**
+
+<p align="center">
+  <img src="assets/kapak-tr.png" alt="Orkestra kapağı: İşe göre model ve efor seçer." width="100%">
+</p>
 
 # Orkestra
 
